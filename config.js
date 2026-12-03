@@ -5,12 +5,12 @@
 // ============================================================
 
 const firebaseConfig = {
-  apiKey: "HIER_EINFUEGEN",
-  authDomain: "HIER_EINFUEGEN",
-  projectId: "HIER_EINFUEGEN",
-  storageBucket: "HIER_EINFUEGEN",
-  messagingSenderId: "HIER_EINFUEGEN",
-  appId: "HIER_EINFUEGEN"
+  apiKey: "AIzaSyCl2zJB_NsxGSXyjNW_U8CtrSoWZcJAipg",
+  authDomain: "nexa-fc3c3.firebaseapp.com",
+  projectId: "nexa-fc3c3",
+  storageBucket: "nexa-fc3c3.firebasestorage.app",
+  messagingSenderId: "201455247658",
+  appId: "1:201455247658:web:c87b92a7b909a216ea3e53"
 };
 
 // Optional: TURN-Server für Anrufe über Mobilfunk. Sonst so lassen.
