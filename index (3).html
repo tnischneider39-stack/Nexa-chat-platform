@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#090C13">
+  <meta name="description" content="Nexa – Messenger ohne Telefonnummer und E-Mail">
+  <title>Nexa</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ========== Ladebildschirm ========== -->
+  <section id="splash" class="view active center-view">
+    <div class="logo xl">nexa</div>
+  </section>
+
+  <!-- ========== config.js fehlt ========== -->
+  <section id="setup" class="view center-view">
+    <div class="card narrow">
+      <div class="logo">nexa</div>
+      <h2>Fast geschafft</h2>
+      <p class="muted">Bitte trage in der Datei <b>config.js</b> deine Firebase-Daten ein.</p>
+    </div>
+  </section>
+
+  <!-- ========== Konto erstellen / anmelden ========== -->
+  <section id="onboarding" class="view">
+    <div class="glow"></div>
+    <div class="onb">
+      <div class="logo">nexa</div>
+      <h1>Privat kommunizieren.<br>Ohne Nummer. Ohne E-Mail.</h1>
+      <p class="muted lead">Du erhältst eine persönliche Nexa-ID. Teile sie mit Menschen, mit denen du schreiben und telefonieren möchtest.</p>
+
+      <label class="avatar-pick">
+        <span class="avatar-ring"><span id="onbAvatar" class="avatar size-xl placeholder"></span></span>
+        <span class="cam-badge" data-icon="camera"></span>
+        <input type="file" id="onbPhoto" accept="image/*" hidden>
+      </label>
+      <p class="muted small center">Profilbild wählen (optional)</p>
+
+      <label class="label" for="onbName">Anzeigename</label>
+      <input id="onbName" class="input" maxlength="32" placeholder="Wie sollen andere dich sehen?" autocomplete="off">
+
+      <button id="onbCreate" class="btn-primary">Nexa-ID erstellen</button>
+      <button id="onbLogin" class="link-btn">Ich habe schon eine Nexa-ID</button>
+      <p class="note"><span data-icon="shield"></span> Keine Telefonnummer, keine E-Mail. Mit einem Konto-Passwort meldest du dich später auch auf anderen Geräten an.</p>
+    </div>
+  </section>
+
+  <!-- ========== Hauptansicht ========== -->
+  <section id="main" class="view">
+
+    <!-- Linke Spalte: Chats / Anrufe / Einstellungen -->
+    <aside id="sidebar">
+      <header class="side-head">
+        <div id="tabTitle" class="logo">nexa</div>
+        <div class="row">
+          <button id="installBtn" class="install-btn" hidden><span data-icon="download"></span> App installieren</button>
+          <button id="meBtn" class="avatar-btn" title="Einstellungen"></button>
+        </div>
+      </header>
+
+      <div id="tabChats" class="tab active">
+        <div class="search-wrap">
+          <span data-icon="search"></span>
+          <input id="search" placeholder="Chats durchsuchen" autocomplete="off">
+        </div>
+        <div id="chatList" class="list"></div>
+        <button id="fab" class="fab"><span data-icon="edit"></span> Neu</button>
+      </div>
+
+      <div id="tabCalls" class="tab">
+        <div id="callList" class="list"></div>
+      </div>
+
+      <div id="tabSettings" class="tab">
+        <div id="settingsBody" class="settings"></div>
+      </div>
+
+      <nav class="bottom-nav">
+        <button data-tab="chats" class="active"><span class="nic" data-icon="chat"></span><span>Chats</span><i id="badgeChats" class="nbadge" hidden></i></button>
+        <button data-tab="calls"><span class="nic" data-icon="call"></span><span>Anrufe</span><i id="badgeCalls" class="nbadge" hidden></i></button>
+        <button data-tab="settings"><span class="nic" data-icon="settings"></span><span>Einstellungen</span></button>
+      </nav>
+    </aside>
+
+    <!-- Rechte Spalte: geöffneter Chat -->
+    <main id="chatPane">
+      <div id="chatEmpty" class="chat-empty">
+        <div class="empty-icon" data-icon="chat"></div>
+        <h3>Willkommen bei Nexa</h3>
+        <p class="muted">Wähle links einen Chat oder starte einen neuen.</p>
+      </div>
+
+      <div id="chatView" class="chat-view" hidden>
+        <header class="chat-head">
+          <button id="backBtn" class="icon-btn back" data-icon="back" title="Zurück"></button>
+          <div id="chatHeadInfo" class="chat-head-info"></div>
+          <div class="chat-actions">
+            <button id="audioCallBtn" class="icon-btn" data-icon="call" title="Sprachanruf"></button>
+            <button id="videoCallBtn" class="icon-btn" data-icon="videocam" title="Videoanruf"></button>
+            <button id="menuBtn" class="icon-btn" data-icon="more" title="Mehr"></button>
+          </div>
+        </header>
+
+        <div id="uploadBar" class="upload-bar" hidden><div></div></div>
+        <div id="messages" class="messages"></div>
+
+        <div id="replyBar" class="reply-bar" hidden>
+          <span id="replyIcon" class="rb-ic"></span>
+          <div class="rb-text"><b id="replyTitle"></b><span id="replyText"></span></div>
+          <button id="replyClose" class="icon-btn" data-icon="close" title="Abbrechen"></button>
+        </div>
+
+        <div id="blockedBar" class="blocked-bar" hidden></div>
+
+        <footer id="composer" class="composer">
+          <button id="attachBtn" class="icon-btn" data-icon="add" title="Anhang"></button>
+          <textarea id="msgInput" rows="1" placeholder="Nachricht"></textarea>
+          <button id="sendBtn" class="send-btn" data-icon="send" title="Senden" hidden></button>
+          <button id="micBtn" class="send-btn" data-icon="mic" title="Sprachnachricht"></button>
+        </footer>
+
+        <footer id="recBar" class="composer rec-bar" hidden>
+          <button id="recCancel" class="icon-btn" data-icon="trash" title="Verwerfen"></button>
+          <span class="rec-dot"></span>
+          <span id="recTime" class="rec-time">0:00</span>
+          <span class="rec-label">Aufnahme läuft …</span>
+          <button id="recSend" class="send-btn" data-icon="send" title="Senden"></button>
+        </footer>
+
+        <input type="file" id="imgInput" accept="image/*" hidden>
+        <input type="file" id="vidInput" accept="video/*" hidden>
+      </div>
+    </main>
+  </section>
+
+  <!-- ========== Bottom-Sheet (Dialoge) ========== -->
+  <div id="sheet" class="sheet-backdrop" hidden>
+    <div class="sheet"><div class="handle"></div><div id="sheetBody"></div></div>
+  </div>
+
+  <!-- ========== Laufender Anruf ========== -->
+  <div id="call" class="call" hidden>
+    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="localVideo" autoplay playsinline muted></video>
+    <div class="call-info">
+      <div id="callAvatar" class="pulse-wrap"></div>
+      <div id="callName" class="call-name"></div>
+      <div id="callStatus" class="call-status"></div>
+    </div>
+    <div class="call-controls">
+      <button id="muteBtn" class="cbtn" data-icon="mic" title="Stumm"></button>
+      <button id="camBtn" class="cbtn" data-icon="videocam" title="Kamera"></button>
+      <button id="flipBtn" class="cbtn" data-icon="flip" title="Kamera wechseln"></button>
+      <button id="pipBtn" class="cbtn" data-icon="pip" title="Bild-in-Bild"></button>
+      <button id="hangupBtn" class="cbtn hang" data-icon="hangup" title="Auflegen"></button>
+    </div>
+  </div>
+
+  <!-- ========== Eingehender Anruf ========== -->
+  <div id="incoming" class="incoming" hidden>
+    <div id="inAvatar" class="pulse-wrap teal"></div>
+    <div id="inName" class="call-name"></div>
+    <div id="inType" class="call-status"></div>
+    <div class="incoming-actions">
+      <div><button id="declineBtn" class="round red" data-icon="hangup"></button><span>Ablehnen</span></div>
+      <div><button id="acceptBtn" class="round green" data-icon="call"></button><span>Annehmen</span></div>
+    </div>
+  </div>
+
+  <!-- ========== App-Sperre ========== -->
+  <div id="lock" class="lock" hidden>
+    <div class="lock-inner">
+      <div class="logo">nexa</div>
+      <div class="lock-ic" data-icon="lock"></div>
+      <h2>Nexa ist gesperrt</h2>
+      <p id="lockHint" class="muted"></p>
+      <div id="lockBody"></div>
+    </div>
+  </div>
+
+  <!-- ========== Bild-/Video-Ansicht ========== -->
+  <div id="viewer" class="viewer" hidden>
+    <button id="viewerClose" class="icon-btn viewer-close" data-icon="close"></button>
+    <div id="viewerBody"></div>
+  </div>
+
+  <!-- ========== Hinweise ========== -->
+  <button id="banner" class="banner" hidden></button>
+  <div id="toast" class="toast"></div>
+
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
