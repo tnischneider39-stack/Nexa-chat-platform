@@ -294,6 +294,10 @@ svg.ic { width: 22px; height: 22px; fill: currentColor; flex-shrink: 0; display:
 .switch.on { background: var(--grad); }
 .switch.on::after { transform: translateX(20px); }
 .call.in-pip .call-controls { opacity: .6; }
+.call.native-pip .call-controls, .call.native-pip .call-info, .call.native-pip #localVideo { display: none !important; }
+.btn-primary.danger { background: var(--danger); box-shadow: 0 10px 26px rgba(255,84,112,.3); }
+.del-list { margin: 0 0 12px; padding-left: 20px; line-height: 1.7; }
+.del-list b { letter-spacing: 1px; }
 
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }

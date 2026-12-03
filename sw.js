@@ -1,6 +1,6 @@
 // Service Worker: macht Nexa installierbar und lädt die App-Hülle schneller.
 // Strategie: zuerst Netzwerk (immer aktuell), bei Offline aus dem Cache.
-const CACHE = "nexa-v2";
+const CACHE = "nexa-v3";
 const SHELL = ["./", "index.html", "style.css", "app.js", "config.js", "manifest.json", "icon-192.png"];
 
 self.addEventListener("install", (e) => {

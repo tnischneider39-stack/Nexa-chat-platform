@@ -3,10 +3,10 @@
 // (kein kostenpflichtiges Firebase Storage nötig). Anrufe: WebRTC mit Firestore-Signalisierung.
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+import { getAuth, signInAnonymously, onAuthStateChanged, deleteUser } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
-  orderBy, limit, onSnapshot, serverTimestamp, runTransaction, arrayUnion, arrayRemove, writeBatch,
+  orderBy, limit, onSnapshot, serverTimestamp, runTransaction, arrayUnion, arrayRemove, writeBatch, deleteDoc,
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
 /* ============================ Konfiguration ============================ */
@@ -51,6 +51,7 @@ const P = {
   camera: "M12 15.2a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4zM9 2L7.17 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V6a2 2 0 00-2-2h-3.17L15 2H9z",
   check: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
   download: "M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z",
+  trash: "M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
   pip: "M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z",
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24"><path d="${P[n] || ""}"/></svg>`;
@@ -332,16 +333,21 @@ function watchUser(uid) {
   if (!uid || S.userSubs.has(uid)) return;
   S.userSubs.set(uid, onSnapshot(doc(db, "users", uid), (s) => {
     if (s.exists()) S.users.set(uid, { uid, ...s.data() });
+    else S.users.set(uid, { uid, deleted: true, name: "Gelöschtes Konto", publicId: "" });
     renderChatList();
     if (S.activeChat) { renderChatHead(); if (S.activeChat.type === "group") rerenderMessages(); }
   }));
 }
-const otherMember = (c) => c.members.find((m) => m !== S.uid) || S.uid;
+// Bei Einzelchats steht der Partner auch in der Chat-ID ("uidA_uidB") – so bleibt er sichtbar, selbst wenn er sein Konto gelöscht hat.
+const otherMember = (c) =>
+  c.members.find((m) => m !== S.uid) ||
+  (c.type !== "group" ? String(c.id || "").split("_").find((m) => m && m !== S.uid) : null) ||
+  S.uid;
 
 function chatDisplay(c) {
   if (c.type === "group") return { title: c.name || "Gruppe", photo: c.photo, group: true, online: false };
   const u = S.users.get(otherMember(c));
-  return { title: u?.name || "…", photo: u?.photo, group: false, online: !!u?.online, user: u };
+  return { title: u?.name || "…", photo: u?.deleted ? null : u?.photo, group: false, online: !!u?.online && !u?.deleted, user: u };
 }
 function isUnread(c) {
   if (!c.lastSenderId || c.lastSenderId === S.uid) return false;
@@ -509,8 +515,12 @@ function renderChatHead() {
       <div class="title">${esc(d.title)}</div>
       <div class="status ${d.online ? "on" : ""}">${esc(sub)}</div>
     </div>`;
-  $("#audioCallBtn").hidden = d.group;
-  $("#videoCallBtn").hidden = d.group;
+  const gone = !d.group && !!d.user?.deleted;
+  $("#audioCallBtn").hidden = d.group || gone;
+  $("#videoCallBtn").hidden = d.group || gone;
+  $("#msgInput").disabled = gone;
+  $("#msgInput").placeholder = gone ? "Dieses Konto wurde gelöscht" : "Nachricht";
+  $("#attachBtn").disabled = gone;
   $("#infoBtn").hidden = !d.group;
 }
 
@@ -865,10 +875,13 @@ function openProfile() {
       <div class="txt"><b>Bild-in-Bild erlauben</b><span>${pipSupported() ? "Videoanrufe laufen in einem kleinen Fenster weiter, wenn du die App verlässt." : "Dieser Browser unterstützt Bild-in-Bild leider nicht."}</span></div>
       <div class="switch ${pipAllowed() ? "on" : ""}"></div>
     </button>
-    <div class="info-box">${ic("info")}<div>Dein Konto ist an dieses Gerät und diesen Browser gebunden. Wenn du die Browserdaten löschst, geht der Zugang verloren.</div></div>`);
+    <div class="info-box">${ic("info")}<div>Dein Konto ist an dieses Gerät und diesen Browser gebunden. Wenn du die Browserdaten löschst, geht der Zugang verloren.</div></div>
+    <button class="btn-danger" id="pfDelete">${ic("trash")} Konto endgültig löschen</button>`);
+  $("#pfDelete").onclick = openDeleteAccount;
   $("#pfPip").onclick = () => {
     if (!pipSupported()) { toast("Bild-in-Bild wird von diesem Browser nicht unterstützt", true); return; }
     setPipAllowed(!pipAllowed());
+    try { NATIVE?.setPipAllowed(pipAllowed()); } catch {}
     $("#pfPip .switch").classList.toggle("on", pipAllowed());
     toast(pipAllowed() ? "Bild-in-Bild erlaubt" : "Bild-in-Bild ausgeschaltet");
     updateCallButtons();
@@ -888,6 +901,93 @@ function openProfile() {
       closeSheet(); toast("Name gespeichert");
     }
   };
+}
+
+/* ============================ Konto löschen ============================ */
+function openDeleteAccount() {
+  openSheet(`
+    <div class="center-col">
+      <div class="empty-icon" style="background:rgba(255,84,112,.14);color:var(--danger)">${ic("trash")}</div>
+      <h2>Konto endgültig löschen?</h2>
+    </div>
+    <p class="muted">Das wird gelöscht und kann nicht rückgängig gemacht werden:</p>
+    <ul class="del-list">
+      <li>dein Profil mit Name und Profilbild</li>
+      <li>deine Nexa-ID <b>${esc(S.me?.publicId || "")}</b></li>
+      <li>alle Nachrichten, Fotos und Videos, die du gesendet hast</li>
+      <li>deine Mitgliedschaft in allen Chats und Gruppen</li>
+    </ul>
+    <p class="muted small">Nachrichten, die andere dir geschickt haben, bleiben bei ihnen sichtbar.</p>
+    <label class="label" for="delConfirm">Zum Bestätigen LÖSCHEN eintippen</label>
+    <input id="delConfirm" class="input" autocomplete="off" autocapitalize="characters" placeholder="LÖSCHEN">
+    <div id="delStatus" class="muted small" style="margin-top:12px"></div>
+    <button id="delGo" class="btn-primary danger" disabled>${ic("trash")} Endgültig löschen</button>
+    <button class="btn-ghost" data-close style="width:100%;justify-content:center;margin-top:10px">Abbrechen</button>`);
+  const input = $("#delConfirm"), go = $("#delGo");
+  input.addEventListener("input", () => {
+    go.disabled = input.value.trim().toUpperCase().replace("OE", "Ö") !== "LÖSCHEN";
+  });
+  go.onclick = async () => {
+    go.disabled = true; input.disabled = true;
+    try {
+      await deleteAccount((t) => { $("#delStatus").textContent = t; });
+    } catch (e) {
+      console.error(e);
+      $("#delStatus").innerHTML = `<span class="error">Löschen fehlgeschlagen: ${esc(e.code || e.message)}. Bitte erneut versuchen.</span>`;
+      go.disabled = false; input.disabled = false;
+    }
+  };
+}
+
+async function deleteAccount(status) {
+  const uid = S.uid;
+  if (!uid) return;
+  if (C.active) await hangUp();
+  const chats = [...S.chats];
+
+  // 1. Eigene Nachrichten (inkl. Video-Teile) in allen Chats löschen
+  let i = 0;
+  for (const c of chats) {
+    i++;
+    status(`Lösche deine Nachrichten … (${i}/${chats.length})`);
+    const mine = await getDocs(query(collection(db, "chats", c.id, "messages"), where("senderId", "==", uid)));
+    for (const m of mine.docs) {
+      if (m.data().type === "video") {
+        const parts = await getDocs(collection(db, "chats", c.id, "videos", m.id, "chunks"));
+        await Promise.all(parts.docs.map((p) => deleteDoc(p.ref)));
+      }
+    }
+    for (let k = 0; k < mine.docs.length; k += 400) {
+      const batch = writeBatch(db);
+      mine.docs.slice(k, k + 400).forEach((m) => batch.delete(m.ref));
+      await batch.commit();
+    }
+  }
+
+  // 2. Aus allen Chats und Gruppen austreten
+  status("Verlasse Chats und Gruppen …");
+  S.unsubChat?.(); S.unsubMsgs?.();
+  for (const c of chats) {
+    const update = { members: arrayRemove(uid) };
+    if (c.lastSenderId === uid) Object.assign(update, { lastMessage: "Konto gelöscht", lastSenderId: null });
+    await updateDoc(doc(db, "chats", c.id), update).catch(() => {});
+  }
+
+  // 3. ID und Profil löschen
+  status("Lösche Profil und Nexa-ID …");
+  if (S.me?.publicId) await deleteDoc(doc(db, "publicIds", S.me.publicId)).catch(() => {});
+  S.userSubs.forEach((unsub) => unsub());
+  S.userSubs.clear();
+  await deleteDoc(doc(db, "users", uid));
+
+  // 4. Anmeldung entfernen und lokale Daten leeren
+  status("Melde ab …");
+  if (auth.currentUser) await deleteUser(auth.currentUser).catch(() => auth.signOut());
+  try { localStorage.clear(); sessionStorage.clear(); } catch {}
+  try { NATIVE?.accountDeleted(); } catch {}
+  try { (await caches.keys()).forEach((k) => caches.delete(k)); } catch {}
+  status("Fertig. Dein Konto wurde gelöscht.");
+  setTimeout(() => location.reload(), 1200);
 }
 
 /* ============================ Anrufe (WebRTC) ============================ */
@@ -917,8 +1017,10 @@ function bindCall() {
   $("#pipBtn").onclick = togglePip;
   // Automatisch Bild-in-Bild, wenn die App während eines Videoanrufs verlassen wird
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden" && C.active && C.video && pipAllowed()) enterPip(true);
+    if (!NATIVE && document.visibilityState === "hidden" && C.active && C.video && pipAllowed()) enterPip(true);
   });
+  // Android-App: echtes Bild-in-Bild-Fenster -> nur das Video zeigen
+  window.addEventListener("nexa-native-pip", (e) => $("#call").classList.toggle("native-pip", !!e.detail));
   ["#remoteVideo", "#localVideo"].forEach((s) => {
     $(s).addEventListener("enterpictureinpicture", () => $("#call").classList.add("in-pip"));
     $(s).addEventListener("leavepictureinpicture", () => { $("#call").classList.remove("in-pip"); updateCallButtons(); });
@@ -938,6 +1040,7 @@ function updateCallButtons() {
 }
 
 function showCallUI(peer) {
+  try { NATIVE?.setCall(true, !!C.video, pipAllowed()); } catch {}
   const el = $("#call");
   el.hidden = false;
   el.className = "call" + (C.video ? " video-call" : "");
@@ -975,7 +1078,9 @@ async function openMedia() {
 }
 
 /* ---------- Bild-in-Bild ---------- */
+const NATIVE = typeof window.NexaAndroid !== "undefined" ? window.NexaAndroid : null;
 function pipSupported() {
+  if (NATIVE) { try { return !!NATIVE.pipSupported(); } catch { return false; } }
   return !!document.pictureInPictureEnabled && typeof HTMLVideoElement.prototype.requestPictureInPicture === "function";
 }
 function pipAllowed() {
@@ -991,6 +1096,7 @@ function pipTarget() {
   return lv.srcObject ? lv : null;
 }
 async function enterPip(silent = false) {
+  if (NATIVE) { if (pipAllowed() && C.active && C.video) NATIVE.enterPip(); return; }
   if (!pipSupported() || !pipAllowed() || document.pictureInPictureElement) return;
   const v = pipTarget();
   if (!v) { if (!silent) toast("Bild-in-Bild ist verfügbar, sobald Video läuft"); return; }
@@ -1115,6 +1221,7 @@ function finishCall(msg, delay = 1000) {
   try { C.pc?.close(); } catch {}
   exitPip();
   setAutoPipHandler(false);
+  try { NATIVE?.setCall(false, false, pipAllowed()); } catch {}
   $("#callStatus").textContent = msg;
   setTimeout(() => {
     $("#call").hidden = true;
