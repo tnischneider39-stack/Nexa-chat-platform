@@ -1,6 +1,6 @@
 // Service Worker: macht Nexa installierbar, lädt die App-Hülle schneller
 // und öffnet beim Antippen einer Benachrichtigung den passenden Chat.
-const CACHE = "nexa-v4";
+const CACHE = "nexa-v5";
 const SHELL = ["./", "index.html", "style.css", "app.js", "config.js", "manifest.json", "icon-192.png"];
 
 self.addEventListener("install", (e) => {

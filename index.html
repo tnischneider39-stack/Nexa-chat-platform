@@ -12,6 +12,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -113,6 +118,14 @@
           </div>
         </header>
 
+        <div id="searchBar" class="chat-search" hidden>
+          <span data-icon="search"></span>
+          <input id="msgSearch" placeholder="Im Chat suchen" autocomplete="off">
+          <span id="searchCount" class="muted small"></span>
+          <button id="searchUp" class="icon-btn" data-icon="up" title="Vorheriger Treffer"></button>
+          <button id="searchDown" class="icon-btn" data-icon="down" title="Nächster Treffer"></button>
+          <button id="searchClose" class="icon-btn" data-icon="close" title="Suche schließen"></button>
+        </div>
         <div id="uploadBar" class="upload-bar" hidden><div></div></div>
         <div id="messages" class="messages"></div>
 
@@ -122,6 +135,7 @@
           <button id="replyClose" class="icon-btn" data-icon="close" title="Abbrechen"></button>
         </div>
 
+        <div id="mentionBox" class="mention-box" hidden></div>
         <div id="blockedBar" class="blocked-bar" hidden></div>
 
         <footer id="composer" class="composer">
