@@ -298,7 +298,13 @@ function init() {
   const startChatParam = new URLSearchParams(location.search).get("chat");
   if (startChatParam) { S.pendingOpen = startChatParam; history.replaceState(null, "", location.pathname); }
   window.nexaOpenChat = (id) => openChatWhenReady(id);
-  if ("serviceWorker" in navigator && !NATIVE) {
+  // Offline-Hinweis
+  const net = () => document.documentElement.classList.toggle("offline", !navigator.onLine);
+  window.addEventListener("offline", () => { net(); toast("Offline – Nachrichten werden gesendet, sobald du wieder online bist."); });
+  window.addEventListener("online", () => { net(); toast("Wieder online ✓"); });
+  net();
+  // Service Worker auch in der Android-App: speichert App + Firebase für den Offline-Start
+  if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
     navigator.serviceWorker.addEventListener("message", (e) => {
       if (e.data?.type === "open-chat") openChatWhenReady(e.data.chatId);

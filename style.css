@@ -498,3 +498,11 @@ mark { background: color-mix(in srgb, var(--accent) 55%, transparent); color: in
 /* Trennlinie „Neue Nachrichten“ */
 .new-divider { display: flex; align-items: center; gap: 10px; margin: 12px 0; color: var(--accent); font-size: 12px; font-weight: 600; }
 .new-divider::before, .new-divider::after { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* Offline-Hinweis: dezente Leiste oben in der Chatliste und im Chat */
+.offline .side-head::after, .offline .chat-head::after {
+  content: "Offline"; position: absolute; left: 50%; transform: translateX(-50%); top: calc(4px + var(--safe-top));
+  font-size: 11px; font-weight: 700; letter-spacing: .5px; padding: 2px 10px; border-radius: 10px;
+  background: var(--danger); color: #fff; pointer-events: none;
+}
+.side-head, .chat-head { position: relative; }
