@@ -220,6 +220,19 @@ NEU IN NEXA 7.0
   Bildschirmschutz gegen Screenshots (Android-App)
 - WICHTIG: Für "Einmal ansehen" die neuen Firestore-Regeln veröffentlichen.
 
+--------------------------------------------------------------------------
+NEU IN NEXA 7.5
+--------------------------------------------------------------------------
+- Benachrichtigungen auch bei geschlossener App (nur Android-App):
+  Einstellungen -> Benachrichtigungen -> "Wenn Nexa geschlossen ist"
+    Sofort  = stille, minimierte Anzeige "Nexa ist verbunden", Nachrichten in ~1 Minute
+    Sparsam = etwa alle 15 Minuten, keine Daueranzeige
+  Tipp: "Akku-Optimierung ausschalten" antippen, sonst verzögert Android im Standby.
+- Benachrichtigungen pro Chat mit Verlauf; direkt "Antworten" oder "Gelesen" tippen.
+- Neuer Stil "Ruhig" (Standard): gedämpfte Farben, kein Leuchten.
+  Einstellungen -> Stil -> "Future" bringt das alte Design zurück.
+- Im Browser kommen Benachrichtigungen nur, solange Nexa geöffnet ist.
+
 PROBLEME?
 - Nur das Nexa-Logo blinkt: config.js prüfen (Kommas, Anführungszeichen).
 - "Fast geschafft"-Seite: config.js enthält noch "HIER_EINFUEGEN".

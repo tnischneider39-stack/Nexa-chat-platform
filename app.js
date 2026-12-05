@@ -24,7 +24,7 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "7.0 Future";
+const VERSION = "7.5";
 const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const SCAN_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const MAX_FILE_MB = 15;
@@ -206,14 +206,15 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
-const prefs = () => ({ notify: true, sound: true, pip: true, theme: "dark", accent: "blue", wallpaper: "none", fontSize: "m", dnd: false, dndFrom: "22:00", dndTo: "07:00", dndCalls: true, ...LS.get("nexa-prefs", {}) });
-const setPref = (k, v) => LS.set("nexa-prefs", { ...prefs(), [k]: v });
+const prefs = () => ({ notify: true, sound: true, pip: true, theme: "dark", accent: "mist", style: "calm", bgMode: "live", wallpaper: "none", fontSize: "m", dnd: false, dndFrom: "22:00", dndTo: "07:00", dndCalls: true, ...LS.get("nexa-prefs", {}) });
+const setPref = (k, v) => { LS.set("nexa-prefs", { ...prefs(), [k]: v }); syncNative(); };
 const mutedSet = () => new Set(LS.get("nexa-muted", []));
 const isMuted = (chatId) => mutedSet().has(chatId);
 function toggleMute(chatId) {
   const s = mutedSet();
   s.has(chatId) ? s.delete(chatId) : s.add(chatId);
   LS.set("nexa-muted", [...s]);
+  syncNative();
   return s.has(chatId);
 }
 const hiddenMsgs = () => new Set(LS.get("nexa-hidden", []));
@@ -229,6 +230,8 @@ function setDraft(chatId, text) {
 
 /* ---------- Erscheinungsbild ---------- */
 const ACCENTS = {
+  mist: ["#7c8db5", "#8fb0c2", "Nebelblau"], sage: ["#7fa58f", "#a3bfa6", "Salbei"], sand: ["#b59a7c", "#c9b49a", "Sand"],
+  lavender: ["#9a8fc4", "#b7aed6", "Lavendel"],
   blue: ["#5b7cff", "#3cc8d8", "Blau"], violet: ["#8b5cf6", "#d16bff", "Violett"], teal: ["#14b8a6", "#22d3ee", "Türkis"],
   green: ["#22c55e", "#a3e635", "Grün"], orange: ["#f97316", "#facc15", "Orange"], pink: ["#ec4899", "#f472b6", "Rosa"],
 };
@@ -241,13 +244,15 @@ function applyAppearance() {
   const theme = p.theme === "system" ? (sysLight ? "light" : "dark") : p.theme;
   root.dataset.theme = theme;
   root.dataset.wallpaper = p.wallpaper;
+  root.dataset.style = p.style === "future" ? "future" : "calm";
   const [a, b] = ACCENTS[p.accent] || ACCENTS.blue;
   root.style.setProperty("--primary", a);
   root.style.setProperty("--accent", b);
-  root.style.setProperty("--grad", `linear-gradient(135deg, ${a}, ${b})`);
-  root.style.setProperty("--bubble", `linear-gradient(135deg, ${a}, ${b})`);
+  const calm = p.style !== "future";
+  root.style.setProperty("--grad", calm ? `linear-gradient(135deg, ${a}, color-mix(in srgb, ${a} 70%, ${b}))` : `linear-gradient(135deg, ${a}, ${b})`);
+  root.style.setProperty("--bubble", calm ? a : `linear-gradient(135deg, ${a}, ${b})`);
   root.style.setProperty("--base-size", (FONT_SIZES[p.fontSize] || FONT_SIZES.m)[0]);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#f4f6fb" : "#090C13");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? (calm ? "#f4f3ef" : "#f4f6fb") : (calm ? "#14161b" : "#090C13"));
 }
 
 function loadImage(src) {
@@ -497,6 +502,8 @@ function showWelcome(id) {
 function startApp() {
   if (S.started) return;
   S.started = true;
+  setTimeout(syncNative, 1500);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") syncNative(true); });
   S.startedAt = Date.now();
   LS.set("nexa-uid", S.uid);
   showView("main");
@@ -1836,7 +1843,7 @@ function openContactInfo(uid) {
       if (nick === null) return;
       const map = nicks();
       if (nick) map[uid] = nick; else delete map[uid];
-      LS.set("nexa-nicks", map);
+      LS.set("nexa-nicks", map); syncNative();
       renderChatList(); renderChatHead(); rerenderMessages();
       toast(nick ? "Spitzname gespeichert" : "Spitzname entfernt");
     }
@@ -1982,6 +1989,7 @@ function renderSettings() {
 
     <div class="set-title">Erscheinungsbild</div>
     <div class="set-group">
+      ${row("style", "palette", "Stil", p.style === "future" ? "Future – leuchtend, Polarlicht" : "Ruhig – gedämpft und unaufdringlich")}
       ${row("theme", "palette", "Design", { dark: "Dunkel", light: "Hell", system: "Wie Gerät" }[p.theme])}
       ${row("accent", "brush", "Akzentfarbe", (ACCENTS[p.accent] || ACCENTS.blue)[2], `<span class="swatch" style="background:var(--grad)"></span>${ic("chevron")}`)}
       ${row("wallpaper", "image", "Chat-Hintergrund", WALLPAPERS[p.wallpaper] || "Keiner")}
@@ -2004,7 +2012,12 @@ function renderSettings() {
     <div class="set-title">Benachrichtigungen</div>
     <div class="set-group">
       ${row("notify", "bell", "Benachrichtigungen", notifState.text, sw(p.notify && notifState.ok))}
-      ${row("sound", "bell", "Töne in der App", "Kurzer Ton bei neuen Nachrichten", sw(p.sound))}
+      ${row("sound", "bell", "Töne in der App", "Leiser Ton bei neuen Nachrichten", sw(p.sound))}
+      ${NATIVE?.syncConfig
+        ? row("bgmode", "schedule", "Wenn Nexa geschlossen ist", BG_MODES[p.bgMode] || BG_MODES.live)
+        : row("bginfo", "info", "Wenn Nexa geschlossen ist", "Im Browser nur, solange Nexa offen ist – in der Android-App immer")}
+      ${NATIVE?.batteryOptimized?.() && p.bgMode !== "off" ? row("battery", "bolt", "Akku-Optimierung ausschalten", "Empfohlen, sonst kommen Nachrichten im Standby verzögert") : ""}
+      ${NATIVE?.openNotificationSettings ? row("notifsys", "settings", "Ton & Anzeige im System", "Klingelton, Vibration, Sperrbildschirm") : ""}
     </div>
 
     <div class="set-title">Privatsphäre</div>
@@ -2063,6 +2076,7 @@ async function onSettingsClick(e) {
   if (k === "dnd") { setPref("dnd", !prefs().dnd); renderSettings(); }
   if (k === "dndtime") pickDndTime();
   if (k === "dndcalls") { setPref("dndCalls", prefs().dndCalls === false); renderSettings(); }
+  if (k === "style") pickOption("Stil", { calm: "Ruhig – gedämpft und unaufdringlich", future: "Future – leuchtend, Polarlicht" }, "style");
   if (k === "theme") pickOption("Design", { dark: "Dunkel", light: "Hell", system: "Wie Gerät" }, "theme");
   if (k === "accent") pickAccent();
   if (k === "wallpaper") pickOption("Chat-Hintergrund", WALLPAPERS, "wallpaper");
@@ -2074,6 +2088,10 @@ async function onSettingsClick(e) {
   if (k === "bio") toggleBiometric();
   if (k === "notify") toggleNotifications();
   if (k === "sound") { setPref("sound", !prefs().sound); renderSettings(); }
+  if (k === "bgmode") pickOption("Wenn Nexa geschlossen ist", BG_MODES, "bgMode");
+  if (k === "bginfo") toast("Für Benachrichtigungen bei geschlossener App: installiere die Nexa-App (APK).");
+  if (k === "battery") { NATIVE?.openBatterySettings?.(); setTimeout(renderSettings, 4000); }
+  if (k === "notifsys") NATIVE?.openNotificationSettings?.();
   if (k === "receipts") await updateDoc(doc(db, "users", S.uid), { readReceipts: me.readReceipts === false });
   if (k === "presence") {
     const hide = !me.hidePresence;
@@ -2159,6 +2177,7 @@ async function logout() {
   const ok = await askConfirm({ title: "Abmelden?", text: `Du kannst dich jederzeit mit deiner ID ${S.me.publicId} und deinem Passwort wieder anmelden.`, button: "Abmelden" });
   if (!ok) return;
   setOnline(false);
+  try { NATIVE?.syncConfig?.("{}"); } catch {}
   await signOut(auth).catch(() => {});
   location.reload();
 }
@@ -2235,6 +2254,7 @@ function lockForgot() {
     : "Ohne Code kommst du nicht in die App. Da kein Konto-Passwort festgelegt ist, lässt sich das Konto nicht wiederherstellen.";
   $("#lockReset")?.addEventListener("click", async () => {
     LS.del("nexa-lock");
+    try { NATIVE?.syncConfig?.("{}"); } catch {}
     await signOut(auth).catch(() => {});
     location.reload();
   });
@@ -2387,8 +2407,11 @@ function onIncomingMessage(c) {
   if (visible) {
     showBanner(c.id, d, body);
     if (prefs().sound) beep();
+  } else if (NATIVE?.notifyMessage) {
+    if (!prefs().notify || dndActive()) return;
+    try { NATIVE.notifyMessage(c.id, d.title, c.type === "group" ? nameOf(c.lastSenderId) : d.title, c.lastMessage || "", c.type === "group"); } catch {}
   } else {
-    notify({ title: d.title, body, tag: c.id, chatId: c.id });
+    notify({ title: c.type === "group" ? `${nameOf(c.lastSenderId)} · ${d.title}` : d.title, body: c.lastMessage || "", tag: c.id, chatId: c.id });
   }
 }
 
@@ -2399,20 +2422,45 @@ async function notify({ title, body, tag = "", chatId = "", call = false }) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    const opts = { body, tag, icon: "icon-192.png", badge: "icon-192.png", data: { chatId }, renotify: !!tag, requireInteraction: call };
+    const opts = { body, tag, icon: "icon-192.png", badge: "icon-192.png", data: { chatId }, renotify: !!tag, requireInteraction: call, timestamp: Date.now(), vibrate: call ? [200, 100, 200] : [70, 60, 70] };
     if (reg) await reg.showNotification(title, opts);
     else new Notification(title, opts);
   } catch {}
 }
 
 let bannerTimer;
+const BG_MODES = { live: "Sofort (empfohlen) – stille Daueranzeige", saver: "Sparsam – etwa alle 15 Minuten", off: "Aus" };
 function showBanner(chatId, d, body) {
   const b = $("#banner");
   b.dataset.chat = chatId;
-  b.innerHTML = `${avatarHtml(d.photo, d.title, "s", { group: d.group })}<span class="meta"><span class="title" style="display:block">${esc(d.title)}</span><span class="preview" style="display:block">${esc(body)}</span></span>`;
+  b.innerHTML = `${avatarHtml(d.photo, d.title, "s", { group: d.group })}<span class="meta"><span class="title">${esc(d.title)}<span class="when">jetzt</span></span><span class="preview">${esc(body)}</span></span><span class="banner-bar"></span>`;
+  b.classList.remove("out");
   b.hidden = false;
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => (b.hidden = true), 4000);
+  bannerTimer = setTimeout(hideBanner, 3800);
+}
+function hideBanner() {
+  const b = $("#banner");
+  if (b.hidden) return;
+  b.classList.add("out");
+  setTimeout(() => { b.hidden = true; b.classList.remove("out"); }, 220);
+}
+/** Übergibt Anmeldung und Einstellungen an die Android-App (für Benachrichtigungen bei geschlossener App). */
+let syncTimer;
+function syncNative(now = false) {
+  if (!NATIVE?.syncConfig || !S.uid || !auth?.currentUser) return;
+  clearTimeout(syncTimer);
+  const run = () => {
+    try {
+      const p = prefs();
+      NATIVE.syncConfig(JSON.stringify({
+        uid: S.uid, apiKey: CFG.apiKey, projectId: CFG.projectId, refreshToken: auth.currentUser.refreshToken,
+        notify: !!p.notify, mode: p.bgMode || "live", muted: [...mutedSet()], blocked: S.me?.blocked || [],
+        nicks: nicks(), dnd: { on: !!p.dnd, from: p.dndFrom, to: p.dndTo },
+      }));
+    } catch {}
+  };
+  if (now) run(); else syncTimer = setTimeout(run, 400);
 }
 
 let audioCtx;

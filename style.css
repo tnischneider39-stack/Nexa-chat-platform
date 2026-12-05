@@ -831,3 +831,98 @@ body { background: var(--bg); }
 .contact-btn svg { width: 18px; height: 18px; }
 .bubble:has(.video-tile.round) { background: transparent !important; box-shadow: none !important; border: 0 !important; }
 .bubble:has(.video-tile.round) .meta { justify-content: center; }
+
+/* =====================================================================
+   Nexa 7.5 – Stil „Ruhig“ (Standard)
+   Gedämpfte Farben, matte Flächen, kein Leuchten, wenig Bewegung.
+   Der Stil „Future“ bleibt über Einstellungen → Stil wählbar.
+   ===================================================================== */
+:root[data-style="calm"] {
+  --bg: #14161b;
+  --surface: #1b1e25;
+  --surface-2: #22262e;
+  --border: rgba(255, 255, 255, .06);
+  --text: #e4e6ea;
+  --muted: #8b909b;
+  --glass: #181a20;
+  --glass-strong: #1b1e25;
+  --blur: none;
+  --glow: none;
+  --display: "Inter", system-ui, sans-serif;
+  --danger: #e0707f;
+  --success: #6fb38f;
+}
+:root[data-style="calm"][data-theme="light"] {
+  --bg: #f4f3ef;
+  --surface: #ffffff;
+  --surface-2: #ecebe6;
+  --border: rgba(30, 30, 20, .07);
+  --text: #23252b;
+  --muted: #73767e;
+  --glass: #f8f7f4;
+  --glass-strong: #ffffff;
+}
+:root[data-style="calm"] .aurora { display: none; }
+:root[data-style="calm"] * { text-shadow: none !important; }
+:root[data-style="calm"] h1, :root[data-style="calm"] h2, :root[data-style="calm"] .brand { letter-spacing: -0.01em; font-weight: 650; }
+
+/* Flächen matt statt Glas */
+:root[data-style="calm"] #sidebar,
+:root[data-style="calm"] .sheet,
+:root[data-style="calm"] .bottom-nav,
+:root[data-style="calm"] .set-group,
+:root[data-style="calm"] .theirs .bubble,
+:root[data-style="calm"] .palette-box,
+:root[data-style="calm"] .pin-bar { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+:root[data-style="calm"] .set-group { border: 1px solid var(--border); }
+
+/* Akzente ohne Leuchten */
+:root[data-style="calm"] .fab,
+:root[data-style="calm"] .send-btn,
+:root[data-style="calm"] .chips button.on,
+:root[data-style="calm"] .bottom-nav button.active .nic,
+:root[data-style="calm"] .chat-empty .empty-icon,
+:root[data-style="calm"] .qr-box,
+:root[data-style="calm"] .btn-primary { box-shadow: none; }
+:root[data-style="calm"] .chips button.on { background: color-mix(in srgb, var(--primary) 22%, transparent); color: var(--text); }
+:root[data-style="calm"] .bottom-nav button.active .nic { background: color-mix(in srgb, var(--primary) 20%, transparent); color: var(--primary); }
+:root[data-style="calm"] .fab { border-radius: 18px; }
+
+/* Nachrichten: eigene Blasen flach und gedämpft */
+:root[data-style="calm"] .mine .bubble { background: color-mix(in srgb, var(--primary) 62%, var(--bg)); box-shadow: none; }
+:root[data-style="calm"][data-theme="light"] .mine .bubble { background: color-mix(in srgb, var(--primary) 26%, #ffffff); color: var(--text); }
+:root[data-style="calm"][data-theme="light"] .mine .bubble .meta,
+:root[data-style="calm"][data-theme="light"] .mine .bubble .fwd { color: var(--muted); }
+:root[data-style="calm"] .theirs .bubble { background: var(--surface); border-color: var(--border); }
+:root[data-style="calm"] .day-chip,
+:root[data-style="calm"] .sys-note { box-shadow: none; background: var(--surface-2); }
+
+/* Weniger Bewegung */
+:root[data-style="calm"] .msg.fresh,
+:root[data-style="calm"] .chat-item.fresh { animation-duration: .18s; }
+:root[data-style="calm"] .heart-burst { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* =====================================================================
+   In-App-Hinweis (Banner) – schmal, ruhig, mit Ablaufbalken
+   ===================================================================== */
+.banner {
+  top: calc(8px + var(--safe-top)); width: min(92vw, 400px); gap: 10px; padding: 9px 12px 11px; border-radius: 16px;
+  background: var(--glass-strong); border: 1px solid var(--border); overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .28); animation: bannerIn .26s cubic-bezier(.2, .8, .2, 1);
+}
+.banner.out { animation: bannerOut .22s ease-in forwards; }
+.banner .meta { display: flex; flex-direction: column; gap: 1px; }
+.banner .title { display: flex; align-items: baseline; gap: 8px; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.banner .title .when { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.banner .preview { font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.banner-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--primary); opacity: .45; transform-origin: left; animation: bannerBar 3.8s linear forwards; }
+:root[data-theme="light"] .banner { box-shadow: 0 8px 24px rgba(20, 24, 36, .10); }
+@keyframes bannerIn { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes bannerOut { to { opacity: 0; transform: translate(-50%, -10px); } }
+@keyframes bannerBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+:root[data-style="calm"] .story-ring { background: var(--primary); }
+:root[data-style="calm"] .story-ring.seen { background: var(--border); }
+:root[data-style="calm"] .story-ring.add { background: transparent; }
