@@ -24,7 +24,7 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "6.0 Future";
+const VERSION = "7.0 Future";
 const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const SCAN_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const MAX_FILE_MB = 15;
@@ -106,6 +106,13 @@ const P = {
   schedule: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
   dictate: "M12 15c1.66 0 2.99-1.34 2.99-3L15 6c0-1.66-1.34-3-3-3S9 4.34 9 6v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 15 6.7 12H5c0 3.42 2.72 6.23 6 6.72V22h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z",
   eye: "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z",
+  once: "M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-6H9.5V9.2L12.6 7H13v10z",
+  undo: "M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z",
+  brush: "M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3zm13.71-9.37l-1.34-1.34a.996.996 0 00-1.41 0L9 12.25 11.75 15l8.96-8.96a.996.996 0 000-1.41z",
+  alarm: "M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39L6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37V8zM12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a9 9 0 000-18zm0 16c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z",
+  shield: "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z",
+  eyeOff: "M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 001 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2z",
+  flip: "M9 12c0 1.66 1.34 3 3 3s3-1.34 3-3-1.34-3-3-3-3 1.34-3 3zm8-8h-2.17L13 2H9L7.17 4H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h4v-2H5V6h4.05l1.83-2h2.24l1.83 2H19v12h-4v2h4c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-5 13l3-3h-2V9h-2v5h-2l3 3z",
   qr: "M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM13 13h2v2h-2zM15 15h2v2h-2zM13 17h2v2h-2zM17 17h2v2h-2zM19 19h2v2h-2zM15 19h2v2h-2zM17 13h2v2h-2zM19 15h2v2h-2z",
   file: "M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z",
   place: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z",
@@ -149,6 +156,7 @@ function dayLabel(d) {
 function lastSeenText(u) {
   if (!u) return "";
   if (u.deleted) return "Konto gelöscht";
+  if (u.hidePresence || S.me?.hidePresence) return "";
   if (u.online) return "online";
   const d = toDate(u.lastSeen);
   if (!d) return "offline";
@@ -508,6 +516,9 @@ function startApp() {
   listenChats();
   listenCallLog();
   setInterval(processScheduled, 20000);
+  setInterval(processReminders, 15000);
+  setTimeout(processReminders, 3000);
+  try { if (prefs().secure) NATIVE?.setSecure?.(true); } catch {}
   setTimeout(processScheduled, 4000);
   listenIncomingCalls();
   setOnline(true);
@@ -527,7 +538,8 @@ function onVisibility() {
 
 function setOnline(on) {
   if (!S.uid || !S.started) return;
-  updateDoc(doc(db, "users", S.uid), { online: on, lastSeen: serverTimestamp() }).catch(() => {});
+  const hidden = !!S.me?.hidePresence;
+  updateDoc(doc(db, "users", S.uid), hidden ? { online: false, lastSeen: null } : { online: on, lastSeen: serverTimestamp() }).catch(() => {});
 }
 
 function watchUser(uid) {
@@ -558,7 +570,7 @@ function chatDisplay(c) {
   if (isNotes(c)) return { title: "Eigene Notizen", photo: null, group: false, online: false, notes: true, icon: "bookmark" };
   if (c.type === "group") return { title: c.name || "Gruppe", photo: c.photo, group: true, online: false };
   const u = S.users.get(otherMember(c));
-  return { title: u?.deleted ? u.name : displayName(otherMember(c)), photo: u?.photo, group: false, online: !!u?.online && !u?.deleted, user: u, gone: !!u?.deleted };
+  return { title: u?.deleted ? u.name : displayName(otherMember(c)), photo: u?.photo, group: false, online: !!u?.online && !u?.deleted && !u?.hidePresence && !S.me?.hidePresence, user: u, gone: !!u?.deleted };
 }
 function isUnread(c) {
   if (!c.lastSenderId || c.lastSenderId === S.uid) return false;
@@ -772,7 +784,7 @@ function bindMain() {
   $("#recCancel").addEventListener("click", () => stopRecording(true));
   $("#recSend").addEventListener("click", () => stopRecording(false));
   $("#attachBtn").addEventListener("click", openAttachMenu);
-  $("#imgInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) sendImage(f); });
+  $("#imgInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) openImageEditor(f); });
   $("#vidInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) sendVideo(f); });
   $("#fileInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) sendFile(f); });
   $("#pinBar").addEventListener("click", (e) => {
@@ -801,7 +813,11 @@ function bindMain() {
     const img = e.target.closest("[data-img]");
     if (img) return openViewer(`<img src="${safeImg(img.getAttribute("src"))}" alt="">`);
     const v = e.target.closest("[data-video]");
-    if (v) return playVideo(v.dataset.video, Number(v.dataset.chunks), v.dataset.mime);
+    if (v) return playVideo(v.dataset.video, Number(v.dataset.chunks), v.dataset.mime, !!v.dataset.round);
+    const once = e.target.closest("[data-once]");
+    if (once) return openOncePhoto(once.dataset.once);
+    const ct = e.target.closest("[data-contact]");
+    if (ct) return openDirectChat(ct.dataset.contact).then((id) => openChat(id)).catch((err) => toast(errText(err), true));
     const a = e.target.closest("[data-audio]");
     if (a && e.target.closest(".aspeed")) return cycleAudioRate();
     if (a && e.target.closest(".aplay")) return toggleAudio(a);
@@ -1091,8 +1107,26 @@ function bubbleContent(m, d, mine) {
   const quote = (m.forwarded ? `<div class="fwd">${ic("forward")} Weitergeleitet</div>` : "") + (m.replyTo
     ? `<div class="quote" data-jump="${esc(m.replyTo.id)}"><b>${esc(nameOf(m.replyTo.senderId))}</b><span>${esc(m.replyTo.text || "")}</span></div>`
     : "");
+  if (m.type === "image" && m.once) {
+    const state = m.viewed ? "Geöffnet" : mine ? "Noch nicht geöffnet" : "Antippen zum Ansehen";
+    const can = !mine && !m.viewed;
+    return `${quote}<${can ? `button data-once="${esc(m.id)}"` : "div"} class="once-card ${m.viewed ? "seen" : ""}">
+      <span class="once-ic">${ic("once")}</span><span><b>Foto · einmal ansehen</b><span>${state}</span></span></${can ? "button" : "div"}>${meta}`;
+  }
   if (m.type === "image" && safeImg(m.image)) {
+    if (m.text) return `${quote}<img data-img src="${safeImg(m.image)}" alt="Foto" loading="lazy"><div class="text caption">${richText(m)}</div>${meta}`;
     return `${quote}<img data-img src="${safeImg(m.image)}" alt="Foto" loading="lazy"><span class="meta overlay">${metaInner}</span>`;
+  }
+  if (m.type === "video" && m.round) {
+    return `${quote}<div class="video-tile round" data-video="${esc(m.id)}" data-round="1" data-chunks="${Number(m.chunks) || 0}" data-mime="${esc(m.mime || "video/webm")}">
+      <div class="play">${ic("play")}</div><span class="vlabel">${fmtDur(m.duration)}</span></div>${meta}`;
+  }
+  if (m.type === "contact") {
+    const self = m.uid === S.uid;
+    return `${quote}<div class="contact-card">
+      <div class="contact-top">${avatarHtml(null, m.name, "m")}<span><b>${esc(m.name || "Kontakt")}</b><span class="mono">${esc(m.publicId || "")}</span></span></div>
+      ${self ? `<span class="contact-btn muted">Das bist du</span>` : `<button class="contact-btn" data-contact="${esc(m.uid)}">${ic("chat")} Nachricht schreiben</button>`}
+    </div>${meta}`;
   }
   if (m.type === "video") {
     return `${quote}<div class="video-tile" data-video="${esc(m.id)}" data-chunks="${Number(m.chunks) || 0}" data-mime="${esc(m.mime || "video/mp4")}">
@@ -1141,6 +1175,10 @@ function msgPreview(m) {
   if (m.type === "poll") return "📊 " + (m.question || "Umfrage");
   if (m.type === "file") return "📎 " + (m.name || "Datei");
   if (m.type === "location") return "📍 Standort";
+  if (m.type === "contact") return "👤 Kontakt: " + (m.name || "");
+  if (m.type === "image" && m.once) return "📸 Foto (einmal ansehen)";
+  if (m.type === "image" && m.text) return "📷 " + m.text;
+  if (m.type === "video" && m.round) return "🎥 Videonachricht";
   return { image: "📷 Foto", video: "🎬 Video", audio: "🎤 Sprachnachricht" }[m.type] || m.text || "";
 }
 
@@ -1154,7 +1192,9 @@ function openMsgMenu(id) {
   const actions = [];
   if (!m.deleted && !locked) actions.push(`<button data-act="reply">${ic("reply")} Antworten</button>`);
   if (!m.deleted && m.type === "text") actions.push(`<button data-act="copy">${ic("copy")} Text kopieren</button>`);
-  if (!m.deleted) actions.push(`<button data-act="forward">${ic("forward")} Weiterleiten</button>`);
+  const reminded = reminders().find((r) => r.msgId === m.id);
+  if (!m.deleted) actions.push(`<button data-act="remind">${ic("alarm")} ${reminded ? "Erinnerung löschen" : "Erinnere mich"}</button>`);
+  if (!m.deleted && !m.once) actions.push(`<button data-act="forward">${ic("forward")} Weiterleiten</button>`);
   if (!m.deleted) actions.push(`<button data-act="star">${ic("star")} ${starredMap()[m.id] ? "Markierung entfernen" : "Markieren"}</button>`);
   if (canEdit) actions.push(`<button data-act="edit">${ic("edit")} Bearbeiten</button>`);
   if (!m.deleted) actions.push(`<button data-act="pin">${ic("pin")} ${S.activeChat?.pinned?.id === m.id ? "Nicht mehr anheften" : "Im Chat anheften"}</button>`);
@@ -1179,6 +1219,10 @@ function openMsgMenu(id) {
     if (act === "star") toggleStar(m);
     if (act === "info") openMsgInfo(m);
     if (act === "pin") pinMessage(m);
+    if (act === "remind") {
+      if (reminded) { LS.set("nexa-reminders", reminders().filter((r) => r.id !== reminded.id)); toast("Erinnerung gelöscht"); }
+      else openReminderSheet(m);
+    }
     if (act === "delall") deleteForAll(m);
     if (act === "delme") { LS.set("nexa-hidden", [...hiddenMsgs(), m.id].slice(-2000)); rerenderMessages(); }
   };
@@ -1294,6 +1338,7 @@ async function sendText() {
 let typingSentAt = 0;
 function sendTyping(on) {
   if (!S.activeId || !S.uid) return;
+  if (prefs().noTyping && on) return;
   const now = Date.now();
   if (on && now - typingSentAt < 4000) return;
   if (!on && !typingSentAt) return;
@@ -1382,11 +1427,11 @@ async function loadMedia(cid, msgId, mime) {
   return url;
 }
 
-async function playVideo(msgId, chunks, mime) {
+async function playVideo(msgId, chunks, mime, round = false) {
   openViewer('<div class="spinner"></div>');
   try {
     const url = await loadMedia(S.activeId, msgId, mime || "video/mp4");
-    if (!$("#viewer").hidden) $("#viewerBody").innerHTML = `<video src="${url}" controls autoplay playsinline></video>`;
+    if (!$("#viewer").hidden) $("#viewerBody").innerHTML = `<video class="${round ? "vn-play" : ""}" src="${url}" ${round ? "" : "controls"} autoplay playsinline></video>`;
   } catch {
     closeViewer();
     toast("Video konnte nicht geladen werden", true);
@@ -1403,6 +1448,8 @@ function openAttachMenu() {
       <button id="pickPoll"><span class="ic-box" style="background:rgba(251,191,36,.15);color:#f59e0b">${ic("poll")}</span>Umfrage</button>
       <button id="pickEmoji"><span class="ic-box" style="background:rgba(236,72,153,.14);color:#ec4899">${ic("emoji")}</span>Emoji</button>
       ${speechSupported() ? `<button id="pickDictate"><span class="ic-box" style="background:rgba(34,197,94,.14);color:#22c55e">${ic("dictate")}</span>Diktieren</button>` : ""}
+      <button id="pickVnote"><span class="ic-box" style="background:rgba(20,184,166,.15);color:#14b8a6">${ic("videocam")}</span>Video&shy;nachricht</button>
+      <button id="pickContact"><span class="ic-box" style="background:rgba(99,102,241,.15);color:#6366f1">${ic("person")}</span>Kontakt</button>
       <button id="pickFile"><span class="ic-box" style="background:rgba(59,130,246,.14);color:#3b82f6">${ic("file")}</span>Datei</button>
       <button id="pickPlace"><span class="ic-box" style="background:rgba(239,68,68,.13);color:#ef4444">${ic("place")}</span>Standort</button>
       <button id="pickLater"><span class="ic-box" style="background:rgba(139,92,246,.15);color:#8b5cf6">${ic("schedule")}</span>Später senden</button>
@@ -1412,6 +1459,8 @@ function openAttachMenu() {
   $("#pickLater").onclick = () => openScheduleSheet();
   $("#pickFile").onclick = () => { closeSheet(); $("#fileInput").click(); };
   $("#pickPlace").onclick = () => { closeSheet(); sendLocation(); };
+  $("#pickVnote").onclick = () => { closeSheet(); openVideoNote(); };
+  $("#pickContact").onclick = () => openContactPicker();
   $("#pickEmoji").onclick = () => { closeSheet(); toggleEmojiPanel(true); };
   $("#pickImg").onclick = () => { closeSheet(); $("#imgInput").click(); };
   $("#pickVid").onclick = () => { closeSheet(); $("#vidInput").click(); };
@@ -1515,7 +1564,11 @@ function openSheet(html) {
 }
 function closeSheet() { $("#sheet").hidden = true; $("#sheetBody").innerHTML = ""; $("#sheetBody").onclick = null; }
 function openViewer(html) { $("#viewerBody").innerHTML = html; $("#viewer").hidden = false; }
-function closeViewer() { $("#viewer").hidden = true; $("#viewerBody").innerHTML = ""; }
+function closeViewer() {
+  try { S.viewerCleanup?.(); } catch {}
+  S.viewerCleanup = null;
+  $("#viewer").hidden = true; $("#viewerBody").innerHTML = "";
+}
 
 /** Eigenes Eingabefeld statt prompt() – funktioniert überall (auch in der Android-App). */
 function askText({ title, value = "", placeholder = "", max = 40, button = "Speichern", hint = "" }) {
@@ -1957,6 +2010,9 @@ function renderSettings() {
     <div class="set-title">Privatsphäre</div>
     <div class="set-group">
       ${row("receipts", "doneAll", "Lesebestätigungen", "Wenn aus, siehst du auch keine Lesebestätigungen anderer", sw(me.readReceipts !== false))}
+      ${row("presence", "eyeOff", "Online-Status verbergen", "Niemand sieht, ob und wann du online warst – du siehst es dann auch bei anderen nicht", sw(!!me.hidePresence))}
+      ${row("notyping", "edit", "„Schreibt …“ nicht anzeigen", "Andere sehen nicht, wenn du tippst", sw(!!p.noTyping))}
+      ${row("secure", "shield", "Bildschirmschutz", NATIVE?.setSecure ? "Verhindert Screenshots und Vorschau im App-Wechsler" : "Nur in der Android-App verfügbar", sw(!!p.secure))}
       ${row("blocked", "block", "Blockierte Kontakte", blockedCount ? `${blockedCount} blockiert` : "Niemand blockiert")}
     </div>
 
@@ -2019,6 +2075,16 @@ async function onSettingsClick(e) {
   if (k === "notify") toggleNotifications();
   if (k === "sound") { setPref("sound", !prefs().sound); renderSettings(); }
   if (k === "receipts") await updateDoc(doc(db, "users", S.uid), { readReceipts: me.readReceipts === false });
+  if (k === "presence") {
+    const hide = !me.hidePresence;
+    await updateDoc(doc(db, "users", S.uid), hide ? { hidePresence: true, online: false, lastSeen: null } : { hidePresence: false, online: true, lastSeen: serverTimestamp() });
+    toast(hide ? "Online-Status verborgen" : "Online-Status sichtbar");
+  }
+  if (k === "notyping") { setPref("noTyping", !prefs().noTyping); renderSettings(); }
+  if (k === "secure") {
+    if (!NATIVE?.setSecure) { toast("Bildschirmschutz gibt es nur in der Android-App.", true); return; }
+    setPref("secure", !prefs().secure); try { NATIVE.setSecure(prefs().secure); } catch {} renderSettings();
+  }
   if (k === "blocked") openBlockedList();
   if (k === "pip") { setPref("pip", !prefs().pip); try { NATIVE?.setPipAllowed(prefs().pip); } catch {} renderSettings(); }
   if (k === "install") doInstall();
@@ -3112,10 +3178,11 @@ function openForward(m) {
         let data;
         if (m.type === "text") data = { type: "text", text: m.text };
         else if (m.type === "location") data = { type: "location", lat: m.lat, lng: m.lng, acc: m.acc || 0 };
-        else if (m.type === "image") data = { type: "image", image: m.image };
+        else if (m.type === "contact") data = { type: "contact", uid: m.uid, name: m.name || "", publicId: m.publicId || "" };
+        else if (m.type === "image") data = { type: "image", image: m.image, ...(m.text ? { text: m.text } : {}) };
         else {
           const count = await uploadChunks(cid, ref.id, blob);
-          data = { type: m.type, chunks: count, size: blob.size, mime: m.mime || "application/octet-stream", ...(m.duration ? { duration: m.duration } : {}), ...(m.name ? { name: m.name } : {}), ...(m.wave ? { wave: m.wave } : {}) };
+          data = { type: m.type, chunks: count, size: blob.size, mime: m.mime || "application/octet-stream", ...(m.duration ? { duration: m.duration } : {}), ...(m.name ? { name: m.name } : {}), ...(m.wave ? { wave: m.wave } : {}), ...(m.round ? { round: true } : {}) };
         }
         await writeMessage(cid, { ...data, forwarded: true }, "↪ " + msgPreview(m).slice(0, 110), ref, { withReply: false });
       }
@@ -4058,6 +4125,218 @@ async function startQrScan(onId) {
 }
 // Scanner stoppen, wenn das Fenster geschlossen wird
 new MutationObserver(() => { if ($("#sheet").hidden) scanStop?.(); }).observe(document.getElementById("sheet"), { attributes: true, attributeFilter: ["hidden"] });
+
+/* ============================ Nexa 7.0 ============================ */
+/* ---------- Foto-Editor: zeichnen, Bildunterschrift, einmal ansehen ---------- */
+async function openImageEditor(file) {
+  if (!S.activeId) return;
+  const cid = S.activeId;
+  let img;
+  const src = URL.createObjectURL(file);
+  try { img = await loadImage(src); } catch { URL.revokeObjectURL(src); toast("Bild konnte nicht geöffnet werden", true); return; }
+  const r = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const W = Math.round(img.width * r), H = Math.round(img.height * r);
+  const COLORS = ["#ffffff", "#ef4444", "#facc15", "#22c55e", "#3b82f6", "#ec4899", "#111111"];
+  openViewer(`<div class="ed">
+    <div class="ed-top">
+      <button class="icon-btn" id="edUndo" title="Rückgängig">${ic("undo")}</button>
+      <button class="icon-btn" id="edDraw" title="Zeichnen">${ic("brush")}</button>
+      <div class="ed-colors" id="edColors" hidden>${COLORS.map((c, i) => `<button data-c="${c}" class="${i === 1 ? "on" : ""}" style="background:${c}"></button>`).join("")}</div>
+    </div>
+    <div class="ed-stage"><canvas id="edCanvas" width="${W}" height="${H}"></canvas></div>
+    <div class="ed-bottom">
+      <button class="ed-once" id="edOnce" title="Einmal ansehen">${ic("once")}</button>
+      <input id="edCaption" class="input" maxlength="500" placeholder="Bildunterschrift …" autocomplete="off">
+      <button class="ed-send" id="edSend">${ic("send")}</button>
+    </div></div>`);
+  S.viewerCleanup = () => URL.revokeObjectURL(src);
+  const cv = $("#edCanvas"), ctx = cv.getContext("2d");
+  const strokes = [];
+  let color = COLORS[1], drawing = false, cur = null, once = false;
+  const redraw = () => {
+    ctx.drawImage(img, 0, 0, W, H);
+    ctx.lineCap = ctx.lineJoin = "round";
+    for (const st of strokes) {
+      ctx.strokeStyle = st.c; ctx.lineWidth = st.w;
+      ctx.beginPath(); st.p.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      if (st.p.length === 1) ctx.lineTo(st.p[0][0] + 0.1, st.p[0][1]);
+      ctx.stroke();
+    }
+  };
+  redraw();
+  const pos = (e) => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * (W / b.width), (e.clientY - b.top) * (H / b.height)]; };
+  cv.addEventListener("pointerdown", (e) => {
+    if ($("#edColors").hidden) return;
+    drawing = true; cv.setPointerCapture(e.pointerId);
+    cur = { c: color, w: Math.max(4, W / 120), p: [pos(e)] }; strokes.push(cur); redraw();
+  });
+  cv.addEventListener("pointermove", (e) => { if (drawing) { cur.p.push(pos(e)); redraw(); } });
+  cv.addEventListener("pointerup", () => { drawing = false; });
+  $("#edDraw").onclick = () => { const c = $("#edColors"); c.hidden = !c.hidden; $("#edDraw").classList.toggle("on", !c.hidden); };
+  $("#edColors").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; color = b.dataset.c; document.querySelectorAll("#edColors button").forEach((x) => x.classList.toggle("on", x === b)); };
+  $("#edUndo").onclick = () => { strokes.pop(); redraw(); };
+  $("#edOnce").onclick = () => {
+    once = !once; $("#edOnce").classList.toggle("on", once);
+    $("#edCaption").disabled = once;
+    toast(once ? "Einmal ansehen: Das Foto kann nur einmal geöffnet werden" : "Einmal ansehen aus");
+  };
+  $("#edSend").onclick = async () => {
+    const caption = $("#edCaption").value.trim();
+    const blob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.85));
+    closeViewer();
+    if (!blob) { toast("Bild konnte nicht erstellt werden", true); return; }
+    setProgress(0.1);
+    try {
+      S.stickBottom = true;
+      if (once) {
+        const ref = doc(collection(db, "chats", cid, "messages"));
+        const count = await uploadChunks(cid, ref.id, blob);
+        await writeMessage(cid, { type: "image", once: true, chunks: count, size: blob.size, mime: "image/jpeg" }, "📸 Foto (einmal ansehen)", ref);
+      } else {
+        const data = await compressImage(blob);
+        await writeMessage(cid, { type: "image", image: data, ...(caption ? { text: caption } : {}) }, caption ? "📷 " + caption.slice(0, 100) : "📷 Foto");
+      }
+    } catch (e) { sendFailed(e); }
+    finally { setProgress(null); }
+  };
+}
+/** Einmal-Foto öffnen: danach wird es auf dem Server gelöscht. */
+async function openOncePhoto(id) {
+  const m = S.msgs.find((x) => x.id === id);
+  if (!m || m.viewed) return;
+  const cid = S.activeId;
+  openViewer('<div class="spinner"></div>');
+  try {
+    const snap = await getDocs(collection(db, "chats", cid, "videos", id, "chunks"));
+    const parts = snap.docs.sort((a, b) => a.id.localeCompare(b.id)).map((d) => base64ToBytes(d.data().data));
+    if (!parts.length) throw new Error("weg");
+    const url = URL.createObjectURL(new Blob(parts, { type: "image/jpeg" }));
+    $("#viewerBody").innerHTML = `<div class="once-view"><img src="${url}" alt="" draggable="false"><p>${ic("once")} Wird nach dem Schließen gelöscht</p></div>`;
+    S.viewerCleanup = () => URL.revokeObjectURL(url);
+    await updateDoc(doc(db, "chats", cid, "messages", id), { viewed: true });
+    await Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => {})));
+  } catch (e) {
+    closeViewer();
+    toast(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : "Foto ist nicht mehr verfügbar", true);
+  }
+}
+
+/* ---------- Videonachricht (rund, bis 60 Sekunden) ---------- */
+async function openVideoNote() {
+  if (!S.activeId) return;
+  if (!window.MediaRecorder) { toast("Videoaufnahmen werden hier nicht unterstützt.", true); return; }
+  const cid = S.activeId;
+  let facing = "user", stream = null, rec = null, parts = [], start = 0, timer = null, cancelled = false;
+  openViewer(`<div class="vn">
+    <div class="vn-circle"><video id="vnCam" muted playsinline autoplay></video><svg class="vn-ring" viewBox="0 0 100 100"><circle id="vnProg" cx="50" cy="50" r="48" pathLength="100"/></svg></div>
+    <p id="vnTime" class="vn-time">Tippe auf Aufnehmen · max. 60 s</p>
+    <div class="vn-btns"><button class="icon-btn" id="vnFlip" title="Kamera wechseln">${ic("flip")}</button><button class="vn-rec" id="vnRec" aria-label="Aufnehmen"></button><span style="width:44px"></span></div>
+  </div>`);
+  const cam = async () => {
+    stream?.getTracks().forEach((t) => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 480 }, height: { ideal: 480 } }, audio: { echoCancellation: true, noiseSuppression: true } });
+    const v = $("#vnCam"); if (v) { v.srcObject = stream; v.classList.toggle("mirror", facing === "user"); }
+  };
+  try { await cam(); } catch { closeViewer(); toast("Kein Zugriff auf Kamera/Mikrofon – bitte erlauben.", true); return; }
+  S.viewerCleanup = () => { cancelled = true; clearInterval(timer); if (rec?.state === "recording") rec.stop(); stream?.getTracks().forEach((t) => t.stop()); };
+  $("#vnFlip").onclick = async () => { if (rec) return; facing = facing === "user" ? "environment" : "user"; try { await cam(); } catch {} };
+  const stop = () => { if (rec?.state === "recording") rec.stop(); };
+  $("#vnRec").onclick = () => {
+    if (rec) { stop(); return; }
+    const types = ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+    const mimeType = types.find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
+    try { rec = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), videoBitsPerSecond: 600000, audioBitsPerSecond: 48000 }); }
+    catch { rec = new MediaRecorder(stream); }
+    parts = []; start = Date.now();
+    rec.ondataavailable = (e) => { if (e.data?.size) parts.push(e.data); };
+    rec.onstop = async () => {
+      clearInterval(timer);
+      if (cancelled) return;
+      const dur = (Date.now() - start) / 1000;
+      const blob = new Blob(parts, { type: rec.mimeType || mimeType || "video/webm" });
+      closeViewer();
+      if (dur < 1 || !blob.size) { toast("Zu kurz – halte die Aufnahme etwas länger."); return; }
+      const ref = doc(collection(db, "chats", cid, "messages"));
+      setProgress(0);
+      try {
+        const count = await uploadChunks(cid, ref.id, blob);
+        S.stickBottom = true;
+        await writeMessage(cid, { type: "video", round: true, chunks: count, size: blob.size, mime: blob.type, duration: Math.round(dur) }, "🎥 Videonachricht", ref);
+      } catch (e) { sendFailed(e); }
+      finally { setProgress(null); }
+    };
+    rec.start(1000);
+    $("#vnRec").classList.add("on");
+    timer = setInterval(() => {
+      const t = (Date.now() - start) / 1000;
+      if ($("#vnTime")) $("#vnTime").textContent = `● ${fmtDur(t)} · Tippen zum Senden`;
+      $("#vnProg")?.style.setProperty("stroke-dashoffset", String(100 - Math.min(100, (t / 60) * 100)));
+      if (t >= 60) stop();
+    }, 200);
+  };
+}
+
+/* ---------- Kontakt teilen (nur Name + Nexa-ID, keine Telefonnummer) ---------- */
+function openContactPicker() {
+  const seen = new Set();
+  const people = [];
+  if (S.me) people.push({ uid: S.uid, name: S.me.name, publicId: S.me.publicId, self: true });
+  for (const c of S.chats) {
+    if (c.type !== "direct" && c.type) continue;
+    const uid = otherMember(c); const u = S.users.get(uid);
+    if (!uid || seen.has(uid) || !u || u.deleted) continue;
+    seen.add(uid); people.push({ uid, name: u.name, publicId: u.publicId, photo: u.photo });
+  }
+  openSheet(`<h2>Kontakt teilen</h2>
+    <p class="muted" style="margin-top:0">Geteilt werden nur Name und Nexa-ID.</p>
+    <div class="menu-list">${people.map((p, i) => `<button data-i="${i}">${avatarHtml(p.photo, p.name, "s")} <span>${esc(p.self ? p.name + " (du)" : displayName(p.uid))}<br><span class="muted small mono">${esc(p.publicId || "")}</span></span></button>`).join("")}</div>`);
+  $("#sheetBody").onclick = async (e) => {
+    const b = e.target.closest("[data-i]");
+    if (!b) return;
+    const p = people[Number(b.dataset.i)];
+    closeSheet();
+    S.stickBottom = true;
+    try { await writeMessage(S.activeId, { type: "contact", uid: p.uid, name: String(p.name || "").slice(0, 40), publicId: p.publicId || "" }, "👤 Kontakt: " + p.name); }
+    catch (err) { sendFailed(err); }
+  };
+}
+
+/* ---------- Erinnerungen an Nachrichten (nur auf diesem Gerät) ---------- */
+const reminders = () => LS.get("nexa-reminders", []);
+function openReminderSheet(m) {
+  const now = new Date();
+  const at = (h, addDays = 0) => { const d = new Date(now); d.setDate(d.getDate() + addDays); d.setHours(h, 0, 0, 0); return d; };
+  const options = [
+    ["In 20 Minuten", new Date(Date.now() + 20 * 60e3)],
+    ["In 1 Stunde", new Date(Date.now() + 3600e3)],
+    ...(now.getHours() < 19 ? [["Heute Abend (20:00)", at(20)]] : []),
+    ["Morgen früh (09:00)", at(9, 1)],
+    ["In einer Woche", new Date(Date.now() + 7 * 86400e3)],
+  ];
+  openSheet(`<h2>Erinnere mich</h2><div class="menu-preview">${esc(msgPreview(m))}</div>
+    <div class="menu-list">${options.map(([l, d]) => `<button data-when="${d.getTime()}">${ic("alarm")} ${l}<span class="muted small" style="margin-left:auto">${chatTime(d)} ${hhmm(d)}</span></button>`).join("")}</div>`);
+  $("#sheetBody").onclick = (e) => {
+    const b = e.target.closest("[data-when]");
+    if (!b) return;
+    const ts = Number(b.dataset.when);
+    LS.set("nexa-reminders", [...reminders(), { id: randomSalt().slice(0, 10), chatId: S.activeId, msgId: m.id, text: msgPreview(m).slice(0, 120), from: nameOf(m.senderId), at: ts }]);
+    closeSheet();
+    toast(`Erinnerung: ${chatTime(new Date(ts))} ${hhmm(new Date(ts))}`);
+  };
+}
+function processReminders() {
+  if (!S.uid) return;
+  const list = reminders();
+  const due = list.filter((r) => r.at <= Date.now());
+  if (!due.length) return;
+  LS.set("nexa-reminders", list.filter((r) => r.at > Date.now()));
+  for (const r of due) {
+    toast(`⏰ Erinnerung: ${r.text}`);
+    notify({ title: "⏰ Erinnerung", body: `${r.from}: ${r.text}`, tag: "rem-" + r.id, chatId: r.chatId });
+    if (prefs().sound && !dndActive()) beep(988, 0.18);
+    if (S.activeId === r.chatId) { S.pendingJump = r.msgId; tryPendingJump(); }
+  }
+}
 
 /* ============================ Los geht's ============================ */
 init();

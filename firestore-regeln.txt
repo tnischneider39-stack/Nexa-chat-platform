@@ -65,12 +65,12 @@ service cloud.firestore {
           (resource.data.senderId == request.auth.uid &&
             request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['text', 'edited', 'deleted', 'image', 'chunks', 'replyTo', 'reactions', 'mentions', 'votes'])) ||
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'votes'])
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'votes', 'viewed'])
         );
         allow delete: if member() && resource.data.senderId == request.auth.uid;
       }
 
-      // Teile von Videos und Sprachnachrichten
+      // Teile von Videos, Sprachnachrichten, Dateien und Einmal-Fotos
       match /videos/{mediaId}/chunks/{chunkId} {
         allow read, create, delete: if member();
         allow update: if false;

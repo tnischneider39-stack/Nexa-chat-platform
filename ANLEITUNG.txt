@@ -207,6 +207,19 @@ NEU IN NEXA 6.0
 - Chat exportieren: Menü ⋮ -> Chat exportieren (Textdatei)
 - Sprachnachrichten zeigen eine Wellenform
 
+--------------------------------------------------------------------------
+NEU IN NEXA 7.0
+--------------------------------------------------------------------------
+- Foto-Editor: Vor dem Senden auf dem Bild zeichnen und eine Bildunterschrift schreiben
+- Einmal ansehen: Im Foto-Editor auf (1) tippen. Das Foto kann nur einmal geöffnet
+  werden und wird danach vom Server gelöscht.
+- Videonachricht: + -> Videonachricht (runder Clip, bis 60 Sekunden)
+- Kontakt teilen: + -> Kontakt (geteilt werden nur Name und Nexa-ID)
+- Erinnere mich: Nachricht lange drücken -> "Erinnere mich"
+- Privatsphäre: Online-Status verbergen, "Schreibt …" ausblenden,
+  Bildschirmschutz gegen Screenshots (Android-App)
+- WICHTIG: Für "Einmal ansehen" die neuen Firestore-Regeln veröffentlichen.
+
 PROBLEME?
 - Nur das Nexa-Logo blinkt: config.js prüfen (Kommas, Anführungszeichen).
 - "Fast geschafft"-Seite: config.js enthält noch "HIER_EINFUEGEN".

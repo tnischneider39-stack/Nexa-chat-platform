@@ -775,3 +775,59 @@ body { background: var(--bg); }
 .attach-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .attach-grid button { padding: 10px 2px; font-size: 12.5px; gap: 6px; }
 .attach-grid .ic-box { width: 52px; height: 52px; }
+
+/* =====================================================================
+   Nexa 7.0
+   ===================================================================== */
+.bubble .caption { padding-top: 6px; }
+/* Einmal-Foto */
+.once-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px 4px; min-width: 220px; text-align: left; color: inherit; }
+.once-ic { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; border: 2px dashed currentColor; flex-shrink: 0; }
+.once-ic svg { width: 22px; height: 22px; }
+.once-card b { display: block; font-size: 14.5px; }
+.once-card span span { font-size: 12.5px; opacity: .75; }
+.once-card.seen { opacity: .6; }
+.once-view { display: grid; place-items: center; gap: 10px; }
+.once-view img { max-width: 100vw; max-height: 86vh; user-select: none; -webkit-user-select: none; pointer-events: none; }
+.once-view p { color: #fff; opacity: .8; display: flex; gap: 6px; align-items: center; margin: 0; font-size: 13px; }
+.once-view p svg { width: 16px; height: 16px; }
+/* Foto-Editor */
+.ed { position: fixed; inset: 0; display: flex; flex-direction: column; background: #05060c; }
+.ed-top { display: flex; align-items: center; gap: 8px; padding: 10px 60px 10px 10px; color: #fff; }
+.ed-top .icon-btn { color: #fff; } .ed-top .icon-btn.on { background: var(--primary); }
+.ed-colors { display: flex; gap: 8px; overflow-x: auto; }
+.ed-colors button { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); flex-shrink: 0; }
+.ed-colors button.on { border-color: #fff; transform: scale(1.18); }
+.ed-stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 6px; }
+.ed-stage canvas { max-width: 100%; max-height: 100%; border-radius: 10px; touch-action: none; }
+.ed-bottom { display: flex; align-items: center; gap: 8px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
+.ed-bottom .input { flex: 1; margin: 0; }
+.ed-once { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff; border: 2px solid rgba(255,255,255,.35); flex-shrink: 0; }
+.ed-once.on { background: var(--primary); border-color: var(--primary); }
+.ed-once svg { width: 22px; height: 22px; }
+.ed-send { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--primary), var(--accent)); flex-shrink: 0; }
+.ed-send svg { width: 22px; height: 22px; }
+/* Videonachricht */
+.video-tile.round { width: 200px; height: 200px; border-radius: 50%; overflow: hidden; margin: 6px auto 0; background: radial-gradient(circle at 30% 30%, #26304a, #05060c); }
+.video-tile.round .vlabel { left: 50%; transform: translateX(-50%); bottom: 16px; }
+.vn { display: grid; justify-items: center; gap: 18px; color: #fff; }
+.vn-circle { position: relative; width: min(300px, 78vw); aspect-ratio: 1; }
+.vn-circle video { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; background: #111; }
+.vn-circle video.mirror { transform: scaleX(-1); }
+.vn-ring { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); transform: rotate(-90deg); pointer-events: none; }
+.vn-ring circle { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 100; stroke-dashoffset: 100; stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
+.vn-time { margin: 0; opacity: .85; font-size: 14px; }
+.vn-btns { display: flex; align-items: center; gap: 36px; }
+.vn-btns .icon-btn { color: #fff; }
+.vn-rec { width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: radial-gradient(circle, #ef4444 0 55%, transparent 57%); transition: background .2s; }
+.vn-rec.on { background: radial-gradient(circle, #ef4444 0 30%, transparent 32%); }
+.viewer video.vn-play { width: min(340px, 86vw); height: min(340px, 86vw); border-radius: 50%; object-fit: cover; }
+/* Kontakt */
+.contact-card { min-width: 230px; padding: 10px 12px 4px; }
+.contact-top { display: flex; align-items: center; gap: 10px; }
+.contact-top b { display: block; }
+.contact-top .mono { font-size: 12.5px; opacity: .8; letter-spacing: 1px; }
+.contact-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 10px; padding: 8px; border-top: 1px solid rgba(255,255,255,.15); font-weight: 600; color: inherit; }
+.contact-btn svg { width: 18px; height: 18px; }
+.bubble:has(.video-tile.round) { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+.bubble:has(.video-tile.round) .meta { justify-content: center; }
