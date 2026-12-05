@@ -1,0 +1,45 @@
+name: Nexa APK bauen
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'nexa-android.zip'
+      - '.github/workflows/main.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dateien holen
+        uses: actions/checkout@v4
+
+      - name: Java einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Android-Projekt entpacken
+        run: unzip -q nexa-android.zip -d android-build
+
+      - name: APK bauen
+        working-directory: android-build
+        run: |
+          URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          echo "App-Adresse: $URL"
+          gradle assembleRelease --no-daemon -PappUrl="$URL" -PbuildNumber=${{ github.run_number }}
+
+      - name: APK umbenennen
+        run: cp android-build/app/build/outputs/apk/release/app-release.apk Nexa.apk
+
+      - name: APK bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nexa-APK
+          path: Nexa.apk
