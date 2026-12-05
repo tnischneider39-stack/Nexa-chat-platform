@@ -1,0 +1,214 @@
+NEXA – ANLEITUNG (komplett am Tablet machbar, kostenlos, keine Kreditkarte)
+==========================================================================
+
+WAS IST WAS?
+  index.html          Aufbau der App (alle Bildschirme)
+  style.css           Design (Farben, Schrift, Layout)
+  app.js              Die ganze Logik: Konto/ID, Chats, Gruppen, Fotos, Videos, Anrufe
+  config.js           HIER kommen deine Firebase-Daten rein (die einzige Datei, die du änderst)
+  manifest.json       Macht Nexa als App installierbar (Name, Icon, Farben)
+  sw.js               Service Worker (Installierbarkeit, schnelleres Laden)
+  icon-*.png          App-Icons
+  firestore-regeln.txt  Sicherheitsregeln – werden in Firebase eingefügt, NICHT auf GitHub
+  ANLEITUNG.txt       Diese Anleitung (muss nicht hochgeladen werden)
+
+VORAB: ZIP AUF DEM TABLET ENTPACKEN
+  iPad:     App "Dateien" öffnen, auf die ZIP tippen -> es entsteht ein Ordner.
+  Android:  App "Dateien" (Files by Google) öffnen, ZIP antippen -> "Extrahieren".
+
+--------------------------------------------------------------------------
+TEIL A – FIREBASE (Datenbank und Anmeldung, ca. 10 Minuten)
+--------------------------------------------------------------------------
+1. console.firebase.google.com öffnen, mit Google-Konto anmelden.
+   "Projekt erstellen" -> Name z. B. "nexa" -> Google Analytics AUS -> Projekt erstellen.
+
+2. Links "Build" bzw. "Erstellen" -> "Authentication" -> "Jetzt starten".
+   Reiter "Anmeldemethode" -> "Anonym" -> Schalter EIN -> Speichern.
+
+3. Links "Firestore Database" -> "Datenbank erstellen".
+   Standort: "europe-west3 (Frankfurt)" -> "Im Produktionsmodus starten" -> Erstellen.
+   Danach oben Reiter "Regeln": alles löschen, den kompletten Text aus
+   firestore-regeln.txt einfügen -> "Veröffentlichen".
+
+4. Oben links auf "Projektübersicht" -> Symbol "</>" (Web-App hinzufügen).
+   App-Name "nexa" -> "Firebase Hosting" NICHT anhaken -> "App registrieren".
+   Es erscheint Code. Davon brauchst du NUR diesen Block:
+
+       const firebaseConfig = {
+         apiKey: "...",
+         authDomain: "...",
+         ...
+       };
+
+   Diesen Block kopieren (oder später unter Projekteinstellungen -> Allgemein ->
+   "Deine Apps" -> "SDK-Einrichtung und -Konfiguration" -> "Konfiguration" finden).
+
+--------------------------------------------------------------------------
+TEIL B – GITHUB (App online stellen, ca. 5 Minuten)
+--------------------------------------------------------------------------
+Tipp: Im Browser die Desktop-Ansicht einschalten
+      (Chrome: Menü ⋮ -> "Desktopwebsite"; Safari: "aA" -> "Desktop-Website anfordern").
+
+5. github.com -> "+" oben rechts -> "New repository".
+   Name: nexa  -> "Public" wählen (GitHub Pages ist nur bei öffentlichen
+   Repositorys kostenlos) -> "Create repository".
+
+6. Auf "uploading an existing file" tippen -> "choose your files".
+   Diese Dateien auswählen (mehrere gleichzeitig markieren geht):
+     index.html, style.css, app.js, config.js, manifest.json, sw.js,
+     icon-192.png, icon-512.png, icon-maskable.png
+   Unten "Commit changes" tippen.
+
+7. Im Repository auf "config.js" tippen -> Stift-Symbol (Edit).
+   Den Block "const firebaseConfig = { ... };" durch deinen Block aus Schritt 4
+   ersetzen. Die Zeile "const turnServer = null;" darunter stehen lassen.
+   "Commit changes" tippen.
+
+8. Im Repository: "Settings" -> links "Pages".
+   Bei "Source": "Deploy from a branch". Bei "Branch": "main" und "/ (root)" -> "Save".
+   Nach 1–2 Minuten steht oben deine Adresse, z. B.:
+       https://DEINNAME.github.io/nexa/
+
+9. Zurück in Firebase: Authentication -> Reiter "Einstellungen" ->
+   "Autorisierte Domains" -> "Domain hinzufügen" -> DEINNAME.github.io -> Hinzufügen.
+
+--------------------------------------------------------------------------
+TEIL C – ALS APP INSTALLIEREN
+--------------------------------------------------------------------------
+10. Die Adresse aus Schritt 8 öffnen.
+    Android (Chrome):   Menü ⋮ -> "App installieren" / "Zum Startbildschirm hinzufügen".
+    iPhone/iPad (Safari): Teilen-Symbol -> "Zum Home-Bildschirm".
+    Nexa liegt jetzt mit eigenem Icon auf dem Startbildschirm und startet im Vollbild.
+
+11. OPTIONAL – echte APK-Datei für Android:
+    pwabuilder.com öffnen -> deine Adresse aus Schritt 8 eingeben -> "Start".
+    -> "Package For Stores" -> "Android" -> "Download Package".
+    In der heruntergeladenen ZIP liegt eine .apk-Datei -> aufs Handy, installieren
+    (Installation aus unbekannten Quellen erlauben).
+
+--------------------------------------------------------------------------
+GUT ZU WISSEN
+--------------------------------------------------------------------------
+- Änderungen: Datei auf GitHub bearbeiten -> nach 1–2 Minuten ist die App aktuell.
+- Konto: Ohne Nummer/E-Mail ist das Konto an Gerät + Browser gebunden.
+  Browserdaten löschen = ID weg. (App vom Startbildschirm und Browser können
+  auf iPhone/iPad getrennte Konten haben.)
+- Fotos werden automatisch verkleinert. Videos: max. 20 MB.
+- Kostenloses Firebase-Kontingent: 1 GB Speicher, 50.000 Lesevorgänge und
+  20.000 Schreibvorgänge pro Tag – reicht gut für Familie/Freundeskreis.
+  Viele große Videos füllen den Speicher schneller.
+- Anrufe: 1:1 Sprach- und Videoanrufe, solange die App geöffnet ist.
+- Bild-in-Bild: Im Profil unter "Bild-in-Bild erlauben" ein-/ausschalten.
+  Während eines Videoanrufs gibt es dazu einen eigenen Knopf; verlässt du die App,
+  läuft das Video (wo der Browser es erlaubt) in einem kleinen Fenster weiter.
+- Installieren: In der App oben auf "App installieren" tippen.
+- Konto löschen: Profil -> "Konto endgültig löschen" -> LÖSCHEN eintippen.
+  Löscht Profil, ID, eigene Nachrichten/Medien und tritt aus allen Chats aus.
+  In manchen Mobilfunknetzen braucht man zusätzlich einen TURN-Server (config.js).
+- Sicherheit: Die Firebase-Daten in config.js dürfen öffentlich sein – geschützt wird
+  alles durch die Regeln aus Schritt 3. Nachrichten sind verschlüsselt übertragen,
+  aber nicht Ende-zu-Ende-verschlüsselt.
+
+--------------------------------------------------------------------------
+NEU IN NEXA 2.0 – EINMALIG IN FIREBASE ERLEDIGEN
+--------------------------------------------------------------------------
+A) Firestore -> Regeln: alles durch den Inhalt von firestore-regeln.txt ersetzen
+   -> "Veröffentlichen". (Nötig für Bearbeiten, Löschen, Reaktionen, Blockieren.)
+B) Authentication -> Anmeldemethode -> "Neuen Anbieter hinzufügen" -> "E-Mail/Passwort"
+   -> erster Schalter EIN -> Speichern. (Nötig für "Anmelden mit ID + Passwort".)
+
+Neue Funktionen:
+- Untere Leiste: Chats, Anrufe (Verlauf), Einstellungen
+- Konto-Passwort: Einstellungen -> Konto-Passwort. Danach auf jedem Gerät mit
+  ID + Passwort anmelden ("Ich habe schon eine Nexa-ID").
+- App-Sperre mit PIN oder Passwort (Einstellungen -> App-Sperre)
+- Benachrichtigungen für Nachrichten und Anrufe, solange Nexa im Hintergrund läuft
+- Lesebestätigungen (Häkchen), "schreibt …", Antworten, Bearbeiten, Löschen,
+  Reaktionen: Nachricht lange drücken (am Computer: Rechtsklick)
+- Sprachnachrichten: Mikrofon-Knopf neben dem Eingabefeld
+- Anrufliste, Kontakte blockieren, Chats stummschalten
+- Konto löschen: Einstellungen -> Konto löschen -> Knopf 3 Sekunden gedrückt halten
+
+--------------------------------------------------------------------------
+NEU IN NEXA 3.0
+--------------------------------------------------------------------------
+WICHTIG: Firestore -> Regeln -> Inhalt von firestore-regeln.txt einfügen -> Veröffentlichen.
+
+Schneller:
+- Startet sofort aus dem Zwischenspeicher, Chats sind auch offline lesbar
+- Lädt anfangs nur die neuesten 40 Nachrichten, ältere beim Hochscrollen
+Smarter:
+- "Neue Nachrichten"-Linie: der Chat öffnet bei der ersten ungelesenen Nachricht
+- Suche im Chat (Menü ⋮ -> Im Chat suchen) mit Treffer-Sprüngen
+- Entwürfe bleiben pro Chat erhalten
+- @Erwähnungen in Gruppen (benachrichtigen auch bei stummgeschalteten Gruppen)
+- Links sind anklickbar
+- Medien-Galerie pro Chat (Menü ⋮ -> Medien, oder in der Kontakt-/Gruppeninfo)
+Schöner:
+- Einstellungen -> Erscheinungsbild: Hell/Dunkel/Wie Gerät, 6 Akzentfarben,
+  Chat-Hintergründe, Schriftgröße
+Mehr Funktionen:
+- Chats anheften (bis 3) und archivieren: Chat in der Liste lange drücken
+- Nachrichten weiterleiten (an bis zu 5 Chats) und markieren (★)
+- Gruppen-Admins: nur Admins benennen um, ändern das Bild und verwalten Mitglieder.
+  Mitglied in der Gruppeninfo antippen -> Admin machen / entfernen.
+
+--------------------------------------------------------------------------
+NEU IN NEXA 4.0
+--------------------------------------------------------------------------
+WICHTIG: Firestore -> Regeln -> Inhalt von firestore-regeln.txt einfügen -> Veröffentlichen
+(nötig, damit andere bei Umfragen abstimmen können).
+
+Intelligenter:
+- Antwortvorschläge über dem Eingabefeld (passend zur letzten Nachricht, z. B. bei Fragen,
+  Grüßen, Dank – berechnet direkt auf dem Gerät, nichts wird verschickt)
+- Verschwindende Nachrichten pro Chat: Menü ⋮ -> 1 Std., 24 Std., 7 oder 30 Tage
+- Nachrichteninfo: eigene Nachricht lange drücken -> "Info – gelesen von"
+- Umfragen: + -> Umfrage (eine oder mehrere Antworten)
+Ansprechender:
+- Emoji-Auswahl (am Tablet/PC der Smiley-Knopf, am Handy über + -> Emoji)
+- Nachricht nach rechts wischen = antworten
+- Doppelt auf eine Nachricht tippen = ❤️
+- Sprachnachrichten in 1×, 1,5× oder 2× abspielen
+Neu:
+- Eigene Notizen: "Neu" -> "Eigene Notizen" – ein Chat nur für dich
+
+--------------------------------------------------------------------------
+NEU IN NEXA 5.0 „FUTURE“
+--------------------------------------------------------------------------
+WICHTIG: Firestore -> Regeln -> Inhalt von firestore-regeln.txt einfügen -> Veröffentlichen
+(nötig für Momente).
+
+Design: Weltraum-Hintergrund mit Polarlicht, Glas-Oberflächen, schwebende Navigation,
+neue Schrift, neues App-Icon.
+Übersicht: Filter Alle / Ungelesen / Gruppen / Angeheftet über der Chatliste.
+Schnellsuche: Lupe oben (PC: Strg+K) – findet Chats, Nachrichten und Aktionen.
+Momente: Status-Beiträge (Text oder Foto), verschwinden nach 24 Stunden.
+  Oben in der Chatliste auf "Teilen" tippen. Antworten landen als Nachricht im Chat.
+Zusammenfassung: Bei vielen ungelesenen Nachrichten zeigt Nexa, von wem sie sind,
+  wie viele Fragen, Erwähnungen, Umfragen und Medien dabei sind.
+Formatierung: *fett*  _kursiv_  ~durchgestrichen~  `Code`
+Diktieren: + -> Diktieren (im Browser, z. B. Chrome)
+Später senden: Senden-Knopf gedrückt halten oder + -> Später senden
+  (wird gesendet, solange Nexa auf dem Gerät offen ist oder im Hintergrund läuft)
+
+--------------------------------------------------------------------------
+NEU IN NEXA 6.0
+--------------------------------------------------------------------------
+- QR-Code: Einstellungen -> QR-Symbol neben deiner ID. Neuer Chat -> "QR-Code scannen".
+  Der Einladungslink öffnet Nexa und startet direkt einen Chat mit dir.
+- Dateien senden (PDF, Dokumente …) bis 15 MB: + -> Datei. Antippen speichert sie
+  (Android-App: Ordner Downloads/Nexa).
+- Standort teilen: + -> Standort (Karte von OpenStreetMap, Antippen öffnet die Karte)
+- Nachricht im Chat anheften: Nachricht lange drücken -> "Im Chat anheften"
+  (in Gruppen nur Admins)
+- Spitznamen: Kontaktinfo -> "Spitznamen vergeben" (nur für dich sichtbar)
+- Nicht stören: Einstellungen -> Ruhezeit (z. B. 22–7 Uhr), Anrufe optional erlaubt
+- Chat exportieren: Menü ⋮ -> Chat exportieren (Textdatei)
+- Sprachnachrichten zeigen eine Wellenform
+
+PROBLEME?
+- Nur das Nexa-Logo blinkt: config.js prüfen (Kommas, Anführungszeichen).
+- "Fast geschafft"-Seite: config.js enthält noch "HIER_EINFUEGEN".
+- Fehler beim Erstellen der ID: Schritt 2 (Anonym) und Schritt 3 (Regeln) prüfen.
+- "auth/unauthorized-domain": Schritt 9 nachholen.

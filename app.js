@@ -24,7 +24,10 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "4.1";
+const VERSION = "6.0 Future";
+const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
+const SCAN_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
+const MAX_FILE_MB = 15;
 const PAGE = 40; // Nachrichten pro Ladeschritt
 const ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const ID_MAIL_DOMAIN = "nexa-id.app"; // interne Login-Adresse: k7qf29mx@nexa-id.app
@@ -98,6 +101,17 @@ const P = {
   poll: "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z",
   emoji: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z",
   fingerprint: "M17.81 4.47c-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2-.13-.24-.04-.55.2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 3.99.47 6.03 1.52.25.13.34.43.21.67-.09.18-.26.28-.44.28zM3.5 9.72c-.1 0-.2-.03-.29-.09-.23-.16-.28-.47-.12-.7.99-1.4 2.25-2.5 3.75-3.27C9.98 4.04 14 4.03 17.15 5.65c1.5.77 2.76 1.86 3.75 3.25.16.22.11.54-.12.7-.23.16-.54.11-.7-.12-.9-1.26-2.04-2.25-3.39-2.94-2.87-1.47-6.54-1.47-9.4.01-1.36.7-2.5 1.7-3.4 2.96-.08.14-.23.21-.39.21zm6.25 12.07c-.13 0-.26-.05-.35-.15-.87-.87-1.34-1.43-2.01-2.64-.69-1.23-1.05-2.73-1.05-4.34 0-2.97 2.54-5.39 5.66-5.39s5.66 2.42 5.66 5.39c0 .28-.22.5-.5.5s-.5-.22-.5-.5c0-2.42-2.09-4.39-4.66-4.39-2.57 0-4.66 1.97-4.66 4.39 0 1.44.32 2.77.93 3.85.64 1.15 1.08 1.64 1.85 2.42.19.2.19.51 0 .71-.11.1-.24.15-.37.15zm7.17-1.85c-1.19 0-2.24-.3-3.1-.89-1.49-1.01-2.38-2.65-2.38-4.39 0-.28.22-.5.5-.5s.5.22.5.5c0 1.41.72 2.74 1.94 3.56.71.48 1.54.71 2.54.71.24 0 .64-.03 1.04-.1.27-.05.53.13.58.41.05.27-.13.53-.41.58-.57.11-1.07.12-1.21.12zM14.91 22c-.04 0-.09-.01-.13-.02-1.59-.44-2.63-1.03-3.72-2.1-1.4-1.39-2.17-3.24-2.17-5.22 0-1.62 1.38-2.94 3.08-2.94 1.7 0 3.08 1.32 3.08 2.94 0 1.07.93 1.94 2.08 1.94s2.08-.87 2.08-1.94c0-3.77-3.25-6.83-7.25-6.83-2.84 0-5.44 1.58-6.61 4.03-.39.81-.59 1.76-.59 2.8 0 .78.07 2.01.67 3.61.1.26-.03.55-.29.64-.26.1-.55-.04-.64-.29-.49-1.31-.73-2.61-.73-3.96 0-1.2.23-2.29.68-3.24 1.33-2.79 4.28-4.6 7.51-4.6 4.55 0 8.25 3.51 8.25 7.83 0 1.62-1.38 2.94-3.08 2.94s-3.08-1.32-3.08-2.94c0-1.07-.93-1.94-2.08-1.94s-2.08.87-2.08 1.94c0 1.71.66 3.31 1.87 4.51.95.94 1.86 1.46 3.27 1.85.27.07.42.35.35.61-.05.23-.26.38-.47.38z",
+  bolt: "M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z",
+  sparkle: "M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z",
+  schedule: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+  dictate: "M12 15c1.66 0 2.99-1.34 2.99-3L15 6c0-1.66-1.34-3-3-3S9 4.34 9 6v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 15 6.7 12H5c0 3.42 2.72 6.23 6 6.72V22h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z",
+  eye: "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z",
+  qr: "M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM13 13h2v2h-2zM15 15h2v2h-2zM13 17h2v2h-2zM17 17h2v2h-2zM19 19h2v2h-2zM15 19h2v2h-2zM17 13h2v2h-2zM19 15h2v2h-2z",
+  file: "M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z",
+  place: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z",
+  moon: "M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z",
+  exportIc: "M19 12v7H5v-7H3v7c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2zm-6 .67l2.59-2.58L17 11.5l-5 5-5-5 1.41-1.41L11 12.67V3h2z",
+  tag: "M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z",
   smile: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z",
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n] || ""}"/></svg>`;
@@ -141,8 +155,9 @@ function lastSeenText(u) {
   return `zuletzt ${sameDay(d, new Date()) ? "heute" : chatTime(d)} um ${hhmm(d)}`;
 }
 function initials(name) {
-  const p = String(name || "").trim().split(/\s+/).filter(Boolean);
-  return p.length ? p.slice(0, 2).map((x) => x[0].toUpperCase()).join("") : "?";
+  // Nur Buchstaben/Ziffern berücksichtigen – Emojis würden sonst als halbes Zeichen erscheinen
+  const p = String(name || "").trim().split(/\s+/).map((w) => (w.match(/[\p{L}\p{N}]/u) || [""])[0]).filter(Boolean);
+  return p.length ? p.slice(0, 2).join("").toUpperCase() : "?";
 }
 function avatarHtml(photo, name, size = "m", { online = false, group = false, gone = false, icon = "" } = {}) {
   const img = gone || icon ? "" : safeImg(photo);
@@ -183,7 +198,7 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
-const prefs = () => ({ notify: true, sound: true, pip: true, theme: "dark", accent: "blue", wallpaper: "none", fontSize: "m", ...LS.get("nexa-prefs", {}) });
+const prefs = () => ({ notify: true, sound: true, pip: true, theme: "dark", accent: "blue", wallpaper: "none", fontSize: "m", dnd: false, dndFrom: "22:00", dndTo: "07:00", dndCalls: true, ...LS.get("nexa-prefs", {}) });
 const setPref = (k, v) => LS.set("nexa-prefs", { ...prefs(), [k]: v });
 const mutedSet = () => new Set(LS.get("nexa-muted", []));
 const isMuted = (chatId) => mutedSet().has(chatId);
@@ -303,6 +318,8 @@ function init() {
   const startChatParam = new URLSearchParams(location.search).get("chat");
   if (startChatParam) { S.pendingOpen = startChatParam; history.replaceState(null, "", location.pathname); }
   window.nexaOpenChat = (id) => openChatWhenReady(id);
+  const addParam = new URLSearchParams(location.search).get("add");
+  if (addParam) { S.pendingAdd = normalizeId(addParam); history.replaceState(null, "", location.pathname); }
   // Offline-Hinweis
   const net = () => document.documentElement.classList.toggle("offline", !navigator.onLine);
   window.addEventListener("offline", () => { net(); toast("Offline – Nachrichten werden gesendet, sobald du wieder online bist."); });
@@ -320,7 +337,7 @@ function init() {
     return;
   }
   // Passt index.html zur app.js? (Alle Bausteine, die app.js braucht, müssen vorhanden sein)
-  const needed = ["#tabChats", "#onbLogin", "#searchBar", "#mentionBox", "#smartBar", "#emojiPanel", "#emojiBtn", "#lock", "#recBar"];
+  const needed = ["#tabChats", "#onbLogin", "#searchBar", "#mentionBox", "#smartBar", "#emojiPanel", "#emojiBtn", "#lock", "#recBar", "#palette", "#storyRow", "#filterChips", "#storyViewer", "#pinBar", "#fileInput"];
   if (needed.some((sel) => !$(sel))) {
     startError("Die Datei <b>index.html</b> ist noch die alte Version. Bitte die neue index.html auf GitHub hochladen und die Seite nach 2 Minuten neu laden.");
     return;
@@ -490,6 +507,8 @@ function startApp() {
   });
   listenChats();
   listenCallLog();
+  setInterval(processScheduled, 20000);
+  setTimeout(processScheduled, 4000);
   listenIncomingCalls();
   setOnline(true);
   document.addEventListener("visibilitychange", onVisibility);
@@ -521,7 +540,9 @@ function watchUser(uid) {
     if (S.activeChat) { renderChatHead(); rerenderMessages(); }
   }, () => {}));
 }
-const nameOf = (uid) => (uid === S.uid ? "Du" : S.users.get(uid)?.name || "…");
+const nicks = () => LS.get("nexa-nicks", {});
+const displayName = (uid) => nicks()[uid] || S.users.get(uid)?.name || "…";
+const nameOf = (uid) => (uid === S.uid ? "Du" : displayName(uid));
 const blockedSet = () => new Set(S.me?.blocked || []);
 const isBlocked = (uid) => blockedSet().has(uid);
 
@@ -537,7 +558,7 @@ function chatDisplay(c) {
   if (isNotes(c)) return { title: "Eigene Notizen", photo: null, group: false, online: false, notes: true, icon: "bookmark" };
   if (c.type === "group") return { title: c.name || "Gruppe", photo: c.photo, group: true, online: false };
   const u = S.users.get(otherMember(c));
-  return { title: u?.name || "…", photo: u?.photo, group: false, online: !!u?.online && !u?.deleted, user: u, gone: !!u?.deleted };
+  return { title: u?.deleted ? u.name : displayName(otherMember(c)), photo: u?.photo, group: false, online: !!u?.online && !u?.deleted, user: u, gone: !!u?.deleted };
 }
 function isUnread(c) {
   if (!c.lastSenderId || c.lastSenderId === S.uid) return false;
@@ -605,7 +626,12 @@ function listenChats() {
       if (prev === undefined && t < S.startedAt) continue;
       if (c.lastSenderId && c.lastSenderId !== S.uid) onIncomingMessage(c);
     }
+    if (!chatsLoaded && S.pendingAdd) {
+      S.prefillId = S.pendingAdd; S.pendingAdd = null;
+      setTimeout(() => openFindUser({ title: "Kontakt hinzufügen", button: "Chat starten", onPick: async (u) => { try { const id = await openDirectChat(u.uid); closeSheet(); openChat(id); } catch (e) { toast(errText(e), true); } } }), 400);
+    }
     chatsLoaded = true;
+    listenStories();
     renderChatList();
     if (S.pendingOpen && S.chats.some((c) => c.id === S.pendingOpen)) { const id = S.pendingOpen; S.pendingOpen = null; openChat(id); }
   }, (e) => { console.error(e); toast("Chats konnten nicht geladen werden: " + errText(e), true); });
@@ -639,6 +665,12 @@ function renderChatListNow() {
   const draftMap = drafts();
   const inArchive = !!S.showArchive && !q;
   let chats = S.chats.filter((c) => (q ? true : inArchive ? archived.has(c.id) : !archived.has(c.id)));
+  renderFilterChips(inArchive);
+  renderStoryRow(inArchive || !!q);
+  const f = S.filter || "all";
+  if (!inArchive && !q && f !== "all") {
+    chats = chats.filter((c) => f === "unread" ? isUnread(c) : f === "groups" ? c.type === "group" : f === "pinned" ? pinned.includes(c.id) : true);
+  }
   if (!inArchive) {
     chats.sort((a, b) => {
       const pa = pinned.indexOf(a.id), pb = pinned.indexOf(b.id);
@@ -680,7 +712,8 @@ function renderChatListNow() {
         </div>
       </div>`;
   }).join("");
-  list.innerHTML = head + (html || `<p class="muted center" style="padding:30px">${inArchive ? "Keine archivierten Chats." : "Kein Chat gefunden."}</p>`);
+  const emptyText = inArchive ? "Keine archivierten Chats." : f === "unread" && !q ? "Alles gelesen ✨" : f === "groups" && !q ? "Noch keine Gruppen." : f === "pinned" && !q ? "Halte einen Chat gedrückt, um ihn anzuheften." : "Kein Chat gefunden.";
+  list.innerHTML = head + (html || `<p class="muted center" style="padding:30px">${emptyText}</p>`);
 }
 
 /* ============================ Bedienung Hauptansicht ============================ */
@@ -697,6 +730,25 @@ function bindMain() {
   });
   onLongPress($("#chatList"), "[data-chat]", (el) => openChatItemMenu(el.dataset.chat));
   $("#fab").addEventListener("click", openNewMenu);
+  $("#paletteBtn").addEventListener("click", openPalette);
+  $("#palette").addEventListener("click", (e) => { if (e.target.id === "palette") closePalette(); });
+  $("#paletteInput").addEventListener("input", renderPalette);
+  $("#paletteInput").addEventListener("keydown", onPaletteKey);
+  $("#paletteResults").addEventListener("click", (e) => { const b = e.target.closest("[data-pi]"); if (b) runPaletteItem(Number(b.dataset.pi)); });
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#palette").hidden ? openPalette() : closePalette(); }
+    if (e.key === "Escape" && !$("#palette").hidden) closePalette();
+  });
+  $("#filterChips").addEventListener("click", (e) => { const b = e.target.closest("[data-filter]"); if (b) { S.filter = b.dataset.filter; renderChatListNow(); } });
+  $("#storyRow").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-story]");
+    if (!b) return;
+    if (b.dataset.story === "new") openStoryComposer();
+    else openStoryViewer(b.dataset.story);
+  });
+  bindStoryViewer();
+  // Senden-Knopf gedrückt halten / Rechtsklick = später senden
+  onLongPress($("#composer"), "#sendBtn", () => openScheduleSheet());
   $("#backBtn").addEventListener("click", () => history.back());
   window.addEventListener("popstate", () => { if (S.activeId) closeChat(); });
 
@@ -722,6 +774,12 @@ function bindMain() {
   $("#attachBtn").addEventListener("click", openAttachMenu);
   $("#imgInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) sendImage(f); });
   $("#vidInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) sendVideo(f); });
+  $("#fileInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) sendFile(f); });
+  $("#pinBar").addEventListener("click", (e) => {
+    if (e.target.closest("[data-unpin]")) { unpinMessage(); return; }
+    const id = S.activeChat?.pinned?.id;
+    if (id) { S.pendingJump = id; tryPendingJump(); }
+  });
   $("#replyClose").addEventListener("click", clearReplyEdit);
   $("#menuBtn").addEventListener("click", openChatMenu);
   $("#chatHeadInfo").addEventListener("click", openChatInfo);
@@ -747,6 +805,10 @@ function bindMain() {
     const a = e.target.closest("[data-audio]");
     if (a && e.target.closest(".aspeed")) return cycleAudioRate();
     if (a && e.target.closest(".aplay")) return toggleAudio(a);
+    const fc = e.target.closest("[data-file]");
+    if (fc) { const m = S.msgs.find((x) => x.id === fc.dataset.file); if (m) saveFileMessage(m); return; }
+    const un = e.target.closest("[data-unsched]");
+    if (un) { LS.set("nexa-scheduled", scheduled().filter((x) => x.id !== un.dataset.unsched)); toast("Geplante Nachricht gelöscht"); rerenderMessages(); return; }
     const opt = e.target.closest("[data-vote]");
     if (opt) return votePoll(opt.closest("[data-mid]").dataset.mid, Number(opt.dataset.vote));
     // Doppeltippen auf eine Nachricht = ❤️
@@ -915,6 +977,7 @@ function renderChatHead() {
   $("#videoCallBtn").hidden = d.group || gone || d.notes;
   $("#audioCallBtn").disabled = $("#videoCallBtn").disabled = !!blocked;
 
+  renderPinBar();
   const bar = $("#blockedBar");
   if (gone) {
     bar.hidden = false; bar.innerHTML = "Dieses Konto wurde gelöscht. Du kannst hier keine Nachrichten mehr senden.";
@@ -952,7 +1015,7 @@ function rerenderMessages() {
       lastDay = d; lastSender = null;
     }
     if (S.unreadFrom && !dividerDone && m.senderId !== S.uid && ms(m.createdAt) > S.unreadFrom) {
-      html += '<div class="new-divider" id="newDivider"><span>Neue Nachrichten</span></div>';
+      html += '<div class="new-divider" id="newDivider"><span>Neue Nachrichten</span></div>' + catchUpHtml(msgs);
       dividerDone = true; lastSender = null;
     }
     if (m.type === "system") {
@@ -972,7 +1035,7 @@ function rerenderMessages() {
   }
   const loader = S.hasMore ? `<div class="load-more">${S.loadingOlder ? '<span class="spinner small"></span>' : "Ältere Nachrichten werden beim Hochscrollen geladen"}</div>` : "";
   const ttlNote = S.activeChat?.ttl ? `<div class="sys-note">${ic("timer")} Neue Nachrichten verschwinden nach ${ttlLabel(S.activeChat.ttl)}.</div>` : "";
-  box.innerHTML = loader + ttlNote + html;
+  box.innerHTML = loader + ttlNote + html + scheduledNoteHtml();
   updateSmartReplies(msgs);
   syncAudioUI();
   if (S.anchor) {
@@ -1001,6 +1064,11 @@ function tickHtml(m) {
 /** Text sicher darstellen: Links anklickbar, @Erwähnungen und Suchtreffer hervorgehoben. */
 function richText(m) {
   let h = esc(m.text);
+  // *fett*  _kursiv_  ~durchgestrichen~  `code`
+  h = h.replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1<b>$2</b>")
+    .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g, "$1<i>$2</i>")
+    .replace(/(^|[\s(])~([^~\n]+)~(?=[\s).,!?:;]|$)/g, "$1<s>$2</s>");
   h = h.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
   for (const uid of m.mentions || []) {
     const n = esc(uid === S.uid ? S.me?.name : S.users.get(uid)?.name || "");
@@ -1035,12 +1103,17 @@ function bubbleContent(m, d, mine) {
   if (m.type === "audio") {
     return `${quote}<div class="audio" data-audio="${esc(m.id)}" data-mime="${esc(m.mime || "audio/webm")}" data-dur="${Number(m.duration) || 0}">
       <button class="aplay" aria-label="Abspielen">${ic("play")}</button>
-      <div class="abar"><div class="afill"></div></div>
+      ${Array.isArray(m.wave) && m.wave.length ? `<div class="wave">${m.wave.map((v) => `<i style="height:${Math.max(12, Math.min(100, v * 10))}%"></i>`).join("")}</div>` : '<div class="abar"><div class="afill"></div></div>'}
       <span class="adur">${fmtDur(m.duration)}</span>
       <button class="aspeed" aria-label="Tempo">${audioRate()}×</button>
     </div>${meta}`;
   }
   if (m.type === "poll") return `${quote}${pollHtml(m)}${meta}`;
+  if (m.type === "file") return `${quote}<button class="file-card" data-file="${esc(m.id)}">
+      <span class="file-ic">${ic("file")}<b>${esc(fileExt(m.name))}</b></span>
+      <span class="file-meta"><b>${esc(m.name || "Datei")}</b><span>${fmtSize(m.size)} · Antippen zum Speichern</span></span>
+      <span class="file-dl">${ic("download")}</span></button>${meta}`;
+  if (m.type === "location") return `${quote}${locationHtml(m)}<span class="meta overlay">${metaInner}</span>`;
   return `${quote}<div class="text">${richText(m)}</div>${meta}`;
 }
 
@@ -1066,6 +1139,8 @@ function msgPreview(m) {
   if (!m) return "";
   if (m.deleted) return "Gelöschte Nachricht";
   if (m.type === "poll") return "📊 " + (m.question || "Umfrage");
+  if (m.type === "file") return "📎 " + (m.name || "Datei");
+  if (m.type === "location") return "📍 Standort";
   return { image: "📷 Foto", video: "🎬 Video", audio: "🎤 Sprachnachricht" }[m.type] || m.text || "";
 }
 
@@ -1082,6 +1157,7 @@ function openMsgMenu(id) {
   if (!m.deleted) actions.push(`<button data-act="forward">${ic("forward")} Weiterleiten</button>`);
   if (!m.deleted) actions.push(`<button data-act="star">${ic("star")} ${starredMap()[m.id] ? "Markierung entfernen" : "Markieren"}</button>`);
   if (canEdit) actions.push(`<button data-act="edit">${ic("edit")} Bearbeiten</button>`);
+  if (!m.deleted) actions.push(`<button data-act="pin">${ic("pin")} ${S.activeChat?.pinned?.id === m.id ? "Nicht mehr anheften" : "Im Chat anheften"}</button>`);
   if (mine && !m.deleted && !isNotes(S.activeChat)) actions.push(`<button data-act="info">${ic("info")} Info – gelesen von</button>`);
   if (mine && !m.deleted) actions.push(`<button data-act="delall" class="danger">${ic("trash")} Für alle löschen</button>`);
   actions.push(`<button data-act="delme" class="danger">${ic("trash")} Für mich löschen</button>`);
@@ -1102,6 +1178,7 @@ function openMsgMenu(id) {
     if (act === "forward") openForward(m);
     if (act === "star") toggleStar(m);
     if (act === "info") openMsgInfo(m);
+    if (act === "pin") pinMessage(m);
     if (act === "delall") deleteForAll(m);
     if (act === "delme") { LS.set("nexa-hidden", [...hiddenMsgs(), m.id].slice(-2000)); rerenderMessages(); }
   };
@@ -1119,7 +1196,7 @@ async function toggleReaction(id, emoji) {
 async function deleteForAll(m) {
   const cid = S.activeId;
   try {
-    if ((m.type === "video" || m.type === "audio") && m.chunks) {
+    if (m.chunks) {
       const parts = await getDocs(collection(db, "chats", cid, "videos", m.id, "chunks"));
       await Promise.all(parts.docs.map((p) => deleteDoc(p.ref)));
     }
@@ -1188,6 +1265,7 @@ function sendFailed(e) {
 }
 
 async function sendText() {
+  if (Date.now() - (S.menuAt || 0) < 700) return; // nach langem Drücken (Später senden) nicht sofort senden
   const input = $("#msgInput");
   const text = input.value.trim();
   if (!text || !S.activeId) return;
@@ -1267,7 +1345,19 @@ async function sendVideo(file) {
   finally { setProgress(null); }
 }
 
-async function sendAudio(blob, duration) {
+/** 40 Balken (1–10) aus den Lautstärkewerten der Aufnahme. */
+function waveFrom(levels = []) {
+  if (levels.length < 4) return [];
+  const n = 40, out = [];
+  const max = Math.max(...levels, 1);
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor((i / n) * levels.length), b = Math.max(a + 1, Math.floor(((i + 1) / n) * levels.length));
+    const slice = levels.slice(a, b);
+    out.push(Math.max(1, Math.round((Math.max(...slice) / max) * 10)));
+  }
+  return out;
+}
+async function sendAudio(blob, duration, wave = []) {
   if (!S.activeId) return;
   const cid = S.activeId;
   const msgRef = doc(collection(db, "chats", cid, "messages"));
@@ -1275,7 +1365,7 @@ async function sendAudio(blob, duration) {
   try {
     const count = await uploadChunks(cid, msgRef.id, blob);
     S.stickBottom = true;
-    await writeMessage(cid, { type: "audio", chunks: count, size: blob.size, mime: blob.type || "audio/webm", duration: Math.round(duration) }, `🎤 Sprachnachricht (${fmtDur(duration)})`, msgRef);
+    await writeMessage(cid, { type: "audio", chunks: count, size: blob.size, mime: blob.type || "audio/webm", duration: Math.round(duration), ...(wave.length ? { wave } : {}) }, `🎤 Sprachnachricht (${fmtDur(duration)})`, msgRef);
   } catch (e) { sendFailed(e); }
   finally { setProgress(null); }
 }
@@ -1312,8 +1402,16 @@ function openAttachMenu() {
       <button id="pickVid"><span class="ic-box" style="background:rgba(60,200,216,.15);color:var(--accent)">${ic("movie")}</span>Video</button>
       <button id="pickPoll"><span class="ic-box" style="background:rgba(251,191,36,.15);color:#f59e0b">${ic("poll")}</span>Umfrage</button>
       <button id="pickEmoji"><span class="ic-box" style="background:rgba(236,72,153,.14);color:#ec4899">${ic("emoji")}</span>Emoji</button>
+      ${speechSupported() ? `<button id="pickDictate"><span class="ic-box" style="background:rgba(34,197,94,.14);color:#22c55e">${ic("dictate")}</span>Diktieren</button>` : ""}
+      <button id="pickFile"><span class="ic-box" style="background:rgba(59,130,246,.14);color:#3b82f6">${ic("file")}</span>Datei</button>
+      <button id="pickPlace"><span class="ic-box" style="background:rgba(239,68,68,.13);color:#ef4444">${ic("place")}</span>Standort</button>
+      <button id="pickLater"><span class="ic-box" style="background:rgba(139,92,246,.15);color:#8b5cf6">${ic("schedule")}</span>Später senden</button>
     </div>`);
   $("#pickPoll").onclick = openPollCreator;
+  $("#pickDictate")?.addEventListener("click", () => { closeSheet(); startDictation(); });
+  $("#pickLater").onclick = () => openScheduleSheet();
+  $("#pickFile").onclick = () => { closeSheet(); $("#fileInput").click(); };
+  $("#pickPlace").onclick = () => { closeSheet(); sendLocation(); };
   $("#pickEmoji").onclick = () => { closeSheet(); toggleEmojiPanel(true); };
   $("#pickImg").onclick = () => { closeSheet(); $("#imgInput").click(); };
   $("#pickVid").onclick = () => { closeSheet(); $("#vidInput").click(); };
@@ -1337,6 +1435,7 @@ async function startRecording() {
   R.rec.ondataavailable = (e) => { if (e.data?.size) R.chunks.push(e.data); };
   R.rec.onstop = async () => {
     R.stream?.getTracks().forEach((t) => t.stop());
+    clearInterval(R.levelTimer); R.ctx?.close().catch(() => {});
     clearInterval(R.timer);
     $("#recBar").hidden = true;
     renderChatHead();
@@ -1344,8 +1443,20 @@ async function startRecording() {
     const dur = (Date.now() - R.start) / 1000;
     if (dur < 1) { toast("Zu kurz – zum Senden ➤ antippen."); return; }
     const blob = new Blob(R.chunks, { type: R.rec.mimeType || R.chunks[0].type || "audio/webm" });
-    await sendAudio(blob, dur);
+    await sendAudio(blob, dur, waveFrom(R.levels));
   };
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ctx.createAnalyser(); an.fftSize = 512;
+    ctx.createMediaStreamSource(R.stream).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    R.levels = []; R.ctx = ctx;
+    R.levelTimer = setInterval(() => {
+      an.getByteTimeDomainData(buf);
+      let sum = 0; for (const v of buf) sum += (v - 128) ** 2;
+      R.levels.push(Math.sqrt(sum / buf.length));
+    }, 100);
+  } catch { R.levels = []; }
   R.rec.start(1000);
   $("#composer").hidden = true;
   $("#recBar").hidden = false;
@@ -1387,7 +1498,11 @@ function syncAudioUI() {
     const dur = Number(n.dataset.dur) || 0;
     const total = active && isFinite(AP.el.duration) && AP.el.duration > 0 ? AP.el.duration : dur;
     n.querySelector(".aplay").innerHTML = ic(playing ? "pause" : "play");
-    n.querySelector(".afill").style.width = (active && total ? Math.min(1, AP.el.currentTime / total) * 100 : 0) + "%";
+    const prog = active && total ? Math.min(1, AP.el.currentTime / total) : 0;
+    const fill = n.querySelector(".afill");
+    if (fill) fill.style.width = prog * 100 + "%";
+    const bars = n.querySelectorAll(".wave i");
+    bars.forEach((b, i) => b.classList.toggle("on", i / bars.length < prog));
     n.querySelector(".adur").textContent = fmtDur(active && AP.el.currentTime > 0 ? AP.el.currentTime : dur);
   });
 }
@@ -1453,7 +1568,10 @@ function openFindUser({ title, button, onPick }) {
       <input id="findInput" class="input id-input" placeholder="XXXX-XXXX" maxlength="9" autocomplete="off" autocapitalize="characters">
       <button id="findBtn" class="square-btn">${ic("search")}</button>
     </div>
+    <button class="btn-ghost full" id="scanBtn">${ic("qr")} QR-Code scannen</button>
+    <div id="scanBox"></div>
     <div id="findResult"></div>`);
+  $("#scanBtn").onclick = () => startQrScan((id) => { input.value = id; search(); });
   const input = $("#findInput");
   setTimeout(() => input.focus(), 100);
   const search = async () => {
@@ -1473,6 +1591,7 @@ function openFindUser({ title, button, onPick }) {
   };
   $("#findBtn").onclick = search;
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") search(); });
+  if (S.prefillId) { input.value = S.prefillId; S.prefillId = null; setTimeout(search, 50); }
 }
 
 function openNewMenu() {
@@ -1481,8 +1600,11 @@ function openNewMenu() {
       <span><b>Neuer Chat</b><span>Kontakt über seine Nexa-ID finden</span></span></button>
     <button class="action-tile" id="newGroup"><span class="ic-box">${ic("group")}</span>
       <span><b>Neue Gruppe</b><span>Mehrere Personen in einem Chat</span></span></button>
+    <button class="action-tile" id="newStory"><span class="ic-box">${ic("sparkle")}</span>
+      <span><b>Moment teilen</b><span>Text oder Foto – verschwindet nach 24 Stunden</span></span></button>
     <button class="action-tile" id="newNotes"><span class="ic-box">${ic("bookmark")}</span>
       <span><b>Eigene Notizen</b><span>Ein Chat nur für dich – für Ideen, Links und Erinnerungen</span></span></button>`);
+  $("#newStory").onclick = () => openStoryComposer();
   $("#newNotes").onclick = async () => {
     const id = `${S.uid}_${S.uid}`;
     try {
@@ -1595,6 +1717,7 @@ function openChatMenu() {
     ${notes ? "" : `<button data-act="info">${ic("info")} ${group ? "Gruppeninfo" : "Kontaktinfo"}</button>`}
     <button data-act="search">${ic("search")} Im Chat suchen</button>
     <button data-act="media">${ic("image")} Medien</button>
+    <button data-act="export">${ic("exportIc")} Chat exportieren</button>
     ${!isNotes(c) ? `<button data-act="ttl">${ic("timer")} Verschwindende Nachrichten: ${c.ttl ? ttlLabel(c.ttl) : "Aus"}</button>` : ""}
     <button data-act="pin">${ic("pin")} ${pinnedList().includes(c.id) ? "Loslösen" : "Anheften"}</button>
     <button data-act="archive">${ic("archive")} ${archivedSet().has(c.id) ? "Aus Archiv holen" : "Archivieren"}</button>
@@ -1610,6 +1733,7 @@ function openChatMenu() {
     if (a.dataset.act === "search") openSearch();
     if (a.dataset.act === "media") openMediaGallery(c.id);
     if (a.dataset.act === "ttl") openTtlSheet(c);
+    if (a.dataset.act === "export") exportChat(c);
     if (a.dataset.act === "pin") togglePin(c.id);
     if (a.dataset.act === "archive") { const now = toggleArchive(c.id); if (now) history.back(); }
     if (a.dataset.act === "mute") { const now = toggleMute(c.id); toast(now ? "Chat stummgeschaltet" : "Benachrichtigungen an"); renderChatList(); }
@@ -1632,7 +1756,8 @@ function openContactInfo(uid) {
   openSheet(`
     <div class="center-col">
       ${avatarHtml(u.photo, u.name, "l", { gone: u.deleted })}
-      <h2 style="margin-top:12px">${esc(u.name)}</h2>
+      <h2 style="margin-top:12px">${esc(displayName(uid))}</h2>
+      ${nicks()[uid] ? `<p class="muted small" style="margin:0">Eigentlicher Name: ${esc(u.name)}</p>` : ""}
       ${u.about ? `<p class="muted" style="margin:0">${esc(u.about)}</p>` : ""}
       <p class="muted small">${esc(lastSeenText(u))}</p>
       ${u.publicId ? idBadge(u.publicId) : ""}
@@ -1640,7 +1765,8 @@ function openContactInfo(uid) {
         <button data-act="audio" ${blocked ? "disabled" : ""}>${ic("call")} Anrufen</button>
         <button data-act="video" ${blocked ? "disabled" : ""}>${ic("videocam")} Video</button>
         <button data-act="block" class="danger">${ic("block")} ${blocked ? "Freigeben" : "Blockieren"}</button>
-      </div>`}
+      </div>
+      <button class="btn-ghost full" data-act="nick">${ic("tag")} ${nicks()[uid] ? "Spitznamen ändern" : "Spitznamen vergeben"}</button>`}
     </div>
     <div class="label">Medien</div>
     <div id="infoMedia" class="media-grid"><span class="muted small">Wird geladen …</span></div>`);
@@ -1652,6 +1778,15 @@ function openContactInfo(uid) {
     if (a.dataset.act === "audio") callActiveChat(false);
     if (a.dataset.act === "video") callActiveChat(true);
     if (a.dataset.act === "block") await setBlocked(uid, !blocked);
+    if (a.dataset.act === "nick") {
+      const nick = await askText({ title: "Spitzname", value: nicks()[uid] || "", max: 32, placeholder: u.name, hint: "Nur für dich sichtbar. Leer lassen, um den echten Namen zu zeigen." });
+      if (nick === null) return;
+      const map = nicks();
+      if (nick) map[uid] = nick; else delete map[uid];
+      LS.set("nexa-nicks", map);
+      renderChatList(); renderChatHead(); rerenderMessages();
+      toast(nick ? "Spitzname gespeichert" : "Spitzname entfernt");
+    }
   };
 }
 
@@ -1789,7 +1924,7 @@ function renderSettings() {
       </label>
       <button class="name-edit" data-set="name">${esc(me.name)} ${ic("edit")}</button>
       <button class="about-edit" data-set="about">${esc(me.about || "Info hinzufügen …")}</button>
-      <div class="id-row">${idBadge(me.publicId)}<button class="icon-btn" data-set="share" title="ID teilen">${ic("share")}</button></div>
+      <div class="id-row">${idBadge(me.publicId)}<button class="icon-btn" data-set="qr" title="QR-Code">${ic("qr")}</button><button class="icon-btn" data-set="share" title="ID teilen">${ic("share")}</button></div>
     </div>
 
     <div class="set-title">Erscheinungsbild</div>
@@ -1823,6 +1958,13 @@ function renderSettings() {
     <div class="set-group">
       ${row("receipts", "doneAll", "Lesebestätigungen", "Wenn aus, siehst du auch keine Lesebestätigungen anderer", sw(me.readReceipts !== false))}
       ${row("blocked", "block", "Blockierte Kontakte", blockedCount ? `${blockedCount} blockiert` : "Niemand blockiert")}
+    </div>
+
+    <div class="set-title">Nicht stören</div>
+    <div class="set-group">
+      ${row("dnd", "moon", "Ruhezeit", p.dnd ? `${p.dndFrom}–${p.dndTo} Uhr · ${dndActive() ? "gerade aktiv" : "geplant"}` : "Aus – Benachrichtigungen immer", sw(!!p.dnd))}
+      ${p.dnd ? row("dndtime", "schedule", "Zeitraum ändern", `${p.dndFrom} bis ${p.dndTo} Uhr`) : ""}
+      ${p.dnd ? row("dndcalls", "call", "Anrufe trotzdem durchlassen", "", sw(p.dndCalls !== false)) : ""}
     </div>
 
     <div class="set-title">Anrufe</div>
@@ -1861,6 +2003,10 @@ async function onSettingsClick(e) {
     if (about !== null) await updateDoc(doc(db, "users", S.uid), { about });
   }
   if (k === "share") shareId();
+  if (k === "qr") showMyQr();
+  if (k === "dnd") { setPref("dnd", !prefs().dnd); renderSettings(); }
+  if (k === "dndtime") pickDndTime();
+  if (k === "dndcalls") { setPref("dndCalls", prefs().dndCalls === false); renderSettings(); }
   if (k === "theme") pickOption("Design", { dark: "Dunkel", light: "Hell", system: "Wie Gerät" }, "theme");
   if (k === "accent") pickAccent();
   if (k === "wallpaper") pickOption("Chat-Hintergrund", WALLPAPERS, "wallpaper");
@@ -1882,7 +2028,7 @@ async function onSettingsClick(e) {
 
 function shareId() {
   const id = S.me?.publicId;
-  const text = `Schreib mir auf Nexa! Meine ID: ${id}\n${location.origin}${location.pathname}`;
+  const text = `Schreib mir auf Nexa! Meine ID: ${id}\n${inviteLink()}`;
   if (navigator.share) navigator.share({ title: "Nexa", text }).catch(() => {});
   else navigator.clipboard?.writeText(text).then(() => toast("Einladung kopiert"));
 }
@@ -2166,6 +2312,7 @@ async function toggleNotifications() {
 
 function onIncomingMessage(c) {
   if (isMuted(c.id) && !mentionsMe(c)) return;
+  if (dndActive()) { renderChatList(); return; }
   if (c.type !== "group" && isBlocked(c.lastSenderId)) return;
   const visible = document.visibilityState === "visible";
   if (visible && S.activeId === c.id) return;
@@ -2181,6 +2328,7 @@ function onIncomingMessage(c) {
 
 async function notify({ title, body, tag = "", chatId = "", call = false }) {
   if (!prefs().notify) return;
+  if (dndActive() && !(call && prefs().dndCalls !== false)) return;
   if (NATIVE) { try { NATIVE.notify(title, body, tag, chatId, call); } catch {} return; }
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   try {
@@ -2953,7 +3101,7 @@ function openForward(m) {
     try {
       const srcChat = S.activeId;
       let blob = null;
-      if ((m.type === "video" || m.type === "audio") && m.chunks) {
+      if (["video", "audio", "file"].includes(m.type) && m.chunks) {
         $("#fwdStatus").textContent = "Lade Datei …";
         blob = await (await fetch(await loadMedia(srcChat, m.id, m.mime))).blob();
       }
@@ -2963,10 +3111,11 @@ function openForward(m) {
         const ref = doc(collection(db, "chats", cid, "messages"));
         let data;
         if (m.type === "text") data = { type: "text", text: m.text };
+        else if (m.type === "location") data = { type: "location", lat: m.lat, lng: m.lng, acc: m.acc || 0 };
         else if (m.type === "image") data = { type: "image", image: m.image };
         else {
           const count = await uploadChunks(cid, ref.id, blob);
-          data = { type: m.type, chunks: count, size: blob.size, mime: m.mime, ...(m.duration ? { duration: m.duration } : {}) };
+          data = { type: m.type, chunks: count, size: blob.size, mime: m.mime || "application/octet-stream", ...(m.duration ? { duration: m.duration } : {}), ...(m.name ? { name: m.name } : {}), ...(m.wave ? { wave: m.wave } : {}) };
         }
         await writeMessage(cid, { ...data, forwarded: true }, "↪ " + msgPreview(m).slice(0, 110), ref, { withReply: false });
       }
@@ -3351,6 +3500,564 @@ function cycleAudioRate() {
   if (AP.el) AP.el.playbackRate = next;
   document.querySelectorAll(".aspeed").forEach((b) => { b.textContent = next + "×"; });
 }
+
+/* ============================ Nexa 5.0 Future ============================ */
+
+/* ---------- Filter-Chips ---------- */
+function renderFilterChips(hide) {
+  const el = $("#filterChips");
+  if (hide || !S.chats.length) { el.innerHTML = ""; return; }
+  const f = S.filter || "all";
+  const unread = S.chats.filter((c) => isUnread(c) && !archivedSet().has(c.id)).length;
+  const groups = S.chats.some((c) => c.type === "group");
+  const pins = pinnedList().length;
+  const chips = [["all", "Alle"], ["unread", `Ungelesen${unread ? ` · ${unread}` : ""}`], ...(groups ? [["groups", "Gruppen"]] : []), ...(pins ? [["pinned", "Angeheftet"]] : [])];
+  el.innerHTML = chips.map(([k, l]) => `<button data-filter="${k}" class="${f === k ? "on" : ""}">${esc(l)}</button>`).join("");
+}
+
+/* ---------- Zusammenfassung ungelesener Nachrichten ---------- */
+function catchUpHtml(msgs) {
+  const fresh = msgs.filter((m) => m.senderId !== S.uid && ms(m.createdAt) > S.unreadFrom && !m.deleted && m.type !== "system");
+  if (fresh.length < 4) return "";
+  const senders = [...new Set(fresh.map((m) => m.senderId))].map(nameOf);
+  const questions = fresh.filter((m) => m.type === "text" && /\?\s*$/.test(m.text || "")).length;
+  const mentions = fresh.filter((m) => (m.mentions || []).includes(S.uid)).length;
+  const polls = fresh.filter((m) => m.type === "poll").length;
+  const media = fresh.filter((m) => ["image", "video", "audio"].includes(m.type)).length;
+  const parts = [];
+  if (mentions) parts.push(`<b>${mentions}×</b> erwähnt`);
+  if (questions) parts.push(`<b>${questions}</b> ${questions === 1 ? "Frage" : "Fragen"}`);
+  if (polls) parts.push(`<b>${polls}</b> ${polls === 1 ? "Umfrage" : "Umfragen"}`);
+  if (media) parts.push(`<b>${media}</b> Medien`);
+  const who = senders.length <= 2 ? senders.join(" und ") : `${senders.slice(0, 2).join(", ")} und ${senders.length - 2} weitere`;
+  return `<div class="catchup">${ic("sparkle")}<div><b>${fresh.length} neue Nachrichten</b> von ${esc(who)}${parts.length ? `<br><span>${parts.join(" · ")}</span>` : ""}</div></div>`;
+}
+
+/* ---------- Schnellsuche / Befehlspalette ---------- */
+let paletteItems = [], paletteSel = 0;
+function openPalette() {
+  $("#palette").hidden = false;
+  $("#paletteInput").value = "";
+  renderPalette();
+  setTimeout(() => $("#paletteInput").focus(), 30);
+}
+function closePalette() { $("#palette").hidden = true; }
+function paletteActions() {
+  const theme = prefs().theme === "light" ? "Dunkles Design" : "Helles Design";
+  return [
+    { icon: "userAdd", title: "Neuer Chat", sub: "Kontakt per ID finden", run: () => { openNewMenu(); $("#newDirect").click(); } },
+    { icon: "group", title: "Neue Gruppe", run: () => openNewGroup() },
+    { icon: "sparkle", title: "Moment teilen", run: () => openStoryComposer() },
+    { icon: "bookmark", title: "Eigene Notizen", run: () => { openNewMenu(); $("#newNotes").click(); } },
+    { icon: "palette", title: theme + " einschalten", run: () => { setPref("theme", prefs().theme === "light" ? "dark" : "light"); applyAppearance(); toast("Design gewechselt"); } },
+    { icon: "brush", title: "Akzentfarbe ändern", run: () => { setTab("settings"); pickAccent(); } },
+    { icon: "star", title: "Markierte Nachrichten", run: () => openStarred() },
+    { icon: "archive", title: "Archivierte Chats", run: () => { setTab("chats"); S.showArchive = true; renderChatListNow(); } },
+    { icon: "call", title: "Anrufliste", run: () => setTab("calls") },
+    { icon: "lock", title: "App-Sperre", run: () => { setTab("settings"); openLockSheet(); } },
+    { icon: "share", title: "Meine ID teilen", sub: S.me?.publicId, run: () => shareId() },
+    { icon: "settings", title: "Einstellungen", run: () => setTab("settings") },
+  ];
+}
+function renderPalette() {
+  const q = $("#paletteInput").value.trim().toLowerCase();
+  const chatItems = S.chats.map((c) => {
+    const d = chatDisplay(c);
+    return { chat: c, d, title: d.title, sub: c.lastMessage || "", run: () => { setTab("chats"); openChat(c.id); } };
+  });
+  const match = (t) => !q || String(t || "").toLowerCase().includes(q);
+  const chats = chatItems.filter((i) => match(i.title) || (q && match(i.d.user?.publicId))).slice(0, q ? 8 : 5);
+  const msgs = q.length >= 2 && S.activeId ? (S.msgs || []).filter((m) => m.type === "text" && !m.deleted && match(m.text)).slice(-5).reverse()
+    .map((m) => ({ icon: "chat", title: m.text.slice(0, 70), sub: `${nameOf(m.senderId)} · im aktuellen Chat`, run: () => { S.stickBottom = false; jumpTo(m.id); } })) : [];
+  const actions = paletteActions().filter((a) => match(a.title) || match(a.sub));
+  paletteItems = [...chats, ...msgs, ...actions];
+  paletteSel = 0;
+  const section = (title, items, offset) => items.length ? `<div class="pal-title">${title}</div>` + items.map((it, i) => `
+    <button class="pal-item" data-pi="${offset + i}">
+      ${it.chat ? avatarHtml(it.d.photo, it.d.title, "s", { group: it.d.group, icon: it.d.icon, online: it.d.online }) : `<span class="pal-ic">${ic(it.icon)}</span>`}
+      <span class="pal-txt"><b>${esc(it.title)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ""}</span>
+    </button>`).join("") : "";
+  const html = section("Chats", chats, 0) + section("Nachrichten", msgs, chats.length) + section("Aktionen", actions, chats.length + msgs.length);
+  $("#paletteResults").innerHTML = html || `<p class="muted center" style="padding:24px">Nichts gefunden.</p>`;
+  markPalette();
+}
+function markPalette() {
+  document.querySelectorAll(".pal-item").forEach((b) => b.classList.toggle("sel", Number(b.dataset.pi) === paletteSel));
+  document.querySelector(".pal-item.sel")?.scrollIntoView({ block: "nearest" });
+}
+function onPaletteKey(e) {
+  if (e.key === "ArrowDown") { e.preventDefault(); paletteSel = Math.min(paletteItems.length - 1, paletteSel + 1); markPalette(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); paletteSel = Math.max(0, paletteSel - 1); markPalette(); }
+  if (e.key === "Enter") { e.preventDefault(); runPaletteItem(paletteSel); }
+}
+function runPaletteItem(i) {
+  const it = paletteItems[i];
+  if (!it) return;
+  closePalette();
+  it.run();
+}
+
+/* ---------- Diktieren (Spracherkennung des Browsers) ---------- */
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const speechSupported = () => !!SpeechRec && !NATIVE;
+function startDictation() {
+  if (!speechSupported()) { toast("Diktieren wird hier nicht unterstützt – nutze das Mikrofon deiner Tastatur.", true); return; }
+  const rec = new SpeechRec();
+  rec.lang = "de-DE"; rec.interimResults = true; rec.continuous = false;
+  const input = $("#msgInput");
+  const base = input.value ? input.value.trimEnd() + " " : "";
+  toast("Sprich jetzt … 🎙️");
+  rec.onresult = (e) => {
+    const text = [...e.results].map((r) => r[0].transcript).join("");
+    input.value = base + text;
+    input.dispatchEvent(new Event("input"));
+  };
+  rec.onerror = (e) => toast(e.error === "not-allowed" ? "Mikrofon-Zugriff verweigert" : "Diktieren abgebrochen", true);
+  rec.onend = () => input.focus();
+  rec.start();
+}
+
+/* ---------- Später senden ---------- */
+const scheduled = () => LS.get("nexa-scheduled", []);
+function openScheduleSheet() {
+  const text = $("#msgInput").value.trim();
+  if (!S.activeId) return;
+  if (!text) { closeSheet(); toast("Schreib zuerst eine Nachricht, dann „Später senden“.", true); return; }
+  const now = new Date();
+  const at = (h, m, addDays = 0) => { const d = new Date(now); d.setDate(d.getDate() + addDays); d.setHours(h, m, 0, 0); return d; };
+  const options = [
+    ["In 1 Stunde", new Date(Date.now() + 3600e3)],
+    ...(now.getHours() < 18 ? [["Heute um 18:00", at(18, 0)]] : []),
+    ["Morgen um 08:00", at(8, 0, 1)],
+    ["Morgen um 12:00", at(12, 0, 1)],
+  ];
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const local = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  openSheet(`
+    <h2>Später senden</h2>
+    <div class="menu-preview">${esc(text)}</div>
+    <div class="menu-list">${options.map(([l, d], i) => `<button data-when="${d.getTime()}">${ic("schedule")} ${l}<span class="muted small" style="margin-left:auto">${chatTime(d)}</span></button>`).join("")}</div>
+    <label class="label">Eigene Zeit</label>
+    <div class="inline-row"><input id="schedAt" class="input" type="datetime-local" min="${local(now)}" value="${local(new Date(Date.now() + 2 * 3600e3))}"><button id="schedGo" class="square-btn">${ic("check")}</button></div>
+    <p class="muted small">Die Nachricht wird gesendet, sobald die Zeit erreicht ist und Nexa auf diesem Gerät geöffnet ist oder im Hintergrund läuft.</p>`);
+  const save = (ts) => {
+    if (!ts || ts < Date.now() + 30000) { toast("Bitte eine Zeit in der Zukunft wählen.", true); return; }
+    LS.set("nexa-scheduled", [...scheduled(), { id: randomSalt().slice(0, 10), chatId: S.activeId, text, at: ts }]);
+    $("#msgInput").value = ""; $("#msgInput").dispatchEvent(new Event("input"));
+    setDraft(S.activeId, "");
+    closeSheet();
+    toast(`Geplant für ${chatTime(new Date(ts))} ${sameDay(new Date(ts), new Date()) ? "" : hhmm(new Date(ts))}`.trim());
+    rerenderMessages();
+  };
+  $("#sheetBody").onclick = (e) => { const b = e.target.closest("[data-when]"); if (b) save(Number(b.dataset.when)); };
+  $("#schedGo").onclick = () => save(new Date($("#schedAt").value).getTime());
+}
+async function processScheduled() {
+  const list = scheduled();
+  const due = list.filter((x) => x.at <= Date.now());
+  if (!due.length || !S.uid || !navigator.onLine) return;
+  LS.set("nexa-scheduled", list.filter((x) => x.at > Date.now()));
+  for (const x of due) {
+    if (!S.chats.some((c) => c.id === x.chatId)) continue;
+    try { await writeMessage(x.chatId, { type: "text", text: x.text }, x.text.slice(0, 120), null, { withReply: false }); }
+    catch { LS.set("nexa-scheduled", [...scheduled(), x]); }
+  }
+  if (S.activeId) rerenderMessages();
+}
+function scheduledNoteHtml() {
+  const mine = scheduled().filter((x) => x.chatId === S.activeId).sort((a, b) => a.at - b.at);
+  if (!mine.length) return "";
+  return mine.map((x) => `<div class="sched-note">${ic("schedule")}<span><b>Geplant · ${sameDay(new Date(x.at), new Date()) ? "heute" : dayLabel(new Date(x.at))} ${hhmm(new Date(x.at))}</b><br>${esc(x.text.slice(0, 90))}</span><button data-unsched="${esc(x.id)}" class="icon-btn">${ic("close")}</button></div>`).join("");
+}
+
+/* ---------- Momente (Status, 24 Stunden) ---------- */
+const STORY_BGS = [
+  "linear-gradient(135deg,#5b7cff,#3cc8d8)", "linear-gradient(135deg,#8b5cf6,#ec4899)", "linear-gradient(135deg,#f97316,#facc15)",
+  "linear-gradient(135deg,#0f766e,#22c55e)", "linear-gradient(135deg,#111827,#4b5563)", "linear-gradient(135deg,#e11d48,#7c3aed)",
+];
+S.stories = new Map(); // uid -> [stories]
+let storyUnsubs = [], storyKey = "";
+function storyContacts() {
+  const ids = new Set([S.uid]);
+  S.chats.forEach((c) => { if (c.type === "direct") { const u = otherMember(c); if (u && !isBlocked(u) && !S.users.get(u)?.deleted) ids.add(u); } });
+  return [...ids];
+}
+function listenStories() {
+  const ids = storyContacts().sort();
+  const key = ids.join(",");
+  if (key === storyKey) return;
+  storyKey = key;
+  storyUnsubs.forEach((u) => u());
+  storyUnsubs = [];
+  const chunks = [];
+  for (let i = 0; i < ids.length; i += 30) chunks.push(ids.slice(i, i + 30));
+  const parts = new Map();
+  chunks.forEach((chunk, ci) => {
+    storyUnsubs.push(onSnapshot(query(collection(db, "stories"), where("uid", "in", chunk)), (snap) => {
+      parts.set(ci, snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })));
+      const all = [...parts.values()].flat().filter((s) => ms(s.expiresAt) > Date.now());
+      S.stories = new Map();
+      all.sort((a, b) => ms(a.createdAt) - ms(b.createdAt)).forEach((s) => {
+        if (!S.stories.has(s.uid)) S.stories.set(s.uid, []);
+        S.stories.get(s.uid).push(s);
+      });
+      renderChatList();
+      cleanupOwnStories(all);
+    }, () => {}));
+  });
+}
+const seenStories = () => new Set(LS.get("nexa-story-seen", []));
+function renderStoryRow(hide) {
+  const row = $("#storyRow");
+  if (hide || !S.started) { row.innerHTML = ""; row.hidden = true; return; }
+  const seen = seenStories();
+  const mine = S.stories.get(S.uid) || [];
+  const others = [...S.stories.entries()].filter(([u, l]) => u !== S.uid && l.length && !isBlocked(u))
+    .sort((a, b) => {
+      const ua = a[1].some((s) => !seen.has(s.id)), ub = b[1].some((s) => !seen.has(s.id));
+      return ub - ua || ms(b[1].at(-1).createdAt) - ms(a[1].at(-1).createdAt);
+    });
+  row.hidden = false;
+  row.innerHTML = `
+    <button class="story" data-story="${mine.length ? S.uid : "new"}">
+      <span class="story-ring ${mine.length ? "seen" : "add"}">${avatarHtml(S.me?.photo, S.me?.name, "m")}${mine.length ? "" : `<span class="story-plus">${ic("add")}</span>`}</span>
+      <span class="story-name">${mine.length ? "Du" : "Teilen"}</span>
+    </button>
+    ${others.map(([u, l]) => {
+      const usr = S.users.get(u);
+      const unseen = l.some((s) => !seen.has(s.id));
+      return `<button class="story" data-story="${esc(u)}"><span class="story-ring ${unseen ? "" : "seen"}">${avatarHtml(usr?.photo, usr?.name, "m")}</span><span class="story-name">${esc((usr?.name || "…").split(" ")[0])}</span></button>`;
+    }).join("")}`;
+}
+async function cleanupOwnStories(all) {
+  const old = all.filter((s) => s.uid === S.uid && ms(s.expiresAt) < Date.now());
+  for (const s of old) await deleteDoc(doc(db, "stories", s.id)).catch(() => {});
+}
+
+function openStoryComposer() {
+  let bg = 0, photo = null;
+  const render = () => {
+    openSheet(`
+      <h2>Moment teilen</h2>
+      <p class="muted" style="margin-top:0">Sichtbar für deine Kontakte – verschwindet nach 24 Stunden.</p>
+      <div class="story-preview" id="spPrev" style="${photo ? `background-image:url('${photo}')` : `background:${STORY_BGS[bg]}`}">
+        <textarea id="spText" maxlength="200" placeholder="${photo ? "Beschreibung (optional)" : "Was gibt's Neues?"}">${esc($("#spText")?.value || "")}</textarea>
+      </div>
+      ${photo ? "" : `<div class="story-colors">${STORY_BGS.map((g, i) => `<button data-bg="${i}" class="${i === bg ? "on" : ""}" style="background:${g}"></button>`).join("")}</div>`}
+      <div class="inline-row" style="margin-top:12px">
+        <label class="btn-ghost" style="cursor:pointer">${ic("image")} ${photo ? "Anderes Foto" : "Foto wählen"}<input type="file" id="spPhoto" accept="image/*" hidden></label>
+        ${photo ? `<button class="btn-ghost" id="spNoPhoto">${ic("close")} Ohne Foto</button>` : ""}
+      </div>
+      <div id="spErr"></div>
+      <button id="spGo" class="btn-primary">${ic("sparkle")} Teilen</button>`);
+    $("#sheetBody").querySelectorAll("[data-bg]").forEach((b) => (b.onclick = () => { bg = Number(b.dataset.bg); render(); }));
+    $("#spPhoto").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; photo = await compressImage(f, 1080, 850000); render(); };
+    $("#spNoPhoto")?.addEventListener("click", () => { photo = null; render(); });
+    $("#spGo").onclick = async () => {
+      const text = $("#spText").value.trim();
+      if (!text && !photo) { $("#spErr").innerHTML = '<div class="error">Schreib etwas oder wähle ein Foto.</div>'; return; }
+      const btn = $("#spGo"); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+      try {
+        await addDoc(collection(db, "stories"), {
+          uid: S.uid, kind: photo ? "image" : "text", text, bg, image: photo || null, views: {},
+          createdAt: serverTimestamp(), expiresAt: Timestamp.fromMillis(Date.now() + 24 * 3600e3),
+        });
+        closeSheet(); toast("Moment geteilt ✨");
+      } catch (e) { btn.disabled = false; btn.innerHTML = `${ic("sparkle")} Teilen`; $("#spErr").innerHTML = `<div class="error">${esc(errText(e))}</div>`; }
+    };
+  };
+  render();
+}
+
+const SV = { uid: null, list: [], i: 0, timer: null, start: 0, paused: false, dur: 6000 };
+function openStoryViewer(uid) {
+  const list = S.stories.get(uid) || [];
+  if (!list.length) { if (uid === S.uid) openStoryComposer(); return; }
+  const seen = seenStories();
+  Object.assign(SV, { uid, list, i: Math.max(0, list.findIndex((s) => !seen.has(s.id))) });
+  $("#storyViewer").hidden = false;
+  showStory();
+}
+function showStory() {
+  clearInterval(SV.timer);
+  const s = SV.list[SV.i];
+  if (!s) { closeStoryViewer(); return; }
+  const u = S.users.get(SV.uid) || (SV.uid === S.uid ? S.me : null);
+  const mine = SV.uid === S.uid;
+  LS.set("nexa-story-seen", [...seenStories(), s.id].slice(-500));
+  if (!mine && !s.views?.[S.uid]) updateDoc(doc(db, "stories", s.id), { [`views.${S.uid}`]: serverTimestamp() }).catch(() => {});
+  $("#storyBars").innerHTML = SV.list.map((_, i) => `<i><b style="width:${i < SV.i ? 100 : 0}%"></b></i>`).join("");
+  $("#storyHead").innerHTML = `${avatarHtml(u?.photo, u?.name, "s")}<span><b>${esc(mine ? "Dein Moment" : u?.name || "…")}</b><span>${chatTime(toDate(s.createdAt))}${sameDay(toDate(s.createdAt) || new Date(), new Date()) ? "" : " " + hhmm(toDate(s.createdAt) || new Date())}</span></span>`;
+  const stage = $("#storyStage");
+  stage.style.background = s.kind === "image" ? "#000" : STORY_BGS[s.bg] || STORY_BGS[0];
+  stage.innerHTML = s.kind === "image"
+    ? `<img src="${safeImg(s.image)}" alt="">${s.text ? `<div class="story-caption">${esc(s.text)}</div>` : ""}`
+    : `<div class="story-text">${esc(s.text)}</div>`;
+  const views = Object.keys(s.views || {}).length;
+  $("#storyFoot").innerHTML = mine
+    ? `<span class="story-views">${ic("eye")} ${views} ${views === 1 ? "Ansicht" : "Ansichten"}</span><button class="btn-ghost" id="storyDel" style="color:#fff">${ic("trash")} Löschen</button>`
+    : `<input id="storyReply" class="story-reply" placeholder="Antworten …" maxlength="300"><button class="send-btn" id="storySend">${ic("send")}</button>`;
+  $("#storyDel")?.addEventListener("click", async () => { await deleteDoc(doc(db, "stories", s.id)).catch(() => {}); toast("Moment gelöscht"); closeStoryViewer(); });
+  const reply = $("#storyReply");
+  if (reply) {
+    reply.addEventListener("focus", () => (SV.paused = true));
+    reply.addEventListener("blur", () => (SV.paused = false));
+    const send = async () => {
+      const t = reply.value.trim(); if (!t) return;
+      try {
+        const cid = await openDirectChat(SV.uid);
+        await writeMessage(cid, { type: "text", text: `↩ Antwort auf deinen Moment „${(s.text || "Foto").slice(0, 40)}“:\n${t}` }, t.slice(0, 100), null, { withReply: false });
+        toast("Antwort gesendet"); closeStoryViewer();
+      } catch (e) { toast(errText(e), true); }
+    };
+    $("#storySend").onclick = send;
+    reply.addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
+  }
+  SV.start = Date.now(); let elapsed = 0, last = Date.now();
+  SV.timer = setInterval(() => {
+    const now = Date.now();
+    if (!SV.paused) elapsed += now - last;
+    last = now;
+    const bar = $("#storyBars").children[SV.i]?.firstElementChild;
+    if (bar) bar.style.width = Math.min(100, (elapsed / SV.dur) * 100) + "%";
+    if (elapsed >= SV.dur) nextStory();
+  }, 50);
+}
+function nextStory() { SV.i++; if (SV.i >= SV.list.length) closeStoryViewer(); else showStory(); }
+function prevStory() { SV.i = Math.max(0, SV.i - 1); showStory(); }
+function closeStoryViewer() { clearInterval(SV.timer); $("#storyViewer").hidden = true; $("#storyStage").innerHTML = ""; renderChatList(); }
+function bindStoryViewer() {
+  $("#storyClose").onclick = closeStoryViewer;
+  $("#storyNext").onclick = nextStory;
+  $("#storyPrev").onclick = prevStory;
+  const hold = (on) => () => { SV.paused = on; };
+  ["pointerdown"].forEach((ev) => $("#storyStage").addEventListener(ev, hold(true)));
+  ["pointerup", "pointerleave"].forEach((ev) => $("#storyStage").addEventListener(ev, hold(false)));
+  document.addEventListener("keydown", (e) => {
+    if ($("#storyViewer").hidden) return;
+    if (e.key === "ArrowRight") nextStory();
+    if (e.key === "ArrowLeft") prevStory();
+    if (e.key === "Escape") closeStoryViewer();
+  });
+}
+
+/* ============================ Nexa 6.0 ============================ */
+const fmtSize = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round((b || 0) / 1024)) + " KB");
+const fileExt = (n) => (String(n || "").split(".").pop() || "").slice(0, 4).toUpperCase() || "DATEI";
+const inviteLink = () => `${location.origin}${location.pathname}?add=${encodeURIComponent(S.me?.publicId || "")}`;
+const loadedScripts = {};
+function loadScript(src) {
+  if (!loadedScripts[src]) loadedScripts[src] = new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = src; s.async = true; s.onload = res; s.onerror = () => { delete loadedScripts[src]; rej(new Error("Bibliothek konnte nicht geladen werden (Internet?)")); };
+    document.head.appendChild(s);
+  });
+  return loadedScripts[src];
+}
+
+/* ---------- Dateien ---------- */
+async function sendFile(file) {
+  if (!S.activeId) return;
+  if (file.size > MAX_FILE_MB * 1048576) { toast(`Datei ist zu groß (max. ${MAX_FILE_MB} MB).`, true); return; }
+  const cid = S.activeId;
+  const ref = doc(collection(db, "chats", cid, "messages"));
+  setProgress(0);
+  try {
+    const count = await uploadChunks(cid, ref.id, file);
+    S.stickBottom = true;
+    await writeMessage(cid, { type: "file", name: file.name.slice(0, 120), size: file.size, mime: file.type || "application/octet-stream", chunks: count }, "📎 " + file.name.slice(0, 80), ref);
+  } catch (e) { sendFailed(e); }
+  finally { setProgress(null); }
+}
+async function saveFileMessage(m) {
+  toast("Datei wird geladen …");
+  try {
+    const url = await loadMedia(S.activeId, m.id, m.mime || "application/octet-stream");
+    await saveBlobUrl(url, m.name || "Datei", m.mime);
+  } catch (e) { toast("Datei konnte nicht geladen werden", true); }
+}
+/** Speichert eine Datei: im Browser als Download, in der Android-App im Ordner „Downloads“. */
+async function saveBlobUrl(url, name, mime = "application/octet-stream") {
+  if (NATIVE?.saveFile) {
+    const b64 = await blobToBase64(await (await fetch(url)).blob());
+    const ok = NATIVE.saveFile(name, mime, b64);
+    toast(ok ? `Gespeichert in „Downloads“: ${name}` : "Speichern fehlgeschlagen", !ok);
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- Standort ---------- */
+function sendLocation() {
+  if (!navigator.geolocation) { toast("Standort wird hier nicht unterstützt.", true); return; }
+  const cid = S.activeId;
+  toast("Standort wird ermittelt …");
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+    S.stickBottom = true;
+    try { await writeMessage(cid, { type: "location", lat: +lat.toFixed(6), lng: +lng.toFixed(6), acc: Math.round(accuracy || 0) }, "📍 Standort"); }
+    catch (e) { sendFailed(e); }
+  }, (err) => toast(err.code === 1 ? "Standortzugriff verweigert – bitte erlauben." : "Standort konnte nicht ermittelt werden.", true),
+  { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+}
+function locationHtml(m) {
+  const z = 16, n = 2 ** z;
+  const xf = ((m.lng + 180) / 360) * n;
+  const lr = (m.lat * Math.PI) / 180;
+  const yf = ((1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2) * n;
+  const x = Math.floor(xf), y = Math.floor(yf);
+  const px = (xf - x) * 256, py = (yf - y) * 256;
+  const url = `https://www.openstreetmap.org/?mlat=${m.lat}&mlon=${m.lng}#map=17/${m.lat}/${m.lng}`;
+  return `<a class="map-card" href="${url}" target="_blank" rel="noopener noreferrer">
+    <span class="map-tile" style="background-image:url('https://tile.openstreetmap.org/${z}/${x}/${y}.png');background-position:${128 - px}px ${100 - py}px"></span>
+    <span class="map-pin">${ic("place")}</span>
+    <span class="map-attr">© OpenStreetMap</span>
+    <span class="map-label">${ic("place")} Standort${m.acc ? ` · ±${m.acc} m` : ""}</span>
+  </a>`;
+}
+
+/* ---------- Angeheftete Nachricht ---------- */
+async function pinMessage(m) {
+  const c = S.activeChat;
+  if (!c) return;
+  if (c.type === "group" && !amAdmin(c)) { toast("In Gruppen können nur Admins anheften.", true); return; }
+  const unpin = c.pinned?.id === m.id;
+  try {
+    await updateDoc(doc(db, "chats", c.id), { pinned: unpin ? null : { id: m.id, text: msgPreview(m).slice(0, 120), senderId: m.senderId, by: S.uid } });
+    toast(unpin ? "Nicht mehr angeheftet" : "Im Chat angeheftet 📌");
+  } catch (e) { toast("Fehler: " + errText(e), true); }
+}
+function unpinMessage() {
+  const c = S.activeChat;
+  if (!c?.pinned) return;
+  if (c.type === "group" && !amAdmin(c)) { toast("In Gruppen können nur Admins lösen.", true); return; }
+  updateDoc(doc(db, "chats", c.id), { pinned: null }).catch((e) => toast(errText(e), true));
+}
+function renderPinBar() {
+  const bar = $("#pinBar");
+  const p = S.activeChat?.pinned;
+  if (!p?.id) { bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.innerHTML = `<span class="pin-ic">${ic("pin")}</span><span class="pin-txt"><b>Angeheftet · ${esc(nameOf(p.senderId))}</b><span>${esc(p.text)}</span></span><button class="icon-btn" data-unpin title="Lösen">${ic("close")}</button>`;
+}
+
+/* ---------- Chat exportieren ---------- */
+async function exportChat(c) {
+  toast("Export wird vorbereitet …");
+  try {
+    const snap = await getDocs(query(collection(db, "chats", c.id, "messages"), orderBy("createdAt", "asc"), limit(5000)));
+    const title = chatDisplay(c).title;
+    const lines = [`Nexa – Chat-Export: ${title}`, `Erstellt am ${new Date().toLocaleString("de-DE")}`, ""];
+    for (const d of snap.docs) {
+      const m = d.data();
+      if (m.deleted || (m.expiresAt && ms(m.expiresAt) < Date.now())) continue;
+      const t = toDate(m.createdAt) || new Date();
+      const when = `${pad(t.getDate())}.${pad(t.getMonth() + 1)}.${t.getFullYear()} ${hhmm(t)}`;
+      const who = m.senderId === S.uid ? (S.me?.name || "Ich") : displayName(m.senderId);
+      const body = m.type === "text" ? m.text : m.type === "system" ? `(${m.text})` : msgPreview(m) + (m.type === "location" ? ` https://www.openstreetmap.org/?mlat=${m.lat}&mlon=${m.lng}` : "");
+      lines.push(`[${when}] ${who}: ${body}`);
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const safe = title.replace(/[^\wäöüÄÖÜß -]/g, "").trim() || "Chat";
+    await saveBlobUrl(URL.createObjectURL(blob), `Nexa-Chat-${safe}.txt`, "text/plain");
+  } catch (e) { toast("Export fehlgeschlagen: " + errText(e), true); }
+}
+
+/* ---------- Nicht stören ---------- */
+function dndActive() {
+  const p = prefs();
+  if (!p.dnd) return false;
+  const [fh, fm] = p.dndFrom.split(":").map(Number), [th, tm] = p.dndTo.split(":").map(Number);
+  const now = new Date(), cur = now.getHours() * 60 + now.getMinutes();
+  const from = fh * 60 + fm, to = th * 60 + tm;
+  return from <= to ? cur >= from && cur < to : cur >= from || cur < to;
+}
+function pickDndTime() {
+  const p = prefs();
+  openSheet(`
+    <h2>Ruhezeit</h2>
+    <p class="muted" style="margin-top:0">In dieser Zeit bekommst du keine Hinweise oder Töne für Nachrichten.</p>
+    <div class="inline-row"><label style="flex:1"><span class="label" style="margin-top:0">Von</span><input id="dndFrom" class="input" type="time" value="${p.dndFrom}"></label>
+    <label style="flex:1"><span class="label" style="margin-top:0">Bis</span><input id="dndTo" class="input" type="time" value="${p.dndTo}"></label></div>
+    <button id="dndSave" class="btn-primary">${ic("moon")} Speichern</button>`);
+  $("#dndSave").onclick = () => {
+    const f = $("#dndFrom").value, t = $("#dndTo").value;
+    if (!f || !t) return;
+    setPref("dndFrom", f); setPref("dndTo", t);
+    closeSheet(); renderSettings(); toast(`Ruhezeit ${f}–${t} Uhr`);
+  };
+}
+
+/* ---------- QR-Code: zeigen und scannen ---------- */
+async function showMyQr() {
+  const id = S.me?.publicId;
+  openSheet(`<div class="center-col">
+    <h2>Mein Nexa-Code</h2>
+    <p class="muted" style="margin-top:0">Lass ihn scannen – oder teile den Link.</p>
+    <div id="qrBox" class="qr-box"><span class="spinner small"></span></div>
+    ${idBadge(id, true)}
+    <button class="btn-primary" id="qrShare">${ic("share")} Einladungslink teilen</button>
+  </div>`);
+  $("#qrShare").onclick = shareId;
+  try {
+    await loadScript(QR_LIB);
+    const qr = window.qrcode(0, "M");
+    qr.addData(inviteLink());
+    qr.make();
+    const n = qr.getModuleCount(), cell = 8, size = n * cell;
+    let rects = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) rects += `<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" rx="2"/>`;
+    if ($("#qrBox")) $("#qrBox").innerHTML = `<svg viewBox="-16 -16 ${size + 32} ${size + 32}" role="img" aria-label="QR-Code für ${esc(id)}"><rect x="-16" y="-16" width="${size + 32}" height="${size + 32}" rx="24" fill="#fff"/><g fill="#0b1020">${rects}</g></svg>`;
+  } catch (e) { if ($("#qrBox")) $("#qrBox").innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+}
+let scanStop = null;
+async function startQrScan(onId) {
+  const box = $("#scanBox");
+  if (!box) return;
+  scanStop?.();
+  box.innerHTML = `<div class="scan-wrap"><video id="scanVideo" playsinline muted></video><span class="scan-frame"></span><p class="muted small">Halte den Nexa-Code in den Rahmen.</p></div>`;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); }
+  catch { box.innerHTML = '<p class="error">Kein Kamerazugriff – bitte erlauben oder die ID eintippen.</p>'; return; }
+  const video = $("#scanVideo");
+  video.srcObject = stream; await video.play().catch(() => {});
+  let stopped = false;
+  scanStop = () => { stopped = true; stream.getTracks().forEach((t) => t.stop()); scanStop = null; };
+  const done = (text) => {
+    const m = String(text).match(/[?&]add=([A-Za-z0-9-]{8,9})/) || String(text).match(/\b([A-HJ-NP-Z2-9]{4}-?[A-HJ-NP-Z2-9]{4})\b/i);
+    if (!m) return false;
+    scanStop?.(); box.innerHTML = ""; navigator.vibrate?.(30);
+    onId(normalizeId(m[1]));
+    return true;
+  };
+  const detector = "BarcodeDetector" in window ? new window.BarcodeDetector({ formats: ["qr_code"] }) : null;
+  if (!detector) await loadScript(SCAN_LIB).catch(() => {});
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const tick = async () => {
+    if (stopped || !$("#scanVideo")) { if (!stopped) scanStop?.(); return; }
+    try {
+      if (video.readyState >= 2) {
+        if (detector) {
+          const codes = await detector.detect(video);
+          if (codes[0] && done(codes[0].rawValue)) return;
+        } else if (window.jsQR) {
+          canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+          ctx.drawImage(video, 0, 0);
+          const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
+          if (code && done(code.data)) return;
+        }
+      }
+    } catch {}
+    setTimeout(tick, 220);
+  };
+  tick();
+}
+// Scanner stoppen, wenn das Fenster geschlossen wird
+new MutationObserver(() => { if ($("#sheet").hidden) scanStop?.(); }).observe(document.getElementById("sheet"), { attributes: true, attributeFilter: ["hidden"] });
 
 /* ============================ Los geht's ============================ */
 init();

@@ -1,17 +1,32 @@
 {
   "name": "Nexa Messenger",
   "short_name": "Nexa",
-  "description": "Messenger ohne Telefonnummer und E-Mail – Chats, Gruppen, Anrufe.",
+  "description": "Nexa – der Messenger aus der Zukunft. Ohne Nummer, ohne E-Mail.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#090C13",
-  "theme_color": "#090C13",
+  "background_color": "#07080f",
+  "theme_color": "#07080f",
   "lang": "de",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

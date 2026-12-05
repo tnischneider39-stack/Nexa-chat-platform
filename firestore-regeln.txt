@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function blockedBy(uid) {
+      return request.auth.uid in get(/databases/$(database)/documents/users/$(uid)).data.get('blocked', []);
+    }
+
+    // Profile: lesbar für angemeldete Nutzer, nur das eigene ist änderbar/löschbar
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.get('about', '').size() <= 140;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Nexa-IDs: einmal vergeben, nur vom Besitzer löschbar
+    match /publicIds/{publicId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
+
+    // Chats und Gruppen
+    match /chats/{chatId} {
+      allow read: if signedIn() && (resource == null || request.auth.uid in resource.data.members);
+      allow create: if signedIn() && request.auth.uid in request.resource.data.members;
+      // Einzelchats: jedes Mitglied. Gruppen: Admins alles, Mitglieder nur Lesestatus, Tippen,
+      // neue Nachricht melden oder selbst austreten.
+      allow update: if signedIn() && request.auth.uid in resource.data.members && (
+        resource.data.get('type', 'direct') != 'group' || isGroupAdmin() ||
+        onlyKeys(['lastMessage', 'lastSenderId', 'lastMessageAt', 'lastRead', 'typing', 'lastMentions']) ||
+        leavesSelf()
+      );
+      allow delete: if false;
+
+      function onlyKeys(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+      function isGroupAdmin() {
+        return request.auth.uid in resource.data.get('admins', [resource.data.get('createdBy', '')]);
+      }
+      function leavesSelf() {
+        return onlyKeys(['members', 'typing', 'lastRead', 'lastMessage', 'lastSenderId'])
+          && request.resource.data.members.toSet() == resource.data.members.toSet().difference([request.auth.uid].toSet());
+      }
+
+      function member() {
+        return signedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+      }
+      // Einzelchat-ID = "uidA_uidB": Nachrichten nur, wenn der andere mich nicht blockiert hat
+      function notBlocked() {
+        let ids = chatId.split('_');
+        return ids.size() != 2 || !blockedBy(ids[0] == request.auth.uid ? ids[1] : ids[0]);
+      }
+
+      // Nachrichten: senden, eigene bearbeiten/löschen, alle dürfen reagieren
+      match /messages/{messageId} {
+        allow read: if member();
+        allow create: if member() && notBlocked() && request.resource.data.senderId == request.auth.uid;
+        allow update: if member() && (
+          (resource.data.senderId == request.auth.uid &&
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['text', 'edited', 'deleted', 'image', 'chunks', 'replyTo', 'reactions', 'mentions', 'votes'])) ||
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'votes'])
+        );
+        allow delete: if member() && resource.data.senderId == request.auth.uid;
+      }
+
+      // Teile von Videos und Sprachnachrichten
+      match /videos/{mediaId}/chunks/{chunkId} {
+        allow read, create, delete: if member();
+        allow update: if false;
+      }
+    }
+
+    // Momente (Status für 24 Stunden): eigene erstellen/löschen, andere dürfen nur "gesehen" eintragen
+    match /stories/{storyId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.get('text', '').size() <= 200;
+      allow update: if signedIn() && resource.data.uid != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views']);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Anrufe (WebRTC-Signalisierung) – blockierte Kontakte können nicht anrufen
+    match /calls/{callId} {
+      allow read, update: if signedIn() &&
+        (request.auth.uid == resource.data.callerId || request.auth.uid == resource.data.calleeId);
+      allow create: if signedIn() && request.resource.data.callerId == request.auth.uid
+        && !blockedBy(request.resource.data.calleeId);
+      allow delete: if false;
+
+      match /{sub}/{candidateId} {
+        allow read, create: if signedIn() &&
+          (request.auth.uid == get(/databases/$(database)/documents/calls/$(callId)).data.callerId ||
+           request.auth.uid == get(/databases/$(database)/documents/calls/$(callId)).data.calleeId);
+      }
+    }
+  }
+}

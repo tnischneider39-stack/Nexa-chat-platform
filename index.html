@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#090C13">
+  <meta name="theme-color" content="#07080f">
   <meta name="description" content="Nexa – Messenger ohne Telefonnummer und E-Mail">
   <title>Nexa</title>
   <link rel="manifest" href="manifest.json">
@@ -19,10 +19,12 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Polarlicht-Hintergrund -->
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 
   <!-- ========== Ladebildschirm ========== -->
   <section id="splash" class="view active center-view">
@@ -70,6 +72,7 @@
       <header class="side-head">
         <div id="tabTitle" class="logo">nexa</div>
         <div class="row">
+          <button id="paletteBtn" class="icon-btn glass-btn" data-icon="search" title="Schnellsuche (Strg+K)"></button>
           <button id="installBtn" class="install-btn" hidden><span data-icon="download"></span> App installieren</button>
           <button id="meBtn" class="avatar-btn" title="Einstellungen"></button>
         </div>
@@ -80,6 +83,8 @@
           <span data-icon="search"></span>
           <input id="search" placeholder="Chats durchsuchen" autocomplete="off">
         </div>
+        <div id="storyRow" class="story-row"></div>
+        <div id="filterChips" class="chips"></div>
         <div id="chatList" class="list"></div>
         <button id="fab" class="fab"><span data-icon="edit"></span> Neu</button>
       </div>
@@ -118,6 +123,7 @@
           </div>
         </header>
 
+        <button id="pinBar" class="pin-bar" hidden></button>
         <div id="searchBar" class="chat-search" hidden>
           <span data-icon="search"></span>
           <input id="msgSearch" placeholder="Im Chat suchen" autocomplete="off">
@@ -158,6 +164,7 @@
 
         <input type="file" id="imgInput" accept="image/*" hidden>
         <input type="file" id="vidInput" accept="video/*" hidden>
+        <input type="file" id="fileInput" hidden>
       </div>
     </main>
   </section>
@@ -211,6 +218,25 @@
   <div id="viewer" class="viewer" hidden>
     <button id="viewerClose" class="icon-btn viewer-close" data-icon="close"></button>
     <div id="viewerBody"></div>
+  </div>
+
+  <!-- ========== Schnellsuche / Befehle ========== -->
+  <div id="palette" class="palette" hidden>
+    <div class="palette-box">
+      <div class="palette-input"><span data-icon="search"></span><input id="paletteInput" placeholder="Chats, Personen, Aktionen …" autocomplete="off"><kbd>Esc</kbd></div>
+      <div id="paletteResults" class="palette-results"></div>
+    </div>
+  </div>
+
+  <!-- ========== Momente ansehen ========== -->
+  <div id="storyViewer" class="story-viewer" hidden>
+    <div class="story-bars" id="storyBars"></div>
+    <div class="story-head" id="storyHead"></div>
+    <button class="icon-btn story-close" id="storyClose" data-icon="close"></button>
+    <div class="story-stage" id="storyStage"></div>
+    <button class="story-nav prev" id="storyPrev" aria-label="Zurück"></button>
+    <button class="story-nav next" id="storyNext" aria-label="Weiter"></button>
+    <div class="story-foot" id="storyFoot"></div>
   </div>
 
   <!-- ========== Hinweise ========== -->
