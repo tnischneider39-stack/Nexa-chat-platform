@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import {
   getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where,
-  orderBy, limit, onSnapshot, serverTimestamp, runTransaction, arrayUnion, arrayRemove, writeBatch,
+  orderBy, limit, onSnapshot, serverTimestamp, runTransaction, arrayUnion, arrayRemove, writeBatch, Timestamp,
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
 /* ============================ Konfiguration ============================ */
@@ -24,7 +24,7 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "3.0";
+const VERSION = "4.1";
 const PAGE = 40; // Nachrichten pro Ladeschritt
 const ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const ID_MAIL_DOMAIN = "nexa-id.app"; // interne Login-Adresse: k7qf29mx@nexa-id.app
@@ -93,6 +93,11 @@ const P = {
   radioOff: "M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16z",
   up: "M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z",
   down: "M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z",
+  bookmark: "M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z",
+  timer: "M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0012 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z",
+  poll: "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z",
+  emoji: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z",
+  fingerprint: "M17.81 4.47c-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2-.13-.24-.04-.55.2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 3.99.47 6.03 1.52.25.13.34.43.21.67-.09.18-.26.28-.44.28zM3.5 9.72c-.1 0-.2-.03-.29-.09-.23-.16-.28-.47-.12-.7.99-1.4 2.25-2.5 3.75-3.27C9.98 4.04 14 4.03 17.15 5.65c1.5.77 2.76 1.86 3.75 3.25.16.22.11.54-.12.7-.23.16-.54.11-.7-.12-.9-1.26-2.04-2.25-3.39-2.94-2.87-1.47-6.54-1.47-9.4.01-1.36.7-2.5 1.7-3.4 2.96-.08.14-.23.21-.39.21zm6.25 12.07c-.13 0-.26-.05-.35-.15-.87-.87-1.34-1.43-2.01-2.64-.69-1.23-1.05-2.73-1.05-4.34 0-2.97 2.54-5.39 5.66-5.39s5.66 2.42 5.66 5.39c0 .28-.22.5-.5.5s-.5-.22-.5-.5c0-2.42-2.09-4.39-4.66-4.39-2.57 0-4.66 1.97-4.66 4.39 0 1.44.32 2.77.93 3.85.64 1.15 1.08 1.64 1.85 2.42.19.2.19.51 0 .71-.11.1-.24.15-.37.15zm7.17-1.85c-1.19 0-2.24-.3-3.1-.89-1.49-1.01-2.38-2.65-2.38-4.39 0-.28.22-.5.5-.5s.5.22.5.5c0 1.41.72 2.74 1.94 3.56.71.48 1.54.71 2.54.71.24 0 .64-.03 1.04-.1.27-.05.53.13.58.41.05.27-.13.53-.41.58-.57.11-1.07.12-1.21.12zM14.91 22c-.04 0-.09-.01-.13-.02-1.59-.44-2.63-1.03-3.72-2.1-1.4-1.39-2.17-3.24-2.17-5.22 0-1.62 1.38-2.94 3.08-2.94 1.7 0 3.08 1.32 3.08 2.94 0 1.07.93 1.94 2.08 1.94s2.08-.87 2.08-1.94c0-3.77-3.25-6.83-7.25-6.83-2.84 0-5.44 1.58-6.61 4.03-.39.81-.59 1.76-.59 2.8 0 .78.07 2.01.67 3.61.1.26-.03.55-.29.64-.26.1-.55-.04-.64-.29-.49-1.31-.73-2.61-.73-3.96 0-1.2.23-2.29.68-3.24 1.33-2.79 4.28-4.6 7.51-4.6 4.55 0 8.25 3.51 8.25 7.83 0 1.62-1.38 2.94-3.08 2.94s-3.08-1.32-3.08-2.94c0-1.07-.93-1.94-2.08-1.94s-2.08.87-2.08 1.94c0 1.71.66 3.31 1.87 4.51.95.94 1.86 1.46 3.27 1.85.27.07.42.35.35.61-.05.23-.26.38-.47.38z",
   smile: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z",
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n] || ""}"/></svg>`;
@@ -139,9 +144,9 @@ function initials(name) {
   const p = String(name || "").trim().split(/\s+/).filter(Boolean);
   return p.length ? p.slice(0, 2).map((x) => x[0].toUpperCase()).join("") : "?";
 }
-function avatarHtml(photo, name, size = "m", { online = false, group = false, gone = false } = {}) {
-  const img = gone ? "" : safeImg(photo);
-  const inner = img ? "" : gone ? ic("person") : group ? ic("group") : esc(initials(name));
+function avatarHtml(photo, name, size = "m", { online = false, group = false, gone = false, icon = "" } = {}) {
+  const img = gone || icon ? "" : safeImg(photo);
+  const inner = img ? "" : icon ? ic(icon) : gone ? ic("person") : group ? ic("group") : esc(initials(name));
   return `<span class="avatar size-${size} ${img ? "has-img" : ""} ${gone ? "gone" : ""}" ${img ? `style="--img:url('${img}')"` : ""}>${inner}${online ? '<span class="dot"></span>' : ""}</span>`;
 }
 const idBadge = (id, large = false) => `<span class="id-badge ${large ? "large" : ""}" data-copy="${esc(id)}"><b>${esc(id)}</b>${ic("copy")}</span>`;
@@ -525,7 +530,9 @@ const otherMember = (c) =>
   (c.type !== "group" ? String(c.id || "").split("_").find((m) => m && m !== S.uid) : null) ||
   S.uid;
 
+const isNotes = (c) => c?.type === "notes";
 function chatDisplay(c) {
+  if (isNotes(c)) return { title: "Eigene Notizen", photo: null, group: false, online: false, notes: true, icon: "bookmark" };
   if (c.type === "group") return { title: c.name || "Gruppe", photo: c.photo, group: true, online: false };
   const u = S.users.get(otherMember(c));
   return { title: u?.name || "…", photo: u?.photo, group: false, online: !!u?.online && !u?.deleted, user: u, gone: !!u?.deleted };
@@ -587,7 +594,7 @@ function listenChats() {
     S.chats = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
     S.chats.sort((a, b) => (ms(b.lastMessageAt) || Date.now()) - (ms(a.lastMessageAt) || Date.now()));
     for (const c of S.chats) {
-      if (c.type !== "group") watchUser(otherMember(c));
+      if (c.type === "direct") watchUser(otherMember(c));
       const t = ms(c.lastMessageAt);
       const prev = lastMsgSeen.get(c.id);
       lastMsgSeen.set(c.id, t);
@@ -643,6 +650,7 @@ function renderChatListNow() {
     : archived.size && !q ? `<button class="arch-row" data-archive="open">${ic("archive")} <b>Archiviert</b><span class="muted">${archived.size}</span>${archUnread ? `<span class="count">${archUnread}</span>` : ""}</button>` : "";
   const html = chats.map((c) => {
     const d = chatDisplay(c);
+    d.icon = d.icon || "";
     if (q && !d.title.toLowerCase().includes(q)) return "";
     const unread = isUnread(c);
     const typing = typingText(c);
@@ -652,7 +660,7 @@ function renderChatListNow() {
     const previewHtml = typing || !draft ? esc(preview) : `<span class="draft">Entwurf:</span> ${esc(draft)}`;
     return `
       <div class="item ${c.id === S.activeId ? "active" : ""}" data-chat="${esc(c.id)}">
-        ${avatarHtml(d.photo, d.title, "m", { online: d.online, group: d.group, gone: d.gone })}
+        ${avatarHtml(d.photo, d.title, "m", { online: d.online, group: d.group, gone: d.gone, icon: d.icon })}
         <div class="meta">
           <div class="row">
             ${d.group ? `<span class="mini-ic">${ic("group")}</span>` : ""}
@@ -698,6 +706,7 @@ function bindMain() {
     if (input.value.trim()) sendTyping(true);
     if (S.activeId && !S.edit) { clearTimeout(S.draftTimer); S.draftTimer = setTimeout(() => setDraft(S.activeId, input.value), 400); }
     updateMentionBox();
+    $("#smartBar").hidden = !!input.value.trim() || !S.smart?.length;
   });
   input.addEventListener("blur", () => sendTyping(false));
   input.addEventListener("keydown", (e) => {
@@ -734,7 +743,17 @@ function bindMain() {
     const v = e.target.closest("[data-video]");
     if (v) return playVideo(v.dataset.video, Number(v.dataset.chunks), v.dataset.mime);
     const a = e.target.closest("[data-audio]");
+    if (a && e.target.closest(".aspeed")) return cycleAudioRate();
     if (a && e.target.closest(".aplay")) return toggleAudio(a);
+    const opt = e.target.closest("[data-vote]");
+    if (opt) return votePoll(opt.closest("[data-mid]").dataset.mid, Number(opt.dataset.vote));
+    // Doppeltippen auf eine Nachricht = ❤️
+    const bubble = e.target.closest(".bubble");
+    if (bubble && !e.target.closest("a, button, [data-img], [data-video]")) {
+      const mid = bubble.closest("[data-mid]").dataset.mid;
+      if (S.lastTap?.id === mid && Date.now() - S.lastTap.t < 320) { S.lastTap = null; heartBurst(bubble); toggleReaction(mid, "❤️"); }
+      else S.lastTap = { id: mid, t: Date.now() };
+    }
   });
   box.addEventListener("load", () => { if (S.stickBottom) box.scrollTop = box.scrollHeight; }, true);
   box.addEventListener("scroll", () => {
@@ -750,6 +769,10 @@ function bindMain() {
   $("#searchClose").addEventListener("click", closeSearch);
   // @Erwähnungen
   $("#mentionBox").addEventListener("click", (e) => { const b = e.target.closest("[data-mention]"); if (b) insertMention(b.dataset.mention); });
+  $("#smartBar").addEventListener("click", (e) => { const b = e.target.closest("[data-smart]"); if (b) sendSmartReply(b.dataset.smart); });
+  $("#emojiBtn").addEventListener("click", () => toggleEmojiPanel());
+  $("#emojiPanel").addEventListener("click", onEmojiClick);
+  bindSwipeReply(box);
 
   document.addEventListener("click", (e) => {
     const c = e.target.closest("[data-copy]");
@@ -790,6 +813,8 @@ function openChat(id, push = true) {
   clearReplyEdit();
   closeSearch(true);
   $("#mentionBox").hidden = true;
+  toggleEmojiPanel(false);
+  S.smart = [];
   $("#chatEmpty").hidden = true;
   $("#chatView").hidden = false;
   $("#main").classList.add("show-chat");
@@ -873,19 +898,19 @@ function renderChatHead() {
   if (!c) return;
   const d = chatDisplay(c);
   const typing = typingText(c);
-  const sub = typing || (d.group ? `${c.members.length} Mitglieder` : lastSeenText(d.user));
+  const sub = typing || (d.notes ? "Nur für dich sichtbar" : d.group ? `${c.members.length} Mitglieder` : lastSeenText(d.user));
   $("#chatHeadInfo").innerHTML = `
-    ${avatarHtml(d.photo, d.title, "s", { online: d.online, group: d.group, gone: d.gone })}
+    ${avatarHtml(d.photo, d.title, "s", { online: d.online, group: d.group, gone: d.gone, icon: d.icon })}
     <div style="min-width:0">
-      <div class="title">${esc(d.title)}</div>
+      <div class="title">${esc(d.title)}${c.ttl ? ` <span class="ttl-ic" title="Verschwindende Nachrichten">${ic("timer")}</span>` : ""}</div>
       <div class="status ${typing ? "typing" : d.online ? "on" : ""}">${esc(sub)}</div>
     </div>`;
 
-  const peer = d.group ? null : otherMember(c);
+  const peer = d.group || d.notes ? null : otherMember(c);
   const blocked = peer && isBlocked(peer);
   const gone = !!d.gone;
-  $("#audioCallBtn").hidden = d.group || gone;
-  $("#videoCallBtn").hidden = d.group || gone;
+  $("#audioCallBtn").hidden = d.group || gone || d.notes;
+  $("#videoCallBtn").hidden = d.group || gone || d.notes;
   $("#audioCallBtn").disabled = $("#videoCallBtn").disabled = !!blocked;
 
   const bar = $("#blockedBar");
@@ -903,10 +928,15 @@ function renderChatHead() {
 function rerenderMessages() {
   const box = $("#messages");
   const hidden = hiddenMsgs();
-  const msgs = (S.msgs || []).filter((m) => !hidden.has(m.id));
+  const now = Date.now();
+  const msgs = (S.msgs || []).filter((m) => !hidden.has(m.id) && !(m.expiresAt && ms(m.expiresAt) < now));
+  cleanupExpired();
   const group = S.activeChat?.type === "group";
   if (!msgs.length) {
-    box.innerHTML = '<div class="no-msgs">Noch keine Nachrichten.<br>Schreib die erste! ✨</div>';
+    box.innerHTML = isNotes(S.activeChat)
+      ? `<div class="no-msgs">${ic("bookmark")}<br>Deine eigenen Notizen.<br>Nur du siehst, was du hier speicherst.</div>`
+      : '<div class="no-msgs">Noch keine Nachrichten.<br>Schreib die erste! ✨</div>';
+    updateSmartReplies([]);
     return;
   }
   const lastId = msgs[msgs.length - 1].id;
@@ -923,6 +953,11 @@ function rerenderMessages() {
       html += '<div class="new-divider" id="newDivider"><span>Neue Nachrichten</span></div>';
       dividerDone = true; lastSender = null;
     }
+    if (m.type === "system") {
+      html += `<div class="sys-note" id="m-${esc(m.id)}">${esc(m.senderId === S.uid ? "Du" : nameOf(m.senderId))} ${esc(m.text)}</div>`;
+      lastSender = null;
+      continue;
+    }
     const mine = m.senderId === S.uid;
     const showSender = group && !mine && m.senderId !== lastSender;
     lastSender = m.senderId;
@@ -934,7 +969,9 @@ function rerenderMessages() {
     </div>`;
   }
   const loader = S.hasMore ? `<div class="load-more">${S.loadingOlder ? '<span class="spinner small"></span>' : "Ältere Nachrichten werden beim Hochscrollen geladen"}</div>` : "";
-  box.innerHTML = loader + html;
+  const ttlNote = S.activeChat?.ttl ? `<div class="sys-note">${ic("timer")} Neue Nachrichten verschwinden nach ${ttlLabel(S.activeChat.ttl)}.</div>` : "";
+  box.innerHTML = loader + ttlNote + html;
+  updateSmartReplies(msgs);
   syncAudioUI();
   if (S.anchor) {
     box.scrollTop = box.scrollHeight - S.anchor.h + S.anchor.top;
@@ -950,7 +987,7 @@ function rerenderMessages() {
 function tickHtml(m) {
   if (m.pending) return `<span class="tick">${ic("clock")}</span>`;
   const c = S.activeChat;
-  if (!c) return "";
+  if (!c || isNotes(c)) return "";
   const t = ms(m.createdAt);
   const others = c.members.filter((u) => u !== S.uid);
   const privacyOk = S.me?.readReceipts !== false;
@@ -998,8 +1035,10 @@ function bubbleContent(m, d, mine) {
       <button class="aplay" aria-label="Abspielen">${ic("play")}</button>
       <div class="abar"><div class="afill"></div></div>
       <span class="adur">${fmtDur(m.duration)}</span>
+      <button class="aspeed" aria-label="Tempo">${audioRate()}×</button>
     </div>${meta}`;
   }
+  if (m.type === "poll") return `${quote}${pollHtml(m)}${meta}`;
   return `${quote}<div class="text">${richText(m)}</div>${meta}`;
 }
 
@@ -1024,6 +1063,7 @@ function jumpTo(id) {
 function msgPreview(m) {
   if (!m) return "";
   if (m.deleted) return "Gelöschte Nachricht";
+  if (m.type === "poll") return "📊 " + (m.question || "Umfrage");
   return { image: "📷 Foto", video: "🎬 Video", audio: "🎤 Sprachnachricht" }[m.type] || m.text || "";
 }
 
@@ -1040,6 +1080,7 @@ function openMsgMenu(id) {
   if (!m.deleted) actions.push(`<button data-act="forward">${ic("forward")} Weiterleiten</button>`);
   if (!m.deleted) actions.push(`<button data-act="star">${ic("star")} ${starredMap()[m.id] ? "Markierung entfernen" : "Markieren"}</button>`);
   if (canEdit) actions.push(`<button data-act="edit">${ic("edit")} Bearbeiten</button>`);
+  if (mine && !m.deleted && !isNotes(S.activeChat)) actions.push(`<button data-act="info">${ic("info")} Info – gelesen von</button>`);
   if (mine && !m.deleted) actions.push(`<button data-act="delall" class="danger">${ic("trash")} Für alle löschen</button>`);
   actions.push(`<button data-act="delme" class="danger">${ic("trash")} Für mich löschen</button>`);
   openSheet(`
@@ -1058,6 +1099,7 @@ function openMsgMenu(id) {
     if (act === "edit") setEdit(m);
     if (act === "forward") openForward(m);
     if (act === "star") toggleStar(m);
+    if (act === "info") openMsgInfo(m);
     if (act === "delall") deleteForAll(m);
     if (act === "delme") { LS.set("nexa-hidden", [...hiddenMsgs(), m.id].slice(-2000)); rerenderMessages(); }
   };
@@ -1126,7 +1168,9 @@ async function writeMessage(cid, data, preview, msgRef = null, { withReply = tru
   const replyTo = withReply && S.reply && S.activeId === cid
     ? { id: S.reply.id, senderId: S.reply.senderId, text: msgPreview(S.reply).slice(0, 140) }
     : null;
-  batch.set(ref, { ...data, senderId: S.uid, createdAt: serverTimestamp(), ...(replyTo ? { replyTo } : {}) });
+  const ttl = S.chats.find((c) => c.id === cid)?.ttl || 0;
+  const expires = ttl ? { expiresAt: Timestamp.fromMillis(Date.now() + ttl * 1000) } : {};
+  batch.set(ref, { ...data, senderId: S.uid, createdAt: serverTimestamp(), ...expires, ...(replyTo ? { replyTo } : {}) });
   batch.update(doc(db, "chats", cid), {
     lastMessage: preview, lastSenderId: S.uid, lastMessageAt: serverTimestamp(),
     [`lastRead.${S.uid}`]: serverTimestamp(), [`typing.${S.uid}`]: null,
@@ -1264,7 +1308,11 @@ function openAttachMenu() {
     <div class="attach-grid">
       <button id="pickImg"><span class="ic-box">${ic("image")}</span>Foto</button>
       <button id="pickVid"><span class="ic-box" style="background:rgba(60,200,216,.15);color:var(--accent)">${ic("movie")}</span>Video</button>
+      <button id="pickPoll"><span class="ic-box" style="background:rgba(251,191,36,.15);color:#f59e0b">${ic("poll")}</span>Umfrage</button>
+      <button id="pickEmoji"><span class="ic-box" style="background:rgba(236,72,153,.14);color:#ec4899">${ic("emoji")}</span>Emoji</button>
     </div>`);
+  $("#pickPoll").onclick = openPollCreator;
+  $("#pickEmoji").onclick = () => { closeSheet(); toggleEmojiPanel(true); };
   $("#pickImg").onclick = () => { closeSheet(); $("#imgInput").click(); };
   $("#pickVid").onclick = () => { closeSheet(); $("#vidInput").click(); };
 }
@@ -1322,6 +1370,7 @@ async function toggleAudio(node) {
     const url = await loadMedia(S.activeId, id, node.dataset.mime);
     if (AP.id !== id) return;
     AP.el = new Audio(url);
+    AP.el.playbackRate = audioRate();
     ["timeupdate", "play", "pause"].forEach((ev) => AP.el.addEventListener(ev, syncAudioUI));
     AP.el.addEventListener("ended", () => { AP.el.currentTime = 0; syncAudioUI(); });
     await AP.el.play();
@@ -1429,7 +1478,18 @@ function openNewMenu() {
     <button class="action-tile" id="newDirect"><span class="ic-box">${ic("userAdd")}</span>
       <span><b>Neuer Chat</b><span>Kontakt über seine Nexa-ID finden</span></span></button>
     <button class="action-tile" id="newGroup"><span class="ic-box">${ic("group")}</span>
-      <span><b>Neue Gruppe</b><span>Mehrere Personen in einem Chat</span></span></button>`);
+      <span><b>Neue Gruppe</b><span>Mehrere Personen in einem Chat</span></span></button>
+    <button class="action-tile" id="newNotes"><span class="ic-box">${ic("bookmark")}</span>
+      <span><b>Eigene Notizen</b><span>Ein Chat nur für dich – für Ideen, Links und Erinnerungen</span></span></button>`);
+  $("#newNotes").onclick = async () => {
+    const id = `${S.uid}_${S.uid}`;
+    try {
+      const ref = doc(db, "chats", id);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) await setDoc(ref, { type: "notes", members: [S.uid], createdBy: S.uid, createdAt: serverTimestamp(), lastMessage: "", lastMessageAt: serverTimestamp() });
+      closeSheet(); openChat(id);
+    } catch (e) { toast("Fehler: " + errText(e), true); }
+  };
   $("#newDirect").onclick = () => openFindUser({
     title: "Neuer Chat", button: "Chat starten",
     onPick: async (u) => {
@@ -1525,17 +1585,19 @@ function openChatMenu() {
   const c = S.activeChat;
   if (!c) return;
   const group = c.type === "group";
-  const peer = group ? null : otherMember(c);
+  const notes = isNotes(c);
+  const peer = group || notes ? null : otherMember(c);
   const muted = isMuted(c.id);
-  const gone = !group && S.users.get(peer)?.deleted;
+  const gone = !group && !notes && S.users.get(peer)?.deleted;
   openSheet(`<div class="menu-list">
-    <button data-act="info">${ic("info")} ${group ? "Gruppeninfo" : "Kontaktinfo"}</button>
+    ${notes ? "" : `<button data-act="info">${ic("info")} ${group ? "Gruppeninfo" : "Kontaktinfo"}</button>`}
     <button data-act="search">${ic("search")} Im Chat suchen</button>
     <button data-act="media">${ic("image")} Medien</button>
+    ${!isNotes(c) ? `<button data-act="ttl">${ic("timer")} Verschwindende Nachrichten: ${c.ttl ? ttlLabel(c.ttl) : "Aus"}</button>` : ""}
     <button data-act="pin">${ic("pin")} ${pinnedList().includes(c.id) ? "Loslösen" : "Anheften"}</button>
     <button data-act="archive">${ic("archive")} ${archivedSet().has(c.id) ? "Aus Archiv holen" : "Archivieren"}</button>
     <button data-act="mute">${ic(muted ? "bell" : "bellOff")} ${muted ? "Benachrichtigungen einschalten" : "Stummschalten"}</button>
-    ${!group && !gone ? `<button data-act="block" class="danger">${ic("block")} ${isBlocked(peer) ? "Freigeben" : "Blockieren"}</button>` : ""}
+    ${!group && !notes && !gone ? `<button data-act="block" class="danger">${ic("block")} ${isBlocked(peer) ? "Freigeben" : "Blockieren"}</button>` : ""}
     ${group ? `<button data-act="leave" class="danger">${ic("logout")} Gruppe verlassen</button>` : ""}
   </div>`);
   $("#sheetBody").onclick = async (e) => {
@@ -1545,6 +1607,7 @@ function openChatMenu() {
     if (a.dataset.act === "info") openChatInfo();
     if (a.dataset.act === "search") openSearch();
     if (a.dataset.act === "media") openMediaGallery(c.id);
+    if (a.dataset.act === "ttl") openTtlSheet(c);
     if (a.dataset.act === "pin") togglePin(c.id);
     if (a.dataset.act === "archive") { const now = toggleArchive(c.id); if (now) history.back(); }
     if (a.dataset.act === "mute") { const now = toggleMute(c.id); toast(now ? "Chat stummgeschaltet" : "Benachrichtigungen an"); renderChatList(); }
@@ -1555,7 +1618,7 @@ function openChatMenu() {
 
 function openChatInfo() {
   const c = S.activeChat;
-  if (!c) return;
+  if (!c || isNotes(c)) return;
   if (c.type === "group") openGroupInfo();
   else openContactInfo(otherMember(c));
 }
@@ -1745,6 +1808,7 @@ function renderSettings() {
     <div class="set-group">
       ${row("password", "key", "Konto-Passwort", me.hasPassword ? "Aktiv – Anmeldung mit ID + Passwort möglich" : "Nicht festgelegt – Konto ist an dieses Gerät gebunden")}
       ${row("lock", "lock", "App-Sperre", lock ? (lock.type === "pin" ? `PIN (${lock.len} Ziffern)` : "Passwort") : "Aus")}
+      ${lock ? row("bio", "fingerprint", "Mit Fingerabdruck entsperren", S.bioAvail ? (lock.bio ? "An – PIN/Passwort bleibt als Ersatz" : "Aus") : "Auf diesem Gerät nicht verfügbar", sw(!!lock.bio && S.bioAvail)) : ""}
     </div>
 
     <div class="set-title">Benachrichtigungen</div>
@@ -1803,6 +1867,7 @@ async function onSettingsClick(e) {
   if (k === "archived") { S.showArchive = true; setTab("chats"); renderChatListNow(); }
   if (k === "password") openPasswordSheet();
   if (k === "lock") openLockSheet();
+  if (k === "bio") toggleBiometric();
   if (k === "notify") toggleNotifications();
   if (k === "sound") { setPref("sound", !prefs().sound); renderSettings(); }
   if (k === "receipts") await updateDoc(doc(db, "users", S.uid), { readReceipts: me.readReceipts === false });
@@ -1927,6 +1992,12 @@ function showLock() {
     $("#lockPw").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
     setTimeout(() => $("#lockPw")?.focus(), 150);
   }
+  if (cfg.bio) {
+    body.insertAdjacentHTML("beforeend", `<button id="lockBio" class="bio-btn">${ic("fingerprint")}<span>Mit Fingerabdruck entsperren</span></button>`);
+    $("#lockBio").onclick = () => unlockWithBiometric(cfg);
+    // In der Android-App direkt anzeigen; im Browser braucht es einen Fingertipp
+    if (NATIVE) setTimeout(() => { if (!$("#lock").hidden) unlockWithBiometric(cfg); }, 350);
+  }
   body.insertAdjacentHTML("beforeend", '<button id="lockForgot" class="link-btn">Vergessen?</button>');
   $("#lockForgot").onclick = lockForgot;
 }
@@ -1953,6 +2024,77 @@ function lockForgot() {
     await signOut(auth).catch(() => {});
     location.reload();
   });
+}
+
+/* ---------- Fingerabdruck / Geräte-Biometrie ---------- */
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+let bioWaiter = null;
+window.nexaBioResult = (ok, msg) => { const w = bioWaiter; bioWaiter = null; w?.(!!ok, msg || ""); };
+
+async function biometricAvailable() {
+  if (NATIVE) { try { return !!NATIVE.biometricAvailable(); } catch { return false; } }
+  try {
+    return !!(window.PublicKeyCredential && window.isSecureContext &&
+      await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+  } catch { return false; }
+}
+biometricAvailable().then((v) => { S.bioAvail = v; if (S.tab === "settings") renderSettings(); });
+
+/** Fragt den Fingerabdruck ab. Android-App: nativer Dialog. Browser: WebAuthn mit Gerätebiometrie. */
+async function biometricCheck(reason, cfg = null, register = false) {
+  if (NATIVE) {
+    return new Promise((resolve) => {
+      bioWaiter = (ok, msg) => resolve({ ok, msg });
+      try { NATIVE.authenticate(reason); } catch { bioWaiter = null; resolve({ ok: false, msg: "Nicht verfügbar" }); }
+    });
+  }
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  try {
+    if (register) {
+      const cred = await navigator.credentials.create({ publicKey: {
+        challenge, rp: { name: "Nexa", id: location.hostname },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: S.me?.publicId || "nexa", displayName: S.me?.name || "Nexa" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
+        timeout: 60000, attestation: "none",
+      } });
+      return { ok: !!cred, credId: cred ? b64u(cred.rawId) : null };
+    }
+    const res = await navigator.credentials.get({ publicKey: {
+      challenge, rpId: location.hostname, userVerification: "required", timeout: 60000,
+      allowCredentials: cfg?.credId ? [{ type: "public-key", id: unb64u(cfg.credId), transports: ["internal"] }] : [],
+    } });
+    return { ok: !!res && (!cfg?.credId || b64u(res.rawId) === cfg.credId) };
+  } catch (e) {
+    return { ok: false, msg: e?.name === "NotAllowedError" ? "Abgebrochen" : (e?.message || "Fehler") };
+  }
+}
+
+async function toggleBiometric() {
+  const lock = lockCfg();
+  if (!lock) { toast("Richte zuerst eine PIN oder ein Passwort ein.", true); return; }
+  if (!S.bioAvail) { toast("Auf diesem Gerät ist kein Fingerabdruck eingerichtet.", true); return; }
+  if (lock.bio) {
+    delete lock.bio; delete lock.credId;
+    LS.set("nexa-lock", lock);
+    toast("Fingerabdruck-Entsperrung aus");
+  } else {
+    const r = await biometricCheck("Fingerabdruck für Nexa einrichten", lock, !NATIVE);
+    if (!r.ok) { toast("Fingerabdruck nicht bestätigt" + (r.msg ? ` (${r.msg})` : ""), true); return; }
+    LS.set("nexa-lock", { ...lock, bio: true, ...(r.credId ? { credId: r.credId } : {}) });
+    toast("Fingerabdruck eingerichtet ✓");
+  }
+  renderSettings();
+}
+
+async function unlockWithBiometric(cfg) {
+  if (S.bioBusy) return;
+  S.bioBusy = true;
+  const r = await biometricCheck("Nexa entsperren", cfg);
+  S.bioBusy = false;
+  if (r.ok) unlock();
+  else if (r.msg && r.msg !== "Abgebrochen") $("#lockHint").textContent = "Fingerabdruck nicht erkannt – bitte PIN/Passwort verwenden.";
 }
 
 function openLockSheet() {
@@ -1987,7 +2129,7 @@ function openLockSheet() {
       if (type === "password" && a.length < 6) return err("Das Passwort braucht mindestens 6 Zeichen.");
       if (a !== b) return err("Die Eingaben stimmen nicht überein.");
       const salt = randomSalt();
-      LS.set("nexa-lock", { type, salt, hash: await sha256(salt + a), len: a.length });
+      LS.set("nexa-lock", { type, salt, hash: await sha256(salt + a), len: a.length, ...(cur?.bio ? { bio: true, credId: cur.credId } : {}) });
       closeSheet(); toast("App-Sperre gespeichert"); renderSettings();
     };
   };
@@ -2690,7 +2832,7 @@ function openChatItemMenu(id) {
   const d = chatDisplay(c);
   const unread = isUnread(c);
   openSheet(`
-    <div class="row" style="gap:12px;margin-bottom:10px">${avatarHtml(d.photo, d.title, "s", { group: d.group, gone: d.gone })}<b>${esc(d.title)}</b></div>
+    <div class="row" style="gap:12px;margin-bottom:10px">${avatarHtml(d.photo, d.title, "s", { group: d.group, gone: d.gone, icon: d.icon })}<b>${esc(d.title)}</b></div>
     <div class="menu-list">
       <button data-act="pin">${ic("pin")} ${pinnedList().includes(id) ? "Loslösen" : "Anheften"}</button>
       <button data-act="archive">${ic("archive")} ${archivedSet().has(id) ? "Aus Archiv holen" : "Archivieren"}</button>
@@ -2789,7 +2931,7 @@ function openForward(m) {
     <div class="menu-preview">${esc(msgPreview(m))}</div>
     <div class="fwd-list">${targets.map((c) => {
       const d = chatDisplay(c);
-      return `<button class="fwd-item" data-fwd="${esc(c.id)}">${avatarHtml(d.photo, d.title, "s", { group: d.group })}<span class="title">${esc(d.title)}</span><span class="check">${ic("check")}</span></button>`;
+      return `<button class="fwd-item" data-fwd="${esc(c.id)}">${avatarHtml(d.photo, d.title, "s", { group: d.group, icon: d.icon })}<span class="title">${esc(d.title)}</span><span class="check">${ic("check")}</span></button>`;
     }).join("")}</div>
     <div id="fwdStatus" class="muted small"></div>
     <button id="fwdGo" class="btn-primary" disabled>${ic("send")} Senden</button>`);
@@ -2941,6 +3083,271 @@ function pickAccent() {
     closeSheet();
     renderSettings();
   };
+}
+
+/* ============================ Nexa 4.0 ============================ */
+
+/* ---------- Smarte Antwortvorschläge (läuft komplett auf dem Gerät) ---------- */
+const SMART_RULES = [
+  [/\b(gute nacht|schlaf gut|n8)\b/i, ["Gute Nacht! 🌙", "Schlaf gut 😴", "Bis morgen!"]],
+  [/\b(guten morgen|moin|morgen!)/i, ["Guten Morgen! ☀️", "Moin 😊", "Morgen! Gut geschlafen?"]],
+  [/\b(wie geht'?s|wie geht es|alles (gut|klar)\?)/i, ["Gut, danke! Und dir? 😊", "Super! 🙌", "Geht so – und dir?"]],
+  [/\b(danke|dankeschön|thx|merci)\b/i, ["Gerne! 😊", "Kein Problem!", "Immer gern 👍"]],
+  [/\b(glückwunsch|geburtstag|gratuliere)\b/i, ["Vielen Dank! 🥳", "Danke dir! 😊", "Ich freu mich riesig! 🎉"]],
+  [/\b(sorry|entschuldig|tut mir leid)\b/i, ["Kein Problem! 😊", "Alles gut!", "Schon okay 👍"]],
+  [/(haha|hihi|lol|😂|🤣)/i, ["😂", "Haha 😄", "Zu gut! 🤣"]],
+  [/\b(hallo|hi|hey|servus|hallöchen|na)\b/i, ["Hallo! 👋", "Hey, wie geht's?", "Hi 😊"]],
+  [/\b(wann|uhr|heute|morgen|zeit|termin|treffen)\b.*\?/i, ["Passt mir 👍", "Leider nicht – wie wär's später?", "Ich schau mal und melde mich"]],
+  [/\b(wo|wohin|adresse)\b.*\?/i, ["Ich schick dir gleich den Ort 📍", "Weiß ich noch nicht", "Wo passt es dir?"]],
+  [/\?\s*$/, ["Ja 👍", "Nein", "Ich schau mal 🤔"]],
+  [/\b(ich liebe dich|hab dich lieb|vermiss)/i, ["❤️", "Ich dich auch! 😘", "🥰"]],
+];
+function suggestReplies(m) {
+  if (m.type === "image") return ["Schön! 😍", "Wow 👍", "Wo ist das?"];
+  if (m.type === "video") return ["Haha, super! 😄", "Cool 👍", "Wow!"];
+  if (m.type === "audio") return ["Alles klar 👍", "Okay, danke!", "Ich ruf dich gleich an"];
+  if (m.type === "poll") return [];
+  const text = String(m.text || "");
+  for (const [re, answers] of SMART_RULES) if (re.test(text)) return answers;
+  return text.length < 60 ? ["👍", "Okay", "Alles klar!"] : ["Danke für die Info! 👍", "Alles klar", "Ich melde mich"];
+}
+function updateSmartReplies(msgs) {
+  const bar = $("#smartBar");
+  const last = msgs[msgs.length - 1];
+  const fresh = last && Date.now() - ms(last.createdAt) < 12 * 3600 * 1000;
+  const ok = last && fresh && !last.deleted && last.type !== "system" && last.senderId !== S.uid && !isNotes(S.activeChat) && $("#blockedBar").hidden;
+  S.smart = ok ? suggestReplies(last) : [];
+  bar.innerHTML = S.smart.map((t) => `<button data-smart="${esc(t)}">${esc(t)}</button>`).join("");
+  bar.hidden = !S.smart.length || !!$("#msgInput").value.trim() || !!S.edit;
+}
+async function sendSmartReply(text) {
+  if (!S.activeId) return;
+  $("#smartBar").hidden = true;
+  S.smart = [];
+  S.stickBottom = true;
+  S.unreadFrom = 0;
+  try { await writeMessage(S.activeId, { type: "text", text }, text); } catch (e) { sendFailed(e); }
+}
+
+/* ---------- Verschwindende Nachrichten ---------- */
+const TTL_OPTIONS = { 0: "Aus", 3600: "1 Stunde", 86400: "24 Stunden", 604800: "7 Tagen", 2592000: "30 Tagen" };
+const ttlLabel = (t) => TTL_OPTIONS[t] || `${Math.round(t / 3600)} Stunden`;
+function openTtlSheet(c) {
+  if (c.type === "group" && !amAdmin(c)) { toast("Nur Admins können das in Gruppen ändern.", true); return; }
+  openSheet(`
+    <h2>Verschwindende Nachrichten</h2>
+    <p class="muted" style="margin-top:0">Neue Nachrichten in diesem Chat werden nach der gewählten Zeit automatisch für alle ausgeblendet und gelöscht. Bereits gesendete Nachrichten bleiben.</p>
+    <div class="menu-list">${Object.entries(TTL_OPTIONS).map(([k, l]) =>
+      `<button data-ttl="${k}">${ic(Number(k) === (c.ttl || 0) ? "radioOn" : "radioOff")} ${k === "0" ? "Aus" : "Nach " + l}</button>`).join("")}</div>`);
+  $("#sheetBody").onclick = async (e) => {
+    const b = e.target.closest("[data-ttl]");
+    if (!b) return;
+    closeSheet();
+    const ttl = Number(b.dataset.ttl);
+    try {
+      await writeMessage(c.id, { type: "system", text: ttl ? `hat verschwindende Nachrichten eingeschaltet (${ttlLabel(ttl)})` : "hat verschwindende Nachrichten ausgeschaltet" },
+        ttl ? `⏱ Verschwindende Nachrichten: ${ttlLabel(ttl)}` : "⏱ Verschwindende Nachrichten aus", null, { withReply: false });
+      await updateDoc(doc(db, "chats", c.id), { ttl });
+      toast(ttl ? `Nachrichten verschwinden nach ${ttlLabel(ttl)}` : "Verschwindende Nachrichten aus");
+    } catch (er) { toast("Fehler: " + errText(er), true); }
+  };
+}
+let cleanupBusy = false;
+async function cleanupExpired() {
+  if (cleanupBusy || !S.activeId) return;
+  const cid = S.activeId;
+  const mine = (S.msgs || []).filter((m) => m.senderId === S.uid && m.expiresAt && ms(m.expiresAt) < Date.now() && !m.pending);
+  if (!mine.length) return;
+  cleanupBusy = true;
+  try {
+    for (const m of mine) {
+      if (m.chunks) {
+        const parts = await getDocs(collection(db, "chats", cid, "videos", m.id, "chunks"));
+        await Promise.all(parts.docs.map((x) => deleteDoc(x.ref)));
+      }
+      await deleteDoc(doc(db, "chats", cid, "messages", m.id));
+    }
+  } catch {} finally { cleanupBusy = false; }
+}
+// Abgelaufene Nachrichten auch ohne neue Daten regelmäßig ausblenden
+setInterval(() => { if (S.activeChat?.ttl) rerenderMessages(); }, 30000);
+
+/* ---------- Nachrichteninfo: gelesen von ---------- */
+function openMsgInfo(m) {
+  const c = S.activeChat;
+  if (!c) return;
+  const t = ms(m.createdAt);
+  const others = c.members.filter((u) => u !== S.uid);
+  const read = [], unread = [];
+  for (const u of others) {
+    const r = ms(c.lastRead?.[u]);
+    const visible = S.users.get(u)?.readReceipts !== false && S.me?.readReceipts !== false;
+    (visible && r >= t ? read : unread).push({ u, r });
+  }
+  const row = ({ u, r }, isRead) => `<div class="member">${avatarHtml(S.users.get(u)?.photo, nameOf(u), "s")}
+    <div class="meta"><div>${esc(nameOf(u))}</div><div class="sub">${isRead ? "Gelesen " + (sameDay(new Date(r), new Date()) ? "heute" : dayLabel(new Date(r))) + " um " + hhmm(new Date(r)) : "Noch nicht gelesen"}</div></div>
+    <span class="tick ${isRead ? "read" : ""}">${ic(isRead ? "doneAll" : "check")}</span></div>`;
+  openSheet(`
+    <h2>Nachrichteninfo</h2>
+    <div class="menu-preview">${esc(msgPreview(m))}</div>
+    <p class="muted small">Gesendet ${t ? (sameDay(new Date(t), new Date()) ? "heute" : dayLabel(new Date(t))) + " um " + hhmm(new Date(t)) : ""}</p>
+    ${read.length ? `<div class="label">Gelesen von</div>${read.map((x) => row(x, true)).join("")}` : ""}
+    ${unread.length ? `<div class="label">Noch nicht gelesen</div>${unread.map((x) => row(x, false)).join("")}` : ""}
+    ${S.me?.readReceipts === false ? '<p class="muted small">Du hast Lesebestätigungen ausgeschaltet – deshalb siehst du sie auch bei anderen nicht.</p>' : ""}`);
+}
+
+/* ---------- Umfragen ---------- */
+function openPollCreator() {
+  let options = ["", ""];
+  let multi = false;
+  const render = () => {
+    openSheet(`
+      <h2>Umfrage erstellen</h2>
+      <label class="label">Frage</label>
+      <input id="pollQ" class="input" maxlength="140" placeholder="z. B. Wann treffen wir uns?" value="${esc($("#pollQ")?.value || "")}">
+      <label class="label">Antworten</label>
+      <div id="pollOpts">${options.map((o, i) => `<div class="inline-row" style="margin-bottom:8px">
+        <input class="input" data-opt="${i}" maxlength="80" placeholder="Antwort ${i + 1}" value="${esc(o)}">
+        ${options.length > 2 ? `<button class="icon-btn" data-rmopt="${i}">${ic("close")}</button>` : ""}</div>`).join("")}</div>
+      ${options.length < 8 ? `<button class="btn-ghost" id="pollAdd">${ic("add")} Antwort hinzufügen</button>` : ""}
+      <button class="set-row" id="pollMulti" style="border:0;padding:12px 4px"><span class="stxt"><b>Mehrere Antworten erlauben</b></span><span class="switch ${multi ? "on" : ""}"></span></button>
+      <div id="pollErr"></div>
+      <button id="pollGo" class="btn-primary">${ic("poll")} Umfrage senden</button>`);
+    const sync = () => document.querySelectorAll("#pollOpts [data-opt]").forEach((inp) => { options[Number(inp.dataset.opt)] = inp.value; });
+    $("#pollOpts").oninput = sync;
+    $("#pollOpts").onclick = (e) => { const b = e.target.closest("[data-rmopt]"); if (b) { sync(); options.splice(Number(b.dataset.rmopt), 1); render(); } };
+    $("#pollAdd")?.addEventListener("click", () => { sync(); options.push(""); render(); setTimeout(() => document.querySelector(`[data-opt="${options.length - 1}"]`)?.focus(), 50); });
+    $("#pollMulti").onclick = () => { sync(); multi = !multi; render(); };
+    $("#pollGo").onclick = async () => {
+      sync();
+      const question = $("#pollQ").value.trim();
+      const opts = options.map((o) => o.trim()).filter(Boolean);
+      if (!question) { $("#pollErr").innerHTML = '<div class="error">Bitte eine Frage eingeben.</div>'; return; }
+      if (opts.length < 2) { $("#pollErr").innerHTML = '<div class="error">Mindestens zwei Antworten nötig.</div>'; return; }
+      closeSheet();
+      S.stickBottom = true;
+      try { await writeMessage(S.activeId, { type: "poll", question, options: opts, multi, votes: {} }, "📊 " + question, null, { withReply: false }); }
+      catch (e) { sendFailed(e); }
+    };
+  };
+  render();
+  setTimeout(() => $("#pollQ")?.focus(), 100);
+}
+function pollHtml(m) {
+  const votes = m.votes || {};
+  const counts = (m.options || []).map(() => 0);
+  let voters = 0;
+  for (const v of Object.values(votes)) { if (Array.isArray(v) && v.length) { voters++; v.forEach((i) => { if (counts[i] !== undefined) counts[i]++; }); } }
+  const mine = votes[S.uid] || [];
+  const max = Math.max(1, ...counts);
+  return `<div class="poll">
+    <div class="poll-q">${ic("poll")} ${esc(m.question)}</div>
+    <div class="poll-hint">${m.multi ? "Mehrere Antworten möglich" : "Eine Antwort wählen"}</div>
+    ${(m.options || []).map((o, i) => `<button class="poll-opt ${mine.includes(i) ? "on" : ""}" data-vote="${i}">
+      <span class="poll-check">${mine.includes(i) ? ic("check") : ""}</span>
+      <span class="poll-label">${esc(o)}</span><span class="poll-count">${counts[i]}</span>
+      <span class="poll-bar" style="width:${(counts[i] / max) * 100}%"></span></button>`).join("")}
+    <div class="poll-hint">${voters} ${voters === 1 ? "Stimme" : "Stimmen"}</div>
+  </div>`;
+}
+async function votePoll(id, idx) {
+  const m = S.msgs.find((x) => x.id === id);
+  if (!m || m.type !== "poll" || !S.activeId) return;
+  let mine = [...(m.votes?.[S.uid] || [])];
+  if (mine.includes(idx)) mine = mine.filter((i) => i !== idx);
+  else mine = m.multi ? [...mine, idx] : [idx];
+  try { await updateDoc(doc(db, "chats", S.activeId, "messages", id), { [`votes.${S.uid}`]: mine }); }
+  catch (e) { toast("Abstimmen fehlgeschlagen: " + errText(e), true); }
+}
+
+/* ---------- Emojis ---------- */
+const EMOJI = {
+  "Smileys": "😀 😃 😄 😁 😆 🥹 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😜 🤪 😎 🤩 🥳 😏 😌 😔 😢 😭 😤 😡 🤯 😳 🥺 😱 🤔 🤫 🙄 😴 🤤 🤒 🤗",
+  "Gesten": "👍 👎 👌 ✌️ 🤞 🤟 🤘 👋 🙌 👏 🙏 💪 🤝 ✍️ 👀 🫶 🤙 👊 ✊ 🫡",
+  "Herzen": "❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 ✨ 🔥 💯",
+  "Tiere & Natur": "🐶 🐱 🐭 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🦄 🐝 🌸 🌻 🌈 ☀️ 🌙 ⭐ ⛄",
+  "Essen": "🍕 🍔 🍟 🌭 🍿 🥨 🥐 🍝 🍣 🍦 🍩 🍪 🎂 🍫 🍎 🍓 🍉 🍌 ☕ 🍺 🍷 🥂 🍹 🧃",
+  "Aktivitäten": "⚽ 🏀 🎾 🏐 🎮 🎲 🎯 🎸 🎧 🎬 📸 🏋️ 🚴 🏊 ⛷️ 🎉 🎁 🎈 🏆 🥇",
+  "Reisen & Dinge": "🚗 🚕 🚌 🚆 ✈️ 🚀 🏠 🏖️ ⛰️ 🗺️ 📍 ⏰ 📱 💻 📚 ✏️ 💡 🔑 💰 🛒 📦 ✅ ❌ ❓ ❗",
+};
+function toggleEmojiPanel(force) {
+  const p = $("#emojiPanel");
+  const open = force === undefined ? p.hidden : force;
+  if (open && !p.dataset.ready) renderEmojiPanel("Häufig");
+  p.hidden = !open;
+  $("#emojiBtn").classList.toggle("on", open);
+}
+function renderEmojiPanel(cat) {
+  const recent = LS.get("nexa-recent-emoji", ["👍", "❤️", "😂", "😊", "🙏", "🔥", "🎉", "😍"]);
+  const cats = { "Häufig": recent.join(" "), ...EMOJI };
+  const p = $("#emojiPanel");
+  p.dataset.ready = "1";
+  p.innerHTML = `<div class="emoji-tabs">${Object.keys(cats).map((c) => `<button data-ecat="${esc(c)}" class="${c === cat ? "on" : ""}">${esc(c)}</button>`).join("")}</div>
+    <div class="emoji-grid">${cats[cat].split(" ").filter(Boolean).map((e) => `<button data-emoji="${e}">${e}</button>`).join("")}</div>`;
+}
+function onEmojiClick(e) {
+  const cat = e.target.closest("[data-ecat]");
+  if (cat) { renderEmojiPanel(cat.dataset.ecat); return; }
+  const b = e.target.closest("[data-emoji]");
+  if (!b) return;
+  const emo = b.dataset.emoji;
+  const input = $("#msgInput");
+  const pos = input.selectionStart ?? input.value.length;
+  input.value = input.value.slice(0, pos) + emo + input.value.slice(input.selectionEnd ?? pos);
+  input.setSelectionRange(pos + emo.length, pos + emo.length);
+  input.dispatchEvent(new Event("input"));
+  const recent = LS.get("nexa-recent-emoji", []).filter((x) => x !== emo);
+  LS.set("nexa-recent-emoji", [emo, ...recent].slice(0, 24));
+}
+
+/* ---------- Wischen zum Antworten ---------- */
+function bindSwipeReply(box) {
+  let sw = null;
+  box.addEventListener("touchstart", (e) => {
+    const m = e.target.closest(".msg");
+    if (!m || e.touches.length !== 1 || !$("#composer") || $("#composer").hidden) return;
+    sw = { el: m, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, active: false };
+  }, { passive: true });
+  box.addEventListener("touchmove", (e) => {
+    if (!sw) return;
+    const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+    if (!sw.active && Math.abs(dy) > 12) { sw = null; return; }
+    if (dx > 12 && Math.abs(dx) > Math.abs(dy)) sw.active = true;
+    if (!sw.active) return;
+    sw.dx = Math.max(0, Math.min(dx, 90));
+    sw.el.style.transform = `translateX(${sw.dx}px)`;
+    sw.el.classList.toggle("swipe-ready", sw.dx > 60);
+  }, { passive: true });
+  const end = () => {
+    if (!sw) return;
+    const { el, dx, active } = sw;
+    sw = null;
+    el.style.transition = "transform .2s";
+    el.style.transform = "";
+    setTimeout(() => { el.style.transition = ""; el.classList.remove("swipe-ready"); }, 220);
+    if (active && dx > 60) {
+      const m = S.msgs.find((x) => x.id === el.dataset.mid);
+      if (m && !m.deleted) { navigator.vibrate?.(12); setReply(m); }
+    }
+  };
+  box.addEventListener("touchend", end);
+  box.addEventListener("touchcancel", end);
+}
+
+/* ---------- Herz-Animation & Abspieltempo ---------- */
+function heartBurst(bubble) {
+  const h = document.createElement("span");
+  h.className = "heart-burst";
+  h.textContent = "❤️";
+  bubble.appendChild(h);
+  setTimeout(() => h.remove(), 800);
+}
+const audioRate = () => LS.get("nexa-audio-rate", 1);
+function cycleAudioRate() {
+  const next = { 1: 1.5, 1.5: 2, 2: 1 }[audioRate()] || 1;
+  LS.set("nexa-audio-rate", next);
+  if (AP.el) AP.el.playbackRate = next;
+  document.querySelectorAll(".aspeed").forEach((b) => { b.textContent = next + "×"; });
 }
 
 /* ============================ Los geht's ============================ */
