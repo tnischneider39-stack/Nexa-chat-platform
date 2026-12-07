@@ -4,7 +4,7 @@
 //    damit Nexa auch ohne Internet vollständig startet
 //  • öffnet beim Antippen einer Benachrichtigung den passenden Chat
 // =====================================================================
-const VERSION = "nexa-v12";
+const VERSION = "nexa-v13";
 const APP_CACHE = VERSION + "-app";
 const LIB_CACHE = "nexa-libs-11.0.1"; // Firebase-Version – ändert sich nur bei einem Firebase-Update
 

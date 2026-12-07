@@ -926,3 +926,48 @@ body { background: var(--bg); }
 :root[data-style="calm"] .story-ring { background: var(--primary); }
 :root[data-style="calm"] .story-ring.seen { background: var(--border); }
 :root[data-style="calm"] .story-ring.add { background: transparent; }
+
+/* =====================================================================
+   Nexa 8.0
+   ===================================================================== */
+/* Große Emojis */
+.bubble .text.jumbo { font-size: 46px; line-height: 1.15; padding: 4px 6px 0; letter-spacing: 2px; }
+.bubble:has(.jumbo) { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+.bubble:has(.jumbo) .meta { padding-right: 4px; }
+
+/* Würfel, Münze, Zufallszahl */
+.dice-card { display: grid; justify-items: center; gap: 2px; min-width: 150px; padding: 14px 18px 4px; }
+.dice-face { font-size: 58px; line-height: 1; }
+.dice-card.number .dice-face { font-size: 42px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dice-sub { font-size: 13px; opacity: .8; }
+.dice-card.roll .dice-face { animation: diceRoll .9s cubic-bezier(.2, .7, .3, 1); }
+.dice-card.coin.roll .dice-face { animation: coinFlip 1s ease-out; }
+@keyframes diceRoll { 0% { transform: rotate(-540deg) scale(.4); opacity: 0; } 70% { transform: rotate(12deg) scale(1.08); opacity: 1; } 100% { transform: none; } }
+@keyframes coinFlip { 0% { transform: rotateY(0) translateY(0); } 40% { transform: rotateY(900deg) translateY(-26px); } 100% { transform: rotateY(1800deg) translateY(0); } }
+
+/* Textbausteine */
+.snip-k { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; color: var(--primary); flex-shrink: 0; }
+.snip-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13.5px; }
+#mentionBox button { gap: 10px; }
+.sheet textarea.input { resize: vertical; min-height: 70px; font: inherit; }
+
+/* Private Notiz */
+.contact-note { width: 100%; text-align: left; margin: 10px 0 0; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); }
+.contact-note b { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.contact-note b svg { width: 14px; height: 14px; }
+.contact-note p { margin: 4px 0 0; white-space: pre-wrap; }
+
+/* Statistik */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.stat-grid .spinner { grid-column: 1 / -1; justify-self: center; margin: 20px; }
+.stat { padding: 12px 14px; border-radius: 14px; background: var(--surface-2); display: grid; gap: 2px; }
+.stat b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12.5px; color: var(--muted); }
+.stat-since { grid-column: 1 / -1; text-align: center; margin: 6px 0 0; }
+
+/* Mehrfachauswahl */
+.chat-head { position: relative; }
+.sel-bar { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.sel-bar b { flex: 1; font-size: 16px; }
+.msg.sel .bubble { outline: 2px solid var(--primary); outline-offset: 2px; }
+.msg.sel { background: color-mix(in srgb, var(--primary) 10%, transparent); border-radius: 12px; }

@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import {
   getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where,
-  orderBy, limit, onSnapshot, serverTimestamp, runTransaction, arrayUnion, arrayRemove, writeBatch, Timestamp,
+  orderBy, limit, onSnapshot, serverTimestamp, runTransaction, arrayUnion, arrayRemove, writeBatch, Timestamp, getCountFromServer,
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
 /* ============================ Konfiguration ============================ */
@@ -24,7 +24,7 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "7.5";
+const VERSION = "8.0";
 const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const SCAN_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const MAX_FILE_MB = 15;
@@ -113,6 +113,12 @@ const P = {
   shield: "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z",
   eyeOff: "M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 001 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2z",
   flip: "M9 12c0 1.66 1.34 3 3 3s3-1.34 3-3-1.34-3-3-3-3 1.34-3 3zm8-8h-2.17L13 2H9L7.17 4H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h4v-2H5V6h4.05l1.83-2h2.24l1.83 2H19v12h-4v2h4c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-5 13l3-3h-2V9h-2v5h-2l3 3z",
+  dice: "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7.5 18c-.83 0-1.5-.67-1.5-1.5S6.67 15 7.5 15s1.5.67 1.5 1.5S8.33 18 7.5 18zm0-9C6.67 9 6 8.33 6 7.5S6.67 6 7.5 6 9 6.67 9 7.5 8.33 9 7.5 9zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm0-9c-.83 0-1.5-.67-1.5-1.5S15.67 6 16.5 6s1.5.67 1.5 1.5S17.33 9 16.5 9z",
+  speak: "M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z",
+  stats: "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z",
+  note: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM21 5.59L18.41 3 15 6.41 18.59 10 21 7.59z",
+  checkBox: "M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
+  bolt2: "M7 2v11h3v9l7-12h-4l4-8z",
   qr: "M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM13 13h2v2h-2zM15 15h2v2h-2zM13 17h2v2h-2zM17 17h2v2h-2zM19 19h2v2h-2zM15 19h2v2h-2zM17 13h2v2h-2zM19 15h2v2h-2z",
   file: "M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z",
   place: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z",
@@ -208,14 +214,42 @@ const LS = {
 };
 const prefs = () => ({ notify: true, sound: true, pip: true, theme: "dark", accent: "mist", style: "calm", bgMode: "live", wallpaper: "none", fontSize: "m", dnd: false, dndFrom: "22:00", dndTo: "07:00", dndCalls: true, ...LS.get("nexa-prefs", {}) });
 const setPref = (k, v) => { LS.set("nexa-prefs", { ...prefs(), [k]: v }); syncNative(); };
-const mutedSet = () => new Set(LS.get("nexa-muted", []));
+const muteUntil = () => LS.get("nexa-mute-until", {});
+const mutedSet = () => {
+  const until = muteUntil(), now = Date.now();
+  return new Set(LS.get("nexa-muted", []).filter((id) => !until[id] || until[id] > now));
+};
 const isMuted = (chatId) => mutedSet().has(chatId);
-function toggleMute(chatId) {
-  const s = mutedSet();
-  s.has(chatId) ? s.delete(chatId) : s.add(chatId);
-  LS.set("nexa-muted", [...s]);
+/** Stumm schalten (optional für eine Dauer in ms) oder wieder einschalten. */
+function toggleMute(chatId, duration = 0) {
+  const all = new Set(LS.get("nexa-muted", []));
+  const until = muteUntil();
+  const now = isMuted(chatId);
+  if (now) { all.delete(chatId); delete until[chatId]; }
+  else { all.add(chatId); if (duration) until[chatId] = Date.now() + duration; else delete until[chatId]; }
+  LS.set("nexa-muted", [...all]);
+  LS.set("nexa-mute-until", until);
   syncNative();
-  return s.has(chatId);
+  return !now;
+}
+/** Fragt nach der Dauer, wenn ein Chat stummgeschaltet werden soll. */
+function muteFlow(chatId, after) {
+  if (isMuted(chatId)) { toggleMute(chatId); toast("Benachrichtigungen an"); after?.(); return; }
+  openSheet(`<h2>Stummschalten</h2>
+    <div class="menu-list">
+      <button data-mute="${8 * 3600e3}">${ic("bellOff")} 8 Stunden</button>
+      <button data-mute="${7 * 86400e3}">${ic("bellOff")} 1 Woche</button>
+      <button data-mute="0">${ic("bellOff")} Immer</button>
+    </div>`);
+  $("#sheetBody").onclick = (e) => {
+    const b = e.target.closest("[data-mute]");
+    if (!b) return;
+    closeSheet();
+    const d = Number(b.dataset.mute);
+    toggleMute(chatId, d);
+    toast(d ? `Stumm bis ${chatTime(new Date(Date.now() + d))} ${hhmm(new Date(Date.now() + d))}` : "Chat stummgeschaltet");
+    after?.();
+  };
 }
 const hiddenMsgs = () => new Set(LS.get("nexa-hidden", []));
 const pinnedList = () => LS.get("nexa-pinned", []);
@@ -579,7 +613,14 @@ function chatDisplay(c) {
   const u = S.users.get(otherMember(c));
   return { title: u?.deleted ? u.name : displayName(otherMember(c)), photo: u?.photo, group: false, online: !!u?.online && !u?.deleted && !u?.hidePresence && !S.me?.hidePresence, user: u, gone: !!u?.deleted };
 }
+const unreadMarks = () => new Set(LS.get("nexa-unread-marks", []));
+function setUnreadMark(id, on) {
+  const s = unreadMarks();
+  on ? s.add(id) : s.delete(id);
+  LS.set("nexa-unread-marks", [...s]);
+}
 function isUnread(c) {
+  if (unreadMarks().has(c.id)) return true;
   if (!c.lastSenderId || c.lastSenderId === S.uid) return false;
   const at = ms(c.lastMessageAt);
   return !!at && at > ms(c.lastRead?.[S.uid]);
@@ -779,6 +820,7 @@ function bindMain() {
     if (input.value.trim()) sendTyping(true);
     if (S.activeId && !S.edit) { clearTimeout(S.draftTimer); S.draftTimer = setTimeout(() => setDraft(S.activeId, input.value), 400); }
     updateMentionBox();
+    updateSnippetBox();
     $("#smartBar").hidden = !!input.value.trim() || !S.smart?.length;
   });
   input.addEventListener("blur", () => sendTyping(false));
@@ -791,7 +833,12 @@ function bindMain() {
   $("#recCancel").addEventListener("click", () => stopRecording(true));
   $("#recSend").addEventListener("click", () => stopRecording(false));
   $("#attachBtn").addEventListener("click", openAttachMenu);
-  $("#imgInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) openImageEditor(f); });
+  $("#imgInput").addEventListener("change", (e) => {
+    const files = [...e.target.files].filter((f) => f.type.startsWith("image/"));
+    e.target.value = "";
+    if (files.length === 1) openImageEditor(files[0]);
+    else if (files.length > 1) sendAlbum(files);
+  });
   $("#vidInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) sendVideo(f); });
   $("#fileInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) sendFile(f); });
   $("#pinBar").addEventListener("click", (e) => {
@@ -813,6 +860,7 @@ function bindMain() {
   onLongPress(box, "[data-mid]", (el) => openMsgMenu(el.dataset.mid));
   box.addEventListener("click", (e) => {
     if (Date.now() - (S.menuAt || 0) < 700) return; // Klick direkt nach langem Drücken ignorieren
+    if (S.select) { const el = e.target.closest("[data-mid]"); if (el) toggleSelect(el.dataset.mid); return; }
     const react = e.target.closest("[data-react-toggle]");
     if (react) return toggleReaction(react.closest("[data-mid]").dataset.mid, react.dataset.reactToggle);
     const jump = e.target.closest("[data-jump]");
@@ -855,7 +903,11 @@ function bindMain() {
   $("#searchDown").addEventListener("click", () => searchStep(1));
   $("#searchClose").addEventListener("click", closeSearch);
   // @Erwähnungen
-  $("#mentionBox").addEventListener("click", (e) => { const b = e.target.closest("[data-mention]"); if (b) insertMention(b.dataset.mention); });
+  $("#mentionBox").addEventListener("click", (e) => {
+    const sn = e.target.closest("[data-snippet]");
+    if (sn) return insertSnippet(Number(sn.dataset.snippet));
+    const b = e.target.closest("[data-mention]"); if (b) insertMention(b.dataset.mention);
+  });
   $("#smartBar").addEventListener("click", (e) => { const b = e.target.closest("[data-smart]"); if (b) sendSmartReply(b.dataset.smart); });
   $("#emojiBtn").addEventListener("click", () => toggleEmojiPanel());
   $("#emojiPanel").addEventListener("click", onEmojiClick);
@@ -894,6 +946,8 @@ function openChat(id, push = true) {
   stopAudio();
   S.activeId = id;
   S.activeChat = S.chats.find((c) => c.id === id) || null;
+  if (unreadMarks().has(id)) setUnreadMark(id, false);
+  exitSelect();
   // Ab hier ist ungelesen → Trennlinie „Neue Nachrichten“
   S.unreadFrom = S.activeChat && isUnread(S.activeChat) ? ms(S.activeChat.lastRead?.[S.uid]) || 1 : 0;
   Object.assign(S, { firstMsgLoad: true, stickBottom: true, lastMsgId: null, msgs: [], renderedLast: null, msgLimit: PAGE, hasMore: false, loadingOlder: false });
@@ -969,6 +1023,7 @@ function closeChatSubs() {
   sendTyping(false);
 }
 function closeChat() {
+  exitSelect();
   if (S.activeId && !S.edit) setDraft(S.activeId, $("#msgInput").value);
   closeSearch(true);
   closeChatSubs();
@@ -1050,7 +1105,7 @@ function rerenderMessages() {
     const showSender = group && !mine && m.senderId !== lastSender;
     lastSender = m.senderId;
     const hit = S.search.q && !m.deleted && m.type === "text" && m.text?.toLowerCase().includes(S.search.q.toLowerCase());
-    html += `<div class="msg ${mine ? "mine" : "theirs"}${m.id === freshId ? " fresh" : ""}${hit ? " hit" : ""}" id="m-${esc(m.id)}" data-mid="${esc(m.id)}">
+    html += `<div class="msg ${mine ? "mine" : "theirs"}${m.id === freshId ? " fresh" : ""}${hit ? " hit" : ""}${S.select?.has(m.id) ? " sel" : ""}" id="m-${esc(m.id)}" data-mid="${esc(m.id)}">
       ${showSender ? `<div class="sender">${esc(nameOf(m.senderId))}</div>` : ""}
       <div class="bubble">${bubbleContent(m, d, mine)}</div>
       ${reactionsHtml(m)}
@@ -1128,6 +1183,8 @@ function bubbleContent(m, d, mine) {
     return `${quote}<div class="video-tile round" data-video="${esc(m.id)}" data-round="1" data-chunks="${Number(m.chunks) || 0}" data-mime="${esc(m.mime || "video/webm")}">
       <div class="play">${ic("play")}</div><span class="vlabel">${fmtDur(m.duration)}</span></div>${meta}`;
   }
+  if (m.type === "dice") return `${quote}${diceHtml(m)}${meta}`;
+  if (m.type === "text" && !m.replyTo && isEmojiOnly(m.text)) return `<div class="text jumbo">${esc(m.text)}</div>${meta}`;
   if (m.type === "contact") {
     const self = m.uid === S.uid;
     return `${quote}<div class="contact-card">
@@ -1183,6 +1240,7 @@ function msgPreview(m) {
   if (m.type === "file") return "📎 " + (m.name || "Datei");
   if (m.type === "location") return "📍 Standort";
   if (m.type === "contact") return "👤 Kontakt: " + (m.name || "");
+  if (m.type === "dice") return diceLabel(m);
   if (m.type === "image" && m.once) return "📸 Foto (einmal ansehen)";
   if (m.type === "image" && m.text) return "📷 " + m.text;
   if (m.type === "video" && m.round) return "🎥 Videonachricht";
@@ -1190,6 +1248,7 @@ function msgPreview(m) {
 }
 
 function openMsgMenu(id) {
+  if (S.select) { toggleSelect(id); return; }
   const m = S.msgs.find((x) => x.id === id);
   if (!m) return;
   const mine = m.senderId === S.uid;
@@ -1199,6 +1258,8 @@ function openMsgMenu(id) {
   const actions = [];
   if (!m.deleted && !locked) actions.push(`<button data-act="reply">${ic("reply")} Antworten</button>`);
   if (!m.deleted && m.type === "text") actions.push(`<button data-act="copy">${ic("copy")} Text kopieren</button>`);
+  if (!m.deleted && m.type === "text" && "speechSynthesis" in window) actions.push(`<button data-act="speak">${ic("speak")} Vorlesen</button>`);
+  actions.push(`<button data-act="select">${ic("checkBox")} Auswählen</button>`);
   const reminded = reminders().find((r) => r.msgId === m.id);
   if (!m.deleted) actions.push(`<button data-act="remind">${ic("alarm")} ${reminded ? "Erinnerung löschen" : "Erinnere mich"}</button>`);
   if (!m.deleted && !m.once) actions.push(`<button data-act="forward">${ic("forward")} Weiterleiten</button>`);
@@ -1221,6 +1282,8 @@ function openMsgMenu(id) {
     const act = a.dataset.act;
     if (act === "reply") setReply(m);
     if (act === "copy") navigator.clipboard?.writeText(m.text || "").then(() => toast("Kopiert"));
+    if (act === "speak") speakMessage(m);
+    if (act === "select") enterSelect(m.id);
     if (act === "edit") setEdit(m);
     if (act === "forward") openForward(m);
     if (act === "star") toggleStar(m);
@@ -1457,6 +1520,7 @@ function openAttachMenu() {
       ${speechSupported() ? `<button id="pickDictate"><span class="ic-box" style="background:rgba(34,197,94,.14);color:#22c55e">${ic("dictate")}</span>Diktieren</button>` : ""}
       <button id="pickVnote"><span class="ic-box" style="background:rgba(20,184,166,.15);color:#14b8a6">${ic("videocam")}</span>Video&shy;nachricht</button>
       <button id="pickContact"><span class="ic-box" style="background:rgba(99,102,241,.15);color:#6366f1">${ic("person")}</span>Kontakt</button>
+      <button id="pickDice"><span class="ic-box" style="background:rgba(234,179,8,.14);color:#ca8a04">${ic("dice")}</span>Würfeln</button>
       <button id="pickFile"><span class="ic-box" style="background:rgba(59,130,246,.14);color:#3b82f6">${ic("file")}</span>Datei</button>
       <button id="pickPlace"><span class="ic-box" style="background:rgba(239,68,68,.13);color:#ef4444">${ic("place")}</span>Standort</button>
       <button id="pickLater"><span class="ic-box" style="background:rgba(139,92,246,.15);color:#8b5cf6">${ic("schedule")}</span>Später senden</button>
@@ -1468,6 +1532,7 @@ function openAttachMenu() {
   $("#pickPlace").onclick = () => { closeSheet(); sendLocation(); };
   $("#pickVnote").onclick = () => { closeSheet(); openVideoNote(); };
   $("#pickContact").onclick = () => openContactPicker();
+  $("#pickDice").onclick = () => openDiceSheet();
   $("#pickEmoji").onclick = () => { closeSheet(); toggleEmojiPanel(true); };
   $("#pickImg").onclick = () => { closeSheet(); $("#imgInput").click(); };
   $("#pickVid").onclick = () => { closeSheet(); $("#vidInput").click(); };
@@ -1778,6 +1843,7 @@ function openChatMenu() {
     <button data-act="search">${ic("search")} Im Chat suchen</button>
     <button data-act="media">${ic("image")} Medien</button>
     <button data-act="export">${ic("exportIc")} Chat exportieren</button>
+    <button data-act="stats">${ic("stats")} Statistik</button>
     ${!isNotes(c) ? `<button data-act="ttl">${ic("timer")} Verschwindende Nachrichten: ${c.ttl ? ttlLabel(c.ttl) : "Aus"}</button>` : ""}
     <button data-act="pin">${ic("pin")} ${pinnedList().includes(c.id) ? "Loslösen" : "Anheften"}</button>
     <button data-act="archive">${ic("archive")} ${archivedSet().has(c.id) ? "Aus Archiv holen" : "Archivieren"}</button>
@@ -1794,9 +1860,10 @@ function openChatMenu() {
     if (a.dataset.act === "media") openMediaGallery(c.id);
     if (a.dataset.act === "ttl") openTtlSheet(c);
     if (a.dataset.act === "export") exportChat(c);
+    if (a.dataset.act === "stats") openChatStats(c);
     if (a.dataset.act === "pin") togglePin(c.id);
     if (a.dataset.act === "archive") { const now = toggleArchive(c.id); if (now) history.back(); }
-    if (a.dataset.act === "mute") { const now = toggleMute(c.id); toast(now ? "Chat stummgeschaltet" : "Benachrichtigungen an"); renderChatList(); }
+    if (a.dataset.act === "mute") muteFlow(c.id, renderChatList);
     if (a.dataset.act === "block") await setBlocked(peer, !isBlocked(peer));
     if (a.dataset.act === "leave") leaveGroup(c);
   };
@@ -1826,7 +1893,9 @@ function openContactInfo(uid) {
         <button data-act="video" ${blocked ? "disabled" : ""}>${ic("videocam")} Video</button>
         <button data-act="block" class="danger">${ic("block")} ${blocked ? "Freigeben" : "Blockieren"}</button>
       </div>
-      <button class="btn-ghost full" data-act="nick">${ic("tag")} ${nicks()[uid] ? "Spitznamen ändern" : "Spitznamen vergeben"}</button>`}
+      <button class="btn-ghost full" data-act="nick">${ic("tag")} ${nicks()[uid] ? "Spitznamen ändern" : "Spitznamen vergeben"}</button>
+      ${contactNotes()[uid] ? `<div class="contact-note"><b>${ic("note")} Deine Notiz</b><p>${esc(contactNotes()[uid])}</p></div>` : ""}
+      <button class="btn-ghost full" data-act="cnote">${ic("note")} ${contactNotes()[uid] ? "Notiz bearbeiten" : "Private Notiz hinzufügen"}</button>`}
     </div>
     <div class="label">Medien</div>
     <div id="infoMedia" class="media-grid"><span class="muted small">Wird geladen …</span></div>`);
@@ -1838,6 +1907,16 @@ function openContactInfo(uid) {
     if (a.dataset.act === "audio") callActiveChat(false);
     if (a.dataset.act === "video") callActiveChat(true);
     if (a.dataset.act === "block") await setBlocked(uid, !blocked);
+    if (a.dataset.act === "cnote") {
+      const t = await askText({ title: "Private Notiz", value: contactNotes()[uid] || "", max: 300, placeholder: "z. B. Kennengelernt beim Sport", hint: "Nur für dich sichtbar und nur auf diesem Gerät gespeichert." });
+      if (t === null) return;
+      const map = contactNotes();
+      if (t) map[uid] = t; else delete map[uid];
+      LS.set("nexa-contact-notes", map);
+      toast(t ? "Notiz gespeichert" : "Notiz gelöscht");
+      openContactInfo(uid);
+      return;
+    }
     if (a.dataset.act === "nick") {
       const nick = await askText({ title: "Spitzname", value: nicks()[uid] || "", max: 32, placeholder: u.name, hint: "Nur für dich sichtbar. Leer lassen, um den echten Namen zu zeigen." });
       if (nick === null) return;
@@ -1999,6 +2078,7 @@ function renderSettings() {
     <div class="set-title">Nachrichten</div>
     <div class="set-group">
       ${row("starred", "star", "Markierte Nachrichten", `${Object.keys(starredMap()).length} markiert`)}
+      ${row("snippets", "bolt2", "Textbausteine", snippets().length ? `${snippets().length} gespeichert – im Chat „/“ tippen` : "Häufige Texte mit „/kürzel“ einfügen")}
       ${row("archived", "archive", "Archivierte Chats", `${archivedSet().size} archiviert`)}
     </div>
 
@@ -2082,6 +2162,7 @@ async function onSettingsClick(e) {
   if (k === "wallpaper") pickOption("Chat-Hintergrund", WALLPAPERS, "wallpaper");
   if (k === "fontsize") pickOption("Schriftgröße", Object.fromEntries(Object.entries(FONT_SIZES).map(([k2, v]) => [k2, v[1]])), "fontSize");
   if (k === "starred") openStarred();
+  if (k === "snippets") openSnippets();
   if (k === "archived") { S.showArchive = true; setTab("chats"); renderChatListNow(); }
   if (k === "password") openPasswordSheet();
   if (k === "lock") openLockSheet();
@@ -3101,7 +3182,7 @@ function openChatItemMenu(id) {
       <button data-act="pin">${ic("pin")} ${pinnedList().includes(id) ? "Loslösen" : "Anheften"}</button>
       <button data-act="archive">${ic("archive")} ${archivedSet().has(id) ? "Aus Archiv holen" : "Archivieren"}</button>
       <button data-act="mute">${ic(isMuted(id) ? "bell" : "bellOff")} ${isMuted(id) ? "Benachrichtigungen einschalten" : "Stummschalten"}</button>
-      ${unread ? `<button data-act="read">${ic("doneAll")} Als gelesen markieren</button>` : ""}
+      ${unread ? `<button data-act="read">${ic("doneAll")} Als gelesen markieren</button>` : `<button data-act="unread">${ic("chat")} Als ungelesen markieren</button>`}
     </div>`);
   $("#sheetBody").onclick = (e) => {
     const a = e.target.closest("[data-act]");
@@ -3109,8 +3190,9 @@ function openChatItemMenu(id) {
     closeSheet();
     if (a.dataset.act === "pin") togglePin(id);
     if (a.dataset.act === "archive") toggleArchive(id);
-    if (a.dataset.act === "mute") { const now = toggleMute(id); toast(now ? "Stummgeschaltet" : "Benachrichtigungen an"); renderChatListNow(); }
-    if (a.dataset.act === "read") updateDoc(doc(db, "chats", id), { [`lastRead.${S.uid}`]: serverTimestamp() }).catch(() => {});
+    if (a.dataset.act === "mute") muteFlow(id, renderChatListNow);
+    if (a.dataset.act === "read") { setUnreadMark(id, false); renderChatListNow(); updateDoc(doc(db, "chats", id), { [`lastRead.${S.uid}`]: serverTimestamp() }).catch(() => {}); }
+    if (a.dataset.act === "unread") { setUnreadMark(id, true); renderChatListNow(); toast("Als ungelesen markiert"); }
   };
 }
 
@@ -4383,6 +4465,237 @@ function processReminders() {
     notify({ title: "⏰ Erinnerung", body: `${r.from}: ${r.text}`, tag: "rem-" + r.id, chatId: r.chatId });
     if (prefs().sound && !dndActive()) beep(988, 0.18);
     if (S.activeId === r.chatId) { S.pendingJump = r.msgId; tryPendingJump(); }
+  }
+}
+
+/* ============================ Nexa 8.0 ============================ */
+/* ---------- 1. Mehrere Fotos ---------- */
+async function sendAlbum(files) {
+  const list = files.slice(0, 10);
+  if (files.length > 10) toast("Es werden die ersten 10 Fotos gesendet.");
+  for (let i = 0; i < list.length; i++) {
+    setProgress((i + 0.5) / list.length);
+    await sendImage(list[i]);
+  }
+  setProgress(null);
+  toast(`${list.length} Fotos gesendet`);
+}
+
+/* ---------- 2. Große Emojis ---------- */
+const EMOJI_ONLY = /^(?:(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})(?:️|⃣|\p{Emoji_Modifier}|‍(?:\p{Extended_Pictographic})️?)*\s*){1,3}$/u;
+function isEmojiOnly(t) {
+  const s = String(t || "").trim();
+  return !!s && s.length <= 40 && !/[\p{L}\p{N}]/u.test(s.replace(/\p{Extended_Pictographic}|️|‍|⃣/gu, "")) && EMOJI_ONLY.test(s);
+}
+
+/* ---------- 3. Würfel, Münze, Zufallszahl ---------- */
+const randomInt = (min, max) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return min + (a[0] % (max - min + 1)); };
+const DICE = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+function diceLabel(m) {
+  if (m.kind === "coin") return `🪙 Münze: ${m.value === 1 ? "Kopf" : "Zahl"}`;
+  if (m.kind === "number") return `🔢 Zufallszahl: ${m.value}`;
+  return `🎲 Gewürfelt: ${m.value}`;
+}
+function diceHtml(m) {
+  const fresh = Date.now() - ms(m.createdAt) < 4000;
+  const face = m.kind === "coin" ? (m.value === 1 ? "👑" : "🔢") : m.kind === "number" ? String(m.value) : DICE[(m.value || 1) - 1];
+  const sub = m.kind === "coin" ? (m.value === 1 ? "Kopf" : "Zahl") : m.kind === "number" ? "Zufallszahl 1–100" : `Gewürfelt: ${m.value}`;
+  return `<div class="dice-card ${m.kind || "dice"}${fresh ? " roll" : ""}"><span class="dice-face">${esc(face)}</span><span class="dice-sub">${esc(sub)}</span></div>`;
+}
+function openDiceSheet() {
+  openSheet(`<h2>Zufall</h2><p class="muted" style="margin-top:0">Das Ergebnis sehen alle im Chat.</p>
+    <div class="menu-list">
+      <button data-dice="dice">🎲 Würfeln (1–6)</button>
+      <button data-dice="coin">🪙 Münze werfen</button>
+      <button data-dice="number">🔢 Zufallszahl (1–100)</button>
+    </div>`);
+  $("#sheetBody").onclick = async (e) => {
+    const b = e.target.closest("[data-dice]");
+    if (!b) return;
+    closeSheet();
+    const kind = b.dataset.dice;
+    const value = kind === "coin" ? randomInt(1, 2) : kind === "number" ? randomInt(1, 100) : randomInt(1, 6);
+    const m = { type: "dice", kind, value };
+    S.stickBottom = true;
+    try { await writeMessage(S.activeId, m, diceLabel(m)); } catch (err) { sendFailed(err); }
+  };
+}
+
+/* ---------- 4. Vorlesen ---------- */
+function speakMessage(m) {
+  const syn = window.speechSynthesis;
+  if (!syn) return;
+  if (syn.speaking) { syn.cancel(); return; }
+  const u = new SpeechSynthesisUtterance(String(m.text || "").replace(/https?:\/\/\S+/g, "Link"));
+  u.lang = "de-DE";
+  const v = syn.getVoices().find((x) => x.lang?.startsWith("de"));
+  if (v) u.voice = v;
+  u.rate = 1;
+  syn.speak(u);
+  toast(`🔊 Liest vor … (nochmal „Vorlesen“ stoppt)`);
+}
+
+/* ---------- 5. Textbausteine ---------- */
+const snippets = () => LS.get("nexa-snippets", []);
+function snippetQuery() {
+  const v = $("#msgInput").value;
+  const m = v.match(/^\/([^\s/]{0,20})$/);
+  return m ? m[1].toLowerCase() : null;
+}
+function updateSnippetBox() {
+  const q = snippetQuery();
+  if (q === null) return;
+  const box = $("#mentionBox");
+  const list = snippets().map((s, i) => ({ ...s, i })).filter((s) => s.k.toLowerCase().startsWith(q)).slice(0, 6);
+  if (!list.length) {
+    if (!snippets().length) { box.innerHTML = `<button data-snippet="-1"><span class="snip-k">/</span><span class="muted">Noch keine Textbausteine – hier anlegen</span></button>`; box.hidden = false; }
+    else box.hidden = true;
+    return;
+  }
+  box.innerHTML = list.map((s) => `<button data-snippet="${s.i}"><span class="snip-k">/${esc(s.k)}</span><span class="snip-t">${esc(s.t)}</span></button>`).join("");
+  box.hidden = false;
+}
+function insertSnippet(i) {
+  $("#mentionBox").hidden = true;
+  if (i < 0) { openSnippets(); return; }
+  const s = snippets()[i];
+  if (!s) return;
+  const input = $("#msgInput");
+  input.value = s.t;
+  input.focus();
+  input.setSelectionRange(s.t.length, s.t.length);
+  input.dispatchEvent(new Event("input"));
+}
+function openSnippets() {
+  const list = snippets();
+  openSheet(`<h2>Textbausteine</h2>
+    <p class="muted" style="margin-top:0">Tippe im Chat „/“ und das Kürzel – der Text wird eingefügt. Nur auf diesem Gerät gespeichert.</p>
+    <div class="menu-list">${list.map((s, i) => `<button data-del="${i}"><span class="snip-k">/${esc(s.k)}</span><span class="snip-t">${esc(s.t)}</span>${ic("trash")}</button>`).join("") || '<p class="muted center">Noch keine Textbausteine.</p>'}</div>
+    <input id="snipK" class="input" maxlength="20" placeholder="Kürzel, z. B. adresse" autocomplete="off">
+    <textarea id="snipT" class="input" maxlength="1000" rows="3" placeholder="Text, der eingefügt werden soll"></textarea>
+    <button id="snipAdd" class="btn-primary">${ic("add")} Hinzufügen</button>`);
+  $("#sheetBody").onclick = (e) => {
+    const d = e.target.closest("[data-del]");
+    if (!d) return;
+    const arr = snippets(); arr.splice(Number(d.dataset.del), 1);
+    LS.set("nexa-snippets", arr); openSnippets(); toast("Gelöscht");
+  };
+  $("#snipAdd").onclick = () => {
+    const k = $("#snipK").value.trim().replace(/^\//, "").replace(/\s+/g, "-");
+    const t = $("#snipT").value.trim();
+    if (!k || !t) { toast("Bitte Kürzel und Text eingeben", true); return; }
+    const arr = snippets().filter((s) => s.k.toLowerCase() !== k.toLowerCase());
+    arr.push({ k, t });
+    LS.set("nexa-snippets", arr.slice(-50));
+    openSnippets(); toast(`Gespeichert: /${k}`);
+  };
+}
+
+/* ---------- 8. Private Notizen zu Kontakten ---------- */
+const contactNotes = () => LS.get("nexa-contact-notes", {});
+
+/* ---------- 9. Chat-Statistik ---------- */
+async function openChatStats(c) {
+  openSheet(`<h2>Statistik</h2><div id="statBox" class="stat-grid"><span class="spinner small"></span></div>`);
+  const col = collection(db, "chats", c.id, "messages");
+  const count = async (...w) => { try { return (await getCountFromServer(w.length ? query(col, ...w) : col)).data().count; } catch { return null; } };
+  try {
+    const [total, mine, img, audio, video, file] = await Promise.all([
+      count(), count(where("senderId", "==", S.uid)), count(where("type", "==", "image")),
+      count(where("type", "==", "audio")), count(where("type", "==", "video")), count(where("type", "==", "file")),
+    ]);
+    let first = null;
+    try { const f = await getDocs(query(col, orderBy("createdAt", "asc"), limit(1))); first = toDate(f.docs[0]?.data().createdAt); } catch {}
+    const days = first ? Math.max(1, Math.round((Date.now() - first) / 86400e3)) : 0;
+    const n = (v) => (v === null ? "–" : v.toLocaleString("de-DE"));
+    const cells = [
+      ["Nachrichten", n(total)], ["Von dir", n(mine)],
+      ["Von anderen", total !== null && mine !== null ? n(total - mine) : "–"], ["Pro Tag", days && total ? (total / days).toLocaleString("de-DE", { maximumFractionDigits: 1 }) : "–"],
+      ["📷 Fotos", n(img)], ["🎤 Sprachnachrichten", n(audio)], ["🎬 Videos", n(video)], ["📎 Dateien", n(file)],
+    ];
+    if (!$("#statBox")) return;
+    $("#statBox").innerHTML = cells.map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("") +
+      (first ? `<p class="muted small stat-since">Erste Nachricht am ${first.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })} · seit ${days} ${days === 1 ? "Tag" : "Tagen"}</p>` : "");
+  } catch (e) { if ($("#statBox")) $("#statBox").innerHTML = `<p class="error">${esc(errText(e))}</p>`; }
+}
+
+/* ---------- 10. Mehrfachauswahl ---------- */
+function enterSelect(id) {
+  S.select = new Set([id]);
+  renderSelectBar(); rerenderMessages();
+}
+function exitSelect() {
+  if (!S.select) return;
+  S.select = null;
+  document.getElementById("selBar")?.remove();
+  rerenderMessages();
+}
+function toggleSelect(id) {
+  if (!S.select) return;
+  S.select.has(id) ? S.select.delete(id) : S.select.add(id);
+  if (!S.select.size) { exitSelect(); return; }
+  document.getElementById("m-" + id)?.classList.toggle("sel", S.select.has(id));
+  renderSelectBar();
+}
+function selectedMsgs() {
+  return S.msgs.filter((m) => S.select?.has(m.id)).sort((a, b) => ms(a.createdAt) - ms(b.createdAt));
+}
+function renderSelectBar() {
+  let bar = document.getElementById("selBar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "selBar"; bar.className = "sel-bar";
+    document.querySelector(".chat-head").appendChild(bar);
+    bar.addEventListener("click", onSelectBar);
+  }
+  const list = selectedMsgs();
+  const allMine = list.length && list.every((m) => m.senderId === S.uid && !m.deleted);
+  bar.innerHTML = `<button class="icon-btn" data-sel="close" title="Abbrechen">${ic("close")}</button>
+    <b>${S.select.size} ausgewählt</b>
+    <button class="icon-btn" data-sel="copy" title="Kopieren">${ic("copy")}</button>
+    <button class="icon-btn" data-sel="star" title="Markieren">${ic("star")}</button>
+    <button class="icon-btn" data-sel="delete" title="Löschen">${ic("trash")}</button>`;
+  bar.dataset.allMine = allMine ? "1" : "";
+}
+async function onSelectBar(e) {
+  const b = e.target.closest("[data-sel]");
+  if (!b) return;
+  const act = b.dataset.sel;
+  const list = selectedMsgs();
+  if (act === "close") return exitSelect();
+  if (act === "copy") {
+    const group = S.activeChat?.type === "group";
+    const text = list.filter((m) => !m.deleted).map((m) => {
+      const t = hhmm(toDate(m.createdAt) || new Date());
+      return `[${t}] ${m.senderId === S.uid ? (S.me?.name || "Ich") : displayName(m.senderId)}: ${m.type === "text" ? m.text : msgPreview(m)}`;
+    }).join("\n");
+    navigator.clipboard?.writeText(group || list.length > 1 ? text : (list[0]?.text || text)).then(() => toast(`${list.length} kopiert`));
+    exitSelect();
+  }
+  if (act === "star") {
+    const map = starredMap();
+    for (const m of list) if (!m.deleted && !map[m.id]) map[m.id] = { chatId: S.activeId, senderId: m.senderId, text: msgPreview(m).slice(0, 200), at: ms(m.createdAt) || Date.now() };
+    LS.set("nexa-starred", map);
+    toast(`${list.length} markiert ★`);
+    exitSelect();
+  }
+  if (act === "delete") {
+    const allMine = list.every((m) => m.senderId === S.uid && !m.deleted);
+    openSheet(`<h2>${list.length} ${list.length === 1 ? "Nachricht" : "Nachrichten"} löschen?</h2>
+      <div class="menu-list">
+        ${allMine ? `<button data-d="all" class="danger">${ic("trash")} Für alle löschen</button>` : ""}
+        <button data-d="me" class="danger">${ic("trash")} Für mich löschen</button>
+      </div>
+      <button class="btn-ghost full" data-close>Abbrechen</button>`);
+    $("#sheetBody").onclick = async (ev) => {
+      const d = ev.target.closest("[data-d]");
+      if (!d) return;
+      closeSheet();
+      if (d.dataset.d === "all") { for (const m of list) await deleteForAll(m); }
+      else LS.set("nexa-hidden", [...hiddenMsgs(), ...list.map((m) => m.id)].slice(-2000));
+      toast(`${list.length} gelöscht`);
+      exitSelect();
+    };
   }
 }
 

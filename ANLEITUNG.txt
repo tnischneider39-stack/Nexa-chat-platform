@@ -233,6 +233,21 @@ NEU IN NEXA 7.5
   Einstellungen -> Stil -> "Future" bringt das alte Design zurück.
 - Im Browser kommen Benachrichtigungen nur, solange Nexa geöffnet ist.
 
+--------------------------------------------------------------------------
+NEU IN NEXA 8.0
+--------------------------------------------------------------------------
+- Mehrere Fotos auf einmal: im Fotodialog bis zu 10 Bilder auswählen
+- Große Emojis: Nachrichten aus 1–3 Emojis erscheinen groß
+- Würfeln / Münze / Zufallszahl: + -> Würfeln
+- Vorlesen: Nachricht lange drücken -> Vorlesen
+- Textbausteine: Einstellungen -> Textbausteine anlegen, im Chat "/" tippen
+- Als ungelesen markieren: Chat in der Liste lange drücken
+- Stummschalten für 8 Stunden, 1 Woche oder immer
+- Private Notiz zu Kontakten: Kontaktinfo -> Private Notiz
+- Chat-Statistik: Menü ⋮ -> Statistik
+- Mehrfachauswahl: Nachricht lange drücken -> Auswählen, weitere antippen
+  -> kopieren, markieren oder löschen
+
 PROBLEME?
 - Nur das Nexa-Logo blinkt: config.js prüfen (Kommas, Anführungszeichen).
 - "Fast geschafft"-Seite: config.js enthält noch "HIER_EINFUEGEN".
