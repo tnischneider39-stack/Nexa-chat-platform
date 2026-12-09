@@ -274,6 +274,22 @@ NEU IN NEXA 9.0  (braucht die neuen Firestore-Regeln!)
 - Live-Standort: + -> Standort -> 15 Min / 1 Std / 8 Std
 - Umfragen: zusätzlich anonym oder als Quiz; "Wer hat abgestimmt?"
 
+--------------------------------------------------------------------------
+NEU IN NEXA 10.0  (braucht die neuen Firestore-Regeln und die neue APK)
+--------------------------------------------------------------------------
+- Ende-zu-Ende-Verschlüsselung in Einzelchats: Texte, Fotos, Sprachnachrichten, Videos, Dateien.
+  WICHTIG: Der Schlüssel liegt nur auf deinem Gerät. Auf einem neuen Gerät zuerst die
+  Sicherung (Einstellungen -> Sicherung) einspielen, sonst sind alte Nachrichten dort nicht lesbar.
+- Sicherheitscode: Menü ⋮ -> Verschlüsselung & Sicherheitscode (mit dem Kontakt vergleichen)
+- Nachrichtenanfragen: Unbekannte landen erst unter "Nachrichtenanfragen"
+- Profilbild & Info nur für Kontakte: Einstellungen -> Privatsphäre
+- Gruppenanrufe bis 4 Personen: in Gruppen oben auf Telefon oder Kamera tippen
+- Videos verkleinern: bei großen Videos fragt Nexa vor dem Senden
+- Bildschirm teilen: im Videoanruf (im Browser am PC)
+- Ton pro Chat: Menü ⋮ -> Benachrichtigungston (in der App auch Systemtöne)
+- Abwesenheitsnotiz: Einstellungen -> Privatsphäre -> Abwesenheitsnotiz
+- Widget (Android): Startbildschirm lange drücken -> Widgets -> Nexa
+
 PROBLEME?
 - Nur das Nexa-Logo blinkt: config.js prüfen (Kommas, Anführungszeichen).
 - "Fast geschafft"-Seite: config.js enthält noch "HIER_EINFUEGEN".

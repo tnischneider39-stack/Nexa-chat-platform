@@ -25,7 +25,7 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "9.0";
+const VERSION = "10.0";
 const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const SCAN_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const MAX_FILE_MB = 15;
@@ -121,6 +121,12 @@ const P = {
   checkBox: "M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
   bolt2: "M7 2v11h3v9l7-12h-4l4-8z",
   stopIc: "M6 6h12v12H6z",
+  people: "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z",
+  screen: "M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.11-.9-2-2-2H4c-1.11 0-2 .89-2 2v10c0 1.1.89 2 2 2H0v2h24v-2h-4zm-7-3.53v-2.19c-2.78 0-4.61.85-6 2.72.56-2.67 2.11-5.33 6-5.87V7l4 3.73-4 3.74z",
+  music: "M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z",
+  away: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+  groupCall: "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+  verified: "M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72l-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z",
   refresh: "M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
   event: "M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 002 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z",
   todo: "M22 7h-9v2h9V7zm0 8h-9v2h9v-2zM5.54 11L2 7.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 11zm0 8L2 15.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 19z",
@@ -564,7 +570,8 @@ function startApp() {
       if (!s.metadata.fromCache) { LS.del("nexa-uid"); S.started = false; showView("onboarding"); }
       return;
     }
-    S.me = { uid: S.uid, ...s.data() };
+    S.me = { uid: S.uid, ...s.data(), ...(s.data().contactsOnly ? S.privProfiles.get(S.uid) || {} : {}) };
+    if (S.me.contactsOnly) watchPrivateProfile(S.uid);
     $("#meBtn").innerHTML = avatarHtml(S.me.photo, S.me.name, "s");
     renderChatList();
     if (S.tab === "settings") renderSettings();
@@ -575,6 +582,7 @@ function startApp() {
   setInterval(processScheduled, 20000);
   setInterval(processReminders, 15000);
   setTimeout(resumeLive, 4000);
+  setTimeout(() => e2eInit().catch(() => {}), 1500);
   setTimeout(processReminders, 3000);
   try { if (prefs().secure) NATIVE?.setSecure?.(true); } catch {}
   setTimeout(processScheduled, 4000);
@@ -603,7 +611,11 @@ function setOnline(on) {
 function watchUser(uid) {
   if (!uid || S.userSubs.has(uid)) return;
   S.userSubs.set(uid, onSnapshot(doc(db, "users", uid), (s) => {
-    if (s.exists()) S.users.set(uid, { uid, ...s.data() });
+    if (s.exists()) {
+      const data = s.data();
+      S.users.set(uid, { uid, ...data, ...(data.contactsOnly ? S.privProfiles.get(uid) || {} : {}) });
+      if (data.contactsOnly) watchPrivateProfile(uid);
+    }
     else S.users.set(uid, { uid, deleted: true, name: "Gelöschtes Konto", publicId: "" });
     renderChatList();
     if (S.tab === "calls") renderCalls();
@@ -742,7 +754,9 @@ function renderChatListNow() {
   const pinned = pinnedList();
   const draftMap = drafts();
   const inArchive = !!S.showArchive && !q;
-  let chats = S.chats.filter((c) => (q ? true : inArchive ? archived.has(c.id) : !archived.has(c.id)));
+  const reqs = S.chats.filter((c) => isRequest(c) && !declinedSet().has(c.id));
+  if (S.showRequests && !reqs.length) S.showRequests = false;
+  let chats = S.chats.filter((c) => !declinedSet().has(c.id) && (S.showRequests ? isRequest(c) : q ? true : !isRequest(c) && (inArchive ? archived.has(c.id) : !archived.has(c.id))));
   renderFilterChips(inArchive);
   renderStoryRow(inArchive || !!q);
   const f = S.filter || "all";
@@ -769,7 +783,7 @@ function renderChatListNow() {
     const typing = typingText(c);
     const draft = c.id !== S.activeId ? draftMap[c.id] : "";
     const prefix = c.lastSenderId === S.uid && c.lastMessage ? "Du: " : "";
-    const preview = typing || (draft ? "" : c.lastMessage ? prefix + c.lastMessage : "Sag Hallo 👋");
+    const preview = typing || (draft ? "" : c.lastMessage ? prefix + lastText(c) : "Sag Hallo 👋");
     const previewHtml = typing || !draft ? esc(preview) : `<span class="draft">Entwurf:</span> ${esc(draft)}`;
     return `
       <div class="item ${c.id === S.activeId ? "active" : ""}" data-chat="${esc(c.id)}">
@@ -792,7 +806,11 @@ function renderChatListNow() {
       </div>`;
   }).join("");
   const emptyText = inArchive ? "Keine archivierten Chats." : f === "unread" && !q ? "Alles gelesen ✨" : f === "groups" && !q ? "Noch keine Gruppen." : f === "pinned" && !q ? "Halte einen Chat gedrückt, um ihn anzuheften." : "Kein Chat gefunden.";
-  list.innerHTML = head + (html || (q ? "" : `<p class="muted center" style="padding:30px">${emptyText}</p>`));
+  const reqHead = S.showRequests
+    ? `<button class="arch-row" data-requests="close">${ic("back")} <b>Nachrichtenanfragen</b><span class="muted">${reqs.length}</span></button><p class="muted small" style="padding:0 16px">Diese Personen möchten dir schreiben. Sie sehen nicht, ob du ihre Nachrichten gelesen hast, bis du annimmst.</p>`
+    : reqs.length && !q ? `<button class="arch-row req-row" data-requests="open">${ic("userAdd")} <b>Nachrichtenanfragen</b><span class="count">${reqs.length}</span></button>` : "";
+  list.innerHTML = reqHead + (S.showRequests ? "" : head) + (html || (q ? "" : `<p class="muted center" style="padding:30px">${emptyText}</p>`));
+  updateWidgetSoon();
   if (q.length >= 2) searchAllMessages(q);
   else if (!html) list.innerHTML = head + `<p class="muted center" style="padding:30px">${emptyText}</p>`;
 }
@@ -804,6 +822,8 @@ function bindMain() {
   $("#search").addEventListener("input", renderChatList);
   $("#chatList").addEventListener("click", (e) => {
     if (Date.now() - (S.menuAt || 0) < 700) return;
+    const rq = e.target.closest("[data-requests]");
+    if (rq) { S.showRequests = rq.dataset.requests === "open"; renderChatListNow(); return; }
     const hit = e.target.closest("[data-hit]");
     if (hit) { S.pendingJump = hit.dataset.hit; openChat(hit.dataset.hitChat); if (S.activeId === hit.dataset.hitChat) tryPendingJump(); return; }
     const arch = e.target.closest("[data-archive]");
@@ -992,6 +1012,7 @@ function openChat(id, push = true) {
   S.activeId = id;
   S.activeChat = S.chats.find((c) => c.id === id) || null;
   if (unreadMarks().has(id)) setUnreadMark(id, false);
+  watchGroupCall(id);
   applyChatWallpaper(id);
   exitSelect();
   // Ab hier ist ungelesen → Trennlinie „Neue Nachrichten“
@@ -1038,6 +1059,7 @@ function subscribeMessages() {
   S.unsubMsgs = onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
     if (S.activeId !== id) return;
     S.msgs = snap.docs.map((d) => ({ id: d.id, pending: d.metadata.hasPendingWrites, ...d.data({ serverTimestamps: "estimate" }) })).reverse();
+    applyDecrypted(S.msgs);
     S.hasMore = snap.docs.length >= S.msgLimit;
     rerenderMessages();
     S.loadingOlder = false;
@@ -1060,7 +1082,7 @@ function loadOlder(force = false) {
 }
 
 function markRead() {
-  if (!S.activeId) return;
+  if (!S.activeId || isRequest(S.activeChat)) return;
   updateDoc(doc(db, "chats", S.activeId), { [`lastRead.${S.uid}`]: serverTimestamp() }).catch(() => {});
 }
 function closeChatSubs() {
@@ -1099,8 +1121,8 @@ function renderChatHead() {
   const peer = d.group || d.notes ? null : otherMember(c);
   const blocked = peer && isBlocked(peer);
   const gone = !!d.gone;
-  $("#audioCallBtn").hidden = d.group || gone || d.notes;
-  $("#videoCallBtn").hidden = d.group || gone || d.notes;
+  $("#audioCallBtn").hidden = gone || d.notes;
+  $("#videoCallBtn").hidden = gone || d.notes;
   $("#audioCallBtn").disabled = $("#videoCallBtn").disabled = !!blocked;
 
   renderPinBar();
@@ -1109,10 +1131,20 @@ function renderChatHead() {
     bar.hidden = false; bar.innerHTML = "Dieses Konto wurde gelöscht. Du kannst hier keine Nachrichten mehr senden.";
   } else if (blocked) {
     bar.hidden = false; bar.innerHTML = `Du hast ${esc(d.title)} blockiert. <button class="btn-ghost" data-unblock="${esc(peer)}">Freigeben</button>`;
+  } else if (isRequest(c)) {
+    bar.hidden = false;
+    bar.innerHTML = `<div class="req-bar"><b>${esc(d.title)} möchte dir schreiben.</b><span class="muted small">Nimm an, um zu antworten. Bis dahin sieht die Person keine Lesebestätigungen.</span>
+      <div class="req-btns"><button class="btn-primary" data-req="accept">Annehmen</button><button class="btn-ghost" data-req="block">Blockieren</button><button class="btn-ghost" data-req="decline">Löschen</button></div></div>`;
+    bar.onclick = async (e) => {
+      const b = e.target.closest("[data-req]"); if (!b) return;
+      if (b.dataset.req === "accept") { await updateDoc(doc(db, "chats", c.id), { [`accepted.${S.uid}`]: true }).catch((er) => toast(errText(er), true)); toast("Angenommen ✓"); }
+      if (b.dataset.req === "block") { await setBlocked(otherMember(c), true); LS.set("nexa-declined", [...declinedSet(), c.id]); history.back(); }
+      if (b.dataset.req === "decline") { LS.set("nexa-declined", [...declinedSet(), c.id]); toast("Anfrage gelöscht"); history.back(); }
+    };
   } else if (c?.type === "group" && c.channel && !amAdmin(c)) {
     bar.hidden = false; bar.innerHTML = `${ic("megaphone")} Kanal – nur Admins können schreiben. Reagieren geht trotzdem.`;
   } else bar.hidden = true;
-  const locked = gone || blocked || (c?.type === "group" && c.channel && !amAdmin(c));
+  const locked = gone || blocked || isRequest(c) || (c?.type === "group" && c.channel && !amAdmin(c));
   if (locked) { if (!$("#recBar").hidden) stopRecording(true); clearReplyEdit(); }
   $("#composer").hidden = locked || !$("#recBar").hidden;
 }
@@ -1381,7 +1413,7 @@ async function deleteForAll(m) {
       await Promise.all(parts.docs.map((p) => deleteDoc(p.ref)));
     }
     await updateDoc(doc(db, "chats", cid, "messages", m.id), {
-      deleted: true, text: "", image: null, chunks: 0, replyTo: null, reactions: {},
+      deleted: true, text: "", image: null, chunks: 0, replyTo: null, reactions: {}, ...(m.enc ? { enc: null } : {}),
     });
     if (S.msgs[S.msgs.length - 1]?.id === m.id) {
       await updateDoc(doc(db, "chats", cid), { lastMessage: "Nachricht gelöscht" }).catch(() => {});
@@ -1424,14 +1456,32 @@ function updateComposerButtons() {
 async function writeMessage(cid, data, preview, msgRef = null, { withReply = true } = {}) {
   const batch = writeBatch(db);
   const ref = msgRef || doc(collection(db, "chats", cid, "messages"));
-  const replyTo = withReply && S.reply && S.activeId === cid
+  let replyTo = withReply && S.reply && S.activeId === cid
     ? { id: S.reply.id, senderId: S.reply.senderId, text: msgPreview(S.reply).slice(0, 140) }
     : null;
+  // Ende-zu-Ende-Verschlüsselung (Einzelchats)
+  let lastEnc = null;
+  const key = data.type !== "system" ? await chatKey(S.chats.find((x) => x.id === cid)).catch(() => null) : null;
+  if (key) {
+    const secret = {};
+    if (data.text) secret.text = data.text;
+    if (data.image) secret.image = data.image;
+    if (replyTo?.text) secret.reply = replyTo.text;
+    if (Object.keys(secret).length) {
+      data = { ...data, enc: await encFields(key, secret) };
+      if ("text" in data) data.text = "";
+      if ("image" in data) data.image = null;
+      if (replyTo) replyTo = { ...replyTo, text: "🔒" };
+    }
+    if (E2E.media.has(ref.id)) { data = { ...data, encMedia: true }; E2E.media.delete(ref.id); }
+    lastEnc = await encFields(key, { p: preview });
+    preview = "🔒 Nachricht";
+  }
   const ttl = S.chats.find((c) => c.id === cid)?.ttl || 0;
   const expires = ttl ? { expiresAt: Timestamp.fromMillis(Date.now() + ttl * 1000) } : {};
   batch.set(ref, { ...data, senderId: S.uid, createdAt: serverTimestamp(), ...expires, ...(replyTo ? { replyTo } : {}) });
   batch.update(doc(db, "chats", cid), {
-    lastMessage: preview, lastSenderId: S.uid, lastMessageAt: serverTimestamp(),
+    lastMessage: preview, lastSenderId: S.uid, lastMessageAt: serverTimestamp(), ...(key || S.chats.find((x) => x.id === cid)?.lastEnc ? { lastEnc } : {}),
     [`lastRead.${S.uid}`]: serverTimestamp(), [`typing.${S.uid}`]: null,
     lastMentions: data.mentions || [],
   });
@@ -1453,7 +1503,12 @@ async function sendText() {
   if (S.edit) {
     const m = S.edit;
     clearReplyEdit();
-    if (text !== m.text) {
+    if (text !== m.text && m.enc) {
+      chatKey(S.activeChat).then(async (key) => {
+        if (!key) throw new Error("Schlüssel fehlt");
+        await updateDoc(doc(db, "chats", cid, "messages", m.id), { enc: await encFields(key, { text: text.slice(0, 4000) }), edited: true });
+      }).catch((e) => toast("Bearbeiten fehlgeschlagen: " + errText(e), true));
+    } else if (text !== m.text) {
       updateDoc(doc(db, "chats", cid, "messages", m.id), { text: text.slice(0, 4000), edited: true, history: arrayUnion({ t: String(m.text || "").slice(0, 4000), at: Date.now() }) })
         .catch((e) => toast("Bearbeiten fehlgeschlagen: " + errText(e), true));
     }
@@ -1503,6 +1558,13 @@ async function sendImage(file) {
 }
 
 async function uploadChunks(cid, msgId, blob) {
+  const key = await chatKey(S.chats.find((x) => x.id === cid)).catch(() => null);
+  if (key) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, await blob.arrayBuffer());
+    blob = new Blob([iv, new Uint8Array(ct)]);
+    E2E.media.add(msgId);
+  }
   const count = Math.ceil(blob.size / CHUNK);
   for (let i = 0; i < count; i++) {
     const b64 = await blobToBase64(blob.slice(i * CHUNK, (i + 1) * CHUNK));
@@ -1512,8 +1574,27 @@ async function uploadChunks(cid, msgId, blob) {
   return count;
 }
 
-async function sendVideo(file) {
+async function sendVideo(file, skipAsk = false) {
   if (!S.activeId) return;
+  if (!skipAsk && file.size > 4 * 1048576 && window.MediaRecorder && HTMLCanvasElement.prototype.captureStream) {
+    openSheet(`<h2>Video senden</h2><p class="muted" style="margin-top:0">${fmtSize(file.size)} – verkleinert kommt es schneller an und spart Speicher.</p>
+      <div class="menu-list"><button data-v="small">${ic("videocam")} Verkleinern (empfohlen)</button>
+      ${file.size <= MAX_VIDEO_MB * 1048576 ? `<button data-v="orig">${ic("videocam")} Original senden</button>` : ""}</div>
+      <p class="muted small">Das Verkleinern dauert ungefähr so lange wie das Video.</p>`);
+    $("#sheetBody").onclick = async (e) => {
+      const b = e.target.closest("[data-v]"); if (!b) return;
+      closeSheet();
+      if (b.dataset.v === "orig") return sendVideo(file, true);
+      try {
+        toast("Video wird verkleinert …");
+        const small = await compressVideo(file, (p) => setProgress(p * 0.5));
+        setProgress(null);
+        toast(`Verkleinert: ${fmtSize(file.size)} → ${fmtSize(small.size)}`);
+        sendVideo(small.size < file.size ? small : file, true);
+      } catch { setProgress(null); toast("Verkleinern nicht möglich – sende Original.", true); if (file.size <= MAX_VIDEO_MB * 1048576) sendVideo(file, true); }
+    };
+    return;
+  }
   if (file.size > MAX_VIDEO_MB * 1048576) { toast(`Video ist zu groß (max. ${MAX_VIDEO_MB} MB).`, true); return; }
   const cid = S.activeId;
   const msgRef = doc(collection(db, "chats", cid, "messages"));
@@ -1556,8 +1637,9 @@ async function loadMedia(cid, msgId, mime) {
   const key = cid + "/" + msgId;
   if (mediaCache.has(key)) return mediaCache.get(key);
   const snap = await getDocs(collection(db, "chats", cid, "videos", msgId, "chunks"));
-  const parts = snap.docs.sort((a, b) => a.id.localeCompare(b.id)).map((d) => base64ToBytes(d.data().data));
+  let parts = snap.docs.sort((a, b) => a.id.localeCompare(b.id)).map((d) => base64ToBytes(d.data().data));
   if (!parts.length) throw new Error("Datei nicht gefunden");
+  if (S.msgs.find((x) => x.id === msgId)?.encMedia) parts = [await decryptBytes(cid, parts)];
   const url = URL.createObjectURL(new Blob(parts, { type: mime }));
   mediaCache.set(key, url);
   return url;
@@ -1828,7 +1910,7 @@ async function openDirectChat(other) {
   if (!s.exists()) {
     await setDoc(ref, {
       type: "direct", members: [S.uid, other], createdBy: S.uid, createdAt: serverTimestamp(),
-      lastMessage: "", lastMessageAt: serverTimestamp(),
+      lastMessage: "", lastMessageAt: serverTimestamp(), req: true, accepted: { [S.uid]: true },
     });
   } else if (!s.data().members.includes(S.uid)) {
     throw new Error("Dieser Chat ist nicht mehr verfügbar.");
@@ -1919,6 +2001,9 @@ function openChatMenu() {
     <button data-act="wp">${ic("image")} Hintergrund für diesen Chat</button>
     <button data-act="lockchat">${ic("lock")} ${lockedChats().has(c.id) ? "Chat-Sperre aufheben" : "Chat sperren"}</button>
     <button data-act="folder">${ic("folder")} Zu Ordner hinzufügen</button>
+    ${!notes ? `<button data-act="tone">${ic("music")} Benachrichtigungston${chatTones()[c.id] ? `: ${TONES[chatTones()[c.id]]?.name || "eigener"}` : ""}</button>` : ""}
+    ${!group && !notes && !gone ? `<button data-act="safety">${ic("verified")} Verschlüsselung & Sicherheitscode</button>` : ""}
+    ${group ? `<button data-act="gcall">${ic("groupCall")} Gruppenanruf starten</button>` : ""}
     ${!isNotes(c) ? `<button data-act="ttl">${ic("timer")} Verschwindende Nachrichten: ${c.ttl ? ttlLabel(c.ttl) : "Aus"}</button>` : ""}
     <button data-act="pin">${ic("pin")} ${pinnedList().includes(c.id) ? "Loslösen" : "Anheften"}</button>
     <button data-act="archive">${ic("archive")} ${archivedSet().has(c.id) ? "Aus Archiv holen" : "Archivieren"}</button>
@@ -1939,6 +2024,9 @@ function openChatMenu() {
     if (a.dataset.act === "wp") openChatWallpaper(c.id);
     if (a.dataset.act === "lockchat") toggleChatLock(c.id);
     if (a.dataset.act === "folder") openFolderPicker(c.id);
+    if (a.dataset.act === "tone") openToneSheet(c);
+    if (a.dataset.act === "safety") openSafetyCode(peer);
+    if (a.dataset.act === "gcall") startGroupCall(c, false);
     if (a.dataset.act === "pin") togglePin(c.id);
     if (a.dataset.act === "archive") { const now = toggleArchive(c.id); if (now) history.back(); }
     if (a.dataset.act === "mute") muteFlow(c.id, renderChatList);
@@ -1974,6 +2062,7 @@ function openContactInfo(uid) {
       </div>
       <button class="btn-ghost full" data-act="nick">${ic("tag")} ${nicks()[uid] ? "Spitznamen ändern" : "Spitznamen vergeben"}</button>
       ${contactNotes()[uid] ? `<div class="contact-note"><b>${ic("note")} Deine Notiz</b><p>${esc(contactNotes()[uid])}</p></div>` : ""}
+      ${E2E.priv && u.pubKey ? `<button class="btn-ghost full" data-act="safety">${ic(verifiedState(uid) === "ok" ? "verified" : "lock")} ${verifiedState(uid) === "ok" ? "Verschlüsselt · verifiziert" : verifiedState(uid) === "changed" ? "⚠️ Sicherheitscode hat sich geändert" : "Ende-zu-Ende-verschlüsselt · Code prüfen"}</button>` : ""}
       <button class="btn-ghost full" data-act="cnote">${ic("note")} ${contactNotes()[uid] ? "Notiz bearbeiten" : "Private Notiz hinzufügen"}</button>`}
     </div>
     <div class="label">Medien</div>
@@ -1986,6 +2075,7 @@ function openContactInfo(uid) {
     if (a.dataset.act === "audio") callActiveChat(false);
     if (a.dataset.act === "video") callActiveChat(true);
     if (a.dataset.act === "block") await setBlocked(uid, !blocked);
+    if (a.dataset.act === "safety") { openSafetyCode(uid); return; }
     if (a.dataset.act === "cnote") {
       const t = await askText({ title: "Private Notiz", value: contactNotes()[uid] || "", max: 300, placeholder: "z. B. Kennengelernt beim Sport", hint: "Nur für dich sichtbar und nur auf diesem Gerät gespeichert." });
       if (t === null) return;
@@ -2212,6 +2302,9 @@ function renderSettings() {
     <div class="set-title">Privatsphäre</div>
     <div class="set-group">
       ${row("receipts", "doneAll", "Lesebestätigungen", "Wenn aus, siehst du auch keine Lesebestätigungen anderer", sw(me.readReceipts !== false))}
+      ${row("e2e", "lock", "Ende-zu-Ende-Verschlüsselung", "Einzelchats: Texte, Fotos, Sprachnachrichten, Videos und Dateien – nur ihr beide könnt sie lesen", sw(p.e2e !== false))}
+      ${row("contactsonly", "people", "Profilbild & Info nur für Kontakte", "Fremde sehen nur Namen und ID", sw(!!me.contactsOnly))}
+      ${row("away", "away", "Abwesenheitsnotiz", awayActive() ? `An: „${p.away.text.slice(0, 40)}“` : "Aus")}
       ${row("presence", "eyeOff", "Online-Status verbergen", "Niemand sieht, ob und wann du online warst – du siehst es dann auch bei anderen nicht", sw(!!me.hidePresence))}
       ${row("notyping", "edit", "„Schreibt …“ nicht anzeigen", "Andere sehen nicht, wenn du tippst", sw(!!p.noTyping))}
       ${row("secure", "shield", "Bildschirmschutz", NATIVE?.setSecure ? "Verhindert Screenshots und Vorschau im App-Wechsler" : "Nur in der Android-App verfügbar", sw(!!p.secure))}
@@ -2242,7 +2335,7 @@ function renderSettings() {
     <p class="version">Nexa ${VERSION}</p>`;
   $("#setPhoto").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try { const photo = await compressAvatar(f); await updateDoc(doc(db, "users", S.uid), { photo }); toast("Profilbild aktualisiert"); }
+    try { const photo = await compressAvatar(f); await saveProfile({ photo }); toast("Profilbild aktualisiert"); }
     catch (er) { toast("Fehler: " + errText(er), true); }
   };
 }
@@ -2258,7 +2351,7 @@ async function onSettingsClick(e) {
   }
   if (k === "about") {
     const about = await askText({ title: "Info", value: me.about || "", max: 120, placeholder: "z. B. Gerade beschäftigt", hint: "Ein kurzer Satz, den deine Kontakte sehen." });
-    if (about !== null) await updateDoc(doc(db, "users", S.uid), { about });
+    if (about !== null) await saveProfile({ about });
   }
   if (k === "share") shareId();
   if (k === "status") openStatusSheet();
@@ -2291,6 +2384,9 @@ async function onSettingsClick(e) {
     await updateDoc(doc(db, "users", S.uid), hide ? { hidePresence: true, online: false, lastSeen: null } : { hidePresence: false, online: true, lastSeen: serverTimestamp() });
     toast(hide ? "Online-Status verborgen" : "Online-Status sichtbar");
   }
+  if (k === "e2e") { setPref("e2e", prefs().e2e === false); E2E.keys.clear(); renderSettings(); toast(prefs().e2e === false ? "Neue Nachrichten werden nicht mehr verschlüsselt" : "🔒 Verschlüsselung an"); }
+  if (k === "contactsonly") await toggleContactsOnly();
+  if (k === "away") openAwaySheet();
   if (k === "notyping") { setPref("noTyping", !prefs().noTyping); renderSettings(); }
   if (k === "secure") {
     if (!NATIVE?.setSecure) { toast("Bildschirmschutz gibt es nur in der Android-App.", true); return; }
@@ -2598,7 +2694,10 @@ async function toggleNotifications() {
   renderSettings();
 }
 
-function onIncomingMessage(c) {
+async function onIncomingMessage(c) {
+  if (isRequest(c)) { renderChatList(); return; }
+  if (c.type !== "group" && !isNotes(c)) maybeAutoReply(c);
+  if (c.lastEnc) c = { ...c, lastMessage: await lastTextAsync(c) };
   if (isMuted(c.id) && !mentionsMe(c)) return;
   if (dndActive()) { renderChatList(); return; }
   if (c.type !== "group" && isBlocked(c.lastSenderId)) return;
@@ -2607,8 +2706,8 @@ function onIncomingMessage(c) {
   const d = chatDisplay(c);
   const body = c.type === "group" ? `${nameOf(c.lastSenderId)}: ${c.lastMessage}` : c.lastMessage;
   if (visible) {
-    showBanner(c.id, d, body);
-    if (prefs().sound) beep();
+    showBanner(c.id, lockedChats().has(c.id) ? { ...d } : d, lockedChats().has(c.id) ? "🔒 Neue Nachricht" : body);
+    if (prefs().sound) playChatTone(c.id);
   } else if (NATIVE?.notifyMessage) {
     if (!prefs().notify || dndActive()) return;
     try { NATIVE.notifyMessage(c.id, d.title, c.type === "group" ? nameOf(c.lastSenderId) : d.title, c.lastMessage || "", c.type === "group"); } catch {}
@@ -2657,7 +2756,9 @@ function syncNative(now = false) {
       const p = prefs();
       NATIVE.syncConfig(JSON.stringify({
         uid: S.uid, apiKey: CFG.apiKey, projectId: CFG.projectId, refreshToken: auth.currentUser.refreshToken,
-        notify: !!p.notify, mode: p.bgMode || "live", muted: [...mutedSet()], blocked: S.me?.blocked || [],
+        notify: !!p.notify, mode: p.bgMode || "live", muted: [...mutedSet(), ...S.chats.filter((c) => isRequest(c) || declinedSet().has(c.id)).map((c) => c.id)], blocked: S.me?.blocked || [],
+        silent: Object.entries(chatTones()).filter(([, t]) => t === "silent").map(([id]) => id), locked: [...lockedChats()],
+        away: awayActive() ? { text: p.away.text, until: p.away.until || 0 } : null,
         nicks: nicks(), dnd: { on: !!p.dnd, from: p.dndFrom, to: p.dndTo },
       }));
     } catch {}
@@ -2764,6 +2865,7 @@ function bindCall() {
     updateCallButtons();
   };
   $("#flipBtn").onclick = flipCamera;
+  $("#screenBtn").onclick = toggleScreenShare;
   $("#pipBtn").onclick = togglePip;
   $("#acceptBtn").onclick = acceptIncoming;
   $("#declineBtn").onclick = declineIncoming;
@@ -2781,6 +2883,8 @@ function updateCallButtons() {
   const m = $("#muteBtn"); m.classList.toggle("on", C.muted); m.innerHTML = ic(C.muted ? "micOff" : "mic");
   const c = $("#camBtn"); c.classList.toggle("on", C.camOff); c.innerHTML = ic(C.camOff ? "videoOff" : "videocam");
   c.hidden = !C.video; $("#flipBtn").hidden = !C.video;
+  $("#screenBtn").hidden = !C.video || !navigator.mediaDevices?.getDisplayMedia;
+  $("#screenBtn").classList.toggle("on", !!C.screen);
   const p = $("#pipBtn");
   p.hidden = !C.video || !pipSupported() || !prefs().pip;
   p.classList.toggle("on", !!document.pictureInPictureElement);
@@ -2874,7 +2978,8 @@ function listenCallDoc() {
 
 function callActiveChat(video) {
   const c = S.activeChat;
-  if (!c || c.type === "group") return;
+  if (c?.type === "group") { startGroupCall(c, video); return; }
+  if (!c) return;
   startCallTo(otherMember(c), video, c.id);
 }
 
@@ -4482,8 +4587,9 @@ async function openOncePhoto(id) {
   openViewer('<div class="spinner"></div>');
   try {
     const snap = await getDocs(collection(db, "chats", cid, "videos", id, "chunks"));
-    const parts = snap.docs.sort((a, b) => a.id.localeCompare(b.id)).map((d) => base64ToBytes(d.data().data));
+    let parts = snap.docs.sort((a, b) => a.id.localeCompare(b.id)).map((d) => base64ToBytes(d.data().data));
     if (!parts.length) throw new Error("weg");
+    if (m.encMedia) parts = [await decryptBytes(cid, parts)];
     const url = URL.createObjectURL(new Blob(parts, { type: "image/jpeg" }));
     $("#viewerBody").innerHTML = `<div class="once-view"><img src="${url}" alt="" draggable="false"><p>${ic("once")} Wird nach dem Schließen gelöscht</p></div>`;
     S.viewerCleanup = () => URL.revokeObjectURL(url);
@@ -5101,10 +5207,10 @@ function openStatusSheet() {
     const now = new Date();
     const end = dur === "1h" ? Date.now() + 3600e3 : dur === "4h" ? Date.now() + 4 * 3600e3 : dur === "week" ? Date.now() + 7 * 86400e3
       : dur === "today" ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59).getTime() : 0;
-    try { await updateDoc(doc(db, "users", S.uid), { status: text, statusUntil: end || null }); closeSheet(); toast("Status gesetzt"); }
+    try { await saveProfile({ status: text, statusUntil: end || null }); closeSheet(); toast("Status gesetzt"); }
     catch (e) { toast(errText(e), true); }
   };
-  if ($("#stClear")) $("#stClear").onclick = async () => { await updateDoc(doc(db, "users", S.uid), { status: null, statusUntil: null }).catch(() => {}); closeSheet(); toast("Status entfernt"); };
+  if ($("#stClear")) $("#stClear").onclick = async () => { await saveProfile({ status: null, statusUntil: null }).catch(() => {}); closeSheet(); toast("Status entfernt"); };
 }
 
 /* ---------- 29. Sicherung & Wiederherstellung ---------- */
@@ -5411,6 +5517,480 @@ function openPollVoters(id) {
     const who = Object.entries(votes).filter(([, v]) => Array.isArray(v) && v.includes(i)).map(([u]) => nameOf(u));
     return `<div class="voter-opt"><b>${esc(o)}${m.quiz && i === m.correct ? " ✅" : ""}</b><span class="muted small">${who.length ? who.map(esc).join(", ") : "Niemand"}</span></div>`;
   }).join("")}`);
+}
+
+/* ============================ Nexa 10.0 ============================ */
+/* ---------- 1. Ende-zu-Ende-Verschlüsselung (Einzelchats, ECDH P-256 + AES-GCM) ---------- */
+const E2E = { priv: null, pubJwk: null, keys: new Map(), dec: new Map(), media: new Set(), last: new Map(), retry: new Set() };
+function bytesToB64(u8) {
+  let s = "";
+  for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
+  return btoa(s);
+}
+async function e2eInit() {
+  if (!crypto?.subtle || !S.uid) return;
+  let st = LS.get("nexa-e2e-key", null);
+  if (!st || st.uid !== S.uid) {
+    const kp = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]);
+    st = { uid: S.uid, priv: await crypto.subtle.exportKey("jwk", kp.privateKey), pub: await crypto.subtle.exportKey("jwk", kp.publicKey) };
+    LS.set("nexa-e2e-key", st);
+  }
+  E2E.priv = await crypto.subtle.importKey("jwk", st.priv, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]);
+  E2E.pubJwk = { kty: "EC", crv: "P-256", x: st.pub.x, y: st.pub.y };
+  const cur = S.me?.pubKey;
+  if (!cur || cur.x !== st.pub.x || cur.y !== st.pub.y) await updateDoc(doc(db, "users", S.uid), { pubKey: E2E.pubJwk }).catch(() => {});
+  if (S.activeChat) { applyDecrypted(S.msgs); rerenderMessages(); }
+  renderChatList();
+}
+async function chatKey(c) {
+  if (!c || c.type === "group" || isNotes(c) || !E2E.priv || prefs().e2e === false) return null;
+  const pk = S.users.get(otherMember(c))?.pubKey;
+  if (!pk?.x || !pk?.y) return null;
+  return keyFor(c.id, pk);
+}
+async function keyFor(cid, pk) {
+  const id = cid + ":" + pk.x;
+  if (E2E.keys.has(id)) return E2E.keys.get(id);
+  const pub = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: pk.x, y: pk.y }, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const key = await crypto.subtle.deriveKey({ name: "ECDH", public: pub }, E2E.priv, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  E2E.keys.set(id, key);
+  return key;
+}
+/** Zum Entschlüsseln: auch wenn Senden-Verschlüsselung ausgeschaltet ist. */
+async function readKey(c) {
+  if (!c || c.type === "group" || !E2E.priv) return null;
+  const pk = S.users.get(otherMember(c))?.pubKey;
+  return pk?.x ? keyFor(c.id, pk) : null;
+}
+async function encFields(key, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+  return { v: 1, iv: bytesToB64(iv), ct: bytesToB64(new Uint8Array(ct)) };
+}
+async function decFields(key, enc) {
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64ToBytes(enc.iv) }, key, base64ToBytes(enc.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function decryptBytes(cid, parts) {
+  const key = await readKey(S.chats.find((x) => x.id === cid));
+  if (!key) throw new Error("Schlüssel fehlt");
+  const all = new Uint8Array(await new Blob(parts).arrayBuffer());
+  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.subarray(0, 12) }, key, all.subarray(12)));
+}
+function applyDecrypted(list) {
+  let pending = false;
+  for (const m of list) {
+    if (!m.enc || m.deleted) continue;
+    const v = E2E.dec.get(m.id + ":" + m.enc.iv);
+    m.e2e = true;
+    if (v) {
+      if (v.text !== undefined) m.text = v.text;
+      if (v.image) m.image = v.image;
+      if (v.reply && m.replyTo) m.replyTo = { ...m.replyTo, text: v.reply };
+    } else { pending = true; if (!m.image) m.text = "🔒 Wird entschlüsselt …"; }
+  }
+  if (pending) decryptPending();
+}
+let decBusy = false;
+async function decryptPending() {
+  if (decBusy) return;
+  decBusy = true;
+  const c = S.activeChat;
+  try {
+    const key = await readKey(c);
+    if (!key) {
+      if (!E2E.retry.has(c?.id)) { E2E.retry.add(c?.id); setTimeout(() => { decBusy = false; if (S.activeChat === c) { applyDecrypted(S.msgs); rerenderMessages(); } }, 2500); return; }
+    }
+    for (const m of S.msgs) {
+      if (!m.enc || m.deleted) continue;
+      const k = m.id + ":" + m.enc.iv;
+      if (E2E.dec.has(k)) continue;
+      try { E2E.dec.set(k, key ? await decFields(key, m.enc) : { text: "🔒 Auf diesem Gerät nicht lesbar" }); }
+      catch { E2E.dec.set(k, { text: "🔒 Auf diesem Gerät nicht lesbar (anderer Schlüssel)" }); }
+    }
+  } finally { decBusy = false; }
+  if (S.activeChat === c) { applyDecrypted(S.msgs); rerenderMessages(); }
+}
+function lastText(c) {
+  if (!c.lastEnc) return c.lastMessage;
+  const k = c.id + ":" + c.lastEnc.iv;
+  if (E2E.last.has(k)) return E2E.last.get(k);
+  lastTextAsync(c).then(() => renderChatList());
+  return "🔒 Nachricht";
+}
+async function lastTextAsync(c) {
+  if (!c.lastEnc) return c.lastMessage;
+  const k = c.id + ":" + c.lastEnc.iv;
+  if (E2E.last.has(k)) return E2E.last.get(k);
+  try { const key = await readKey(c); if (!key) return "🔒 Nachricht"; const v = (await decFields(key, c.lastEnc)).p; E2E.last.set(k, v); return v; }
+  catch { E2E.last.set(k, "🔒 Nachricht"); return "🔒 Nachricht"; }
+}
+
+/* ---------- 2. Sicherheitscode ---------- */
+async function safetyNumber(uid) {
+  const pk = S.users.get(uid)?.pubKey;
+  if (!pk?.x || !E2E.pubJwk) return null;
+  const parts = [E2E.pubJwk.x + E2E.pubJwk.y, pk.x + pk.y].sort();
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(parts.join("|"))));
+  const groups = [];
+  for (let i = 0; i < 12; i++) groups.push(String(((h[i * 2] << 16) | (h[i * 2 + 1] << 8) | h[(i * 2 + 7) % 32]) % 100000).padStart(5, "0"));
+  return groups.join(" ");
+}
+const verifiedMap = () => LS.get("nexa-verified", {});
+function verifiedState(uid) {
+  const v = verifiedMap()[uid], pk = S.users.get(uid)?.pubKey;
+  if (!v || !pk?.x) return "none";
+  return v === pk.x ? "ok" : "changed";
+}
+async function openSafetyCode(uid) {
+  const num = await safetyNumber(uid);
+  if (!num) { toast("Für diesen Kontakt gibt es noch keinen Schlüssel – er braucht Nexa 10 oder neuer.", true); return; }
+  const st = verifiedState(uid);
+  openSheet(`<div class="center-col"><h2>${ic("lock")} Ende-zu-Ende-verschlüsselt</h2>
+    <p class="muted" style="margin-top:0">Texte, Fotos, Sprachnachrichten, Videos und Dateien mit ${esc(displayName(uid))} kann nur ihr beide lesen – nicht einmal der Server. Vergleicht den Code: Ist er auf beiden Geräten gleich, schreibt ihr wirklich miteinander.</p>
+    ${st === "changed" ? '<p class="error">⚠️ Der Code hat sich geändert – vielleicht hat die Person ein neues Gerät. Vergleicht ihn erneut.</p>' : ""}
+    <div class="safety-num">${num.split(" ").map((g) => `<span>${g}</span>`).join("")}</div>
+    <button class="btn-primary" id="sfOk">${ic("verified")} ${st === "ok" ? "Verifiziert ✓" : "Als verifiziert markieren"}</button>
+    ${st !== "none" ? '<button class="btn-ghost full" id="sfReset">Markierung entfernen</button>' : ""}
+    <p class="muted small">Nicht verschlüsselt sind Gruppen, Umfragen, Termine, Listen, Standorte und Antworten direkt aus der Android-Benachrichtigung.</p></div>`);
+  $("#sfOk").onclick = () => { const m = verifiedMap(); m[uid] = S.users.get(uid).pubKey.x; LS.set("nexa-verified", m); closeSheet(); toast("✅ Kontakt verifiziert"); };
+  $("#sfReset")?.addEventListener("click", () => { const m = verifiedMap(); delete m[uid]; LS.set("nexa-verified", m); closeSheet(); });
+}
+
+/* ---------- 4. Nachrichtenanfragen ---------- */
+const declinedSet = () => new Set(LS.get("nexa-declined", []));
+function isRequest(c) {
+  return !!c && c.type === "direct" && !!c.req && c.createdBy !== S.uid && !c.accepted?.[S.uid];
+}
+
+/* ---------- 5. Profil nur für Kontakte ---------- */
+S.privProfiles = new Map();
+S.privSubs = new Map();
+function watchPrivateProfile(uid) {
+  if (S.privSubs.has(uid)) return;
+  S.privSubs.set(uid, onSnapshot(doc(db, "profiles", uid), (s) => {
+    const data = s.exists() ? s.data() : {};
+    S.privProfiles.set(uid, data);
+    if (uid === S.uid && S.me) { S.me = { ...S.me, ...data }; $("#meBtn").innerHTML = avatarHtml(S.me.photo, S.me.name, "s"); if (S.tab === "settings") renderSettings(); }
+    const u = S.users.get(uid);
+    if (u) S.users.set(uid, { ...u, ...data });
+    renderChatList();
+    if (S.activeChat) renderChatHead();
+  }, () => {}));
+}
+async function saveProfile(fields) {
+  if (S.me?.contactsOnly) await setDoc(doc(db, "profiles", S.uid), fields, { merge: true });
+  else await updateDoc(doc(db, "users", S.uid), fields);
+}
+async function toggleContactsOnly() {
+  const me = S.me;
+  const keys = ["photo", "about", "status", "statusUntil"];
+  try {
+    if (!me.contactsOnly) {
+      const priv = {};
+      keys.forEach((k) => { if (me[k] !== undefined && me[k] !== null) priv[k] = me[k]; });
+      await setDoc(doc(db, "profiles", S.uid), priv);
+      await updateDoc(doc(db, "users", S.uid), { contactsOnly: true, photo: null, about: "", status: null, statusUntil: null });
+      toast("Profilbild & Info sehen jetzt nur noch deine Kontakte");
+    } else {
+      const priv = S.privProfiles.get(S.uid) || {};
+      const back = {};
+      keys.forEach((k) => { back[k] = priv[k] ?? (k === "about" ? "" : null); });
+      await updateDoc(doc(db, "users", S.uid), { contactsOnly: false, ...back });
+      await deleteDoc(doc(db, "profiles", S.uid)).catch(() => {});
+      toast("Profil ist wieder für alle sichtbar");
+    }
+  } catch (e) { toast(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : errText(e), true); }
+}
+
+/* ---------- 26. Benachrichtigungston pro Chat ---------- */
+const TONES = {
+  standard: { name: "Standard", n: [[880, 0.12]] },
+  bell: { name: "Glocke", n: [[1320, 0.25], [990, 0.3]] },
+  pop: { name: "Pop", n: [[600, 0.06], [900, 0.08]] },
+  drop: { name: "Tropfen", n: [[1400, 0.05], [700, 0.12]] },
+  chime: { name: "Klang", n: [[660, 0.1], [880, 0.1], [1100, 0.16]] },
+  silent: { name: "Lautlos", n: [] },
+};
+const chatTones = () => LS.get("nexa-tones", {});
+function playTone(key) {
+  const t = TONES[key] || TONES.standard;
+  let delay = 0;
+  for (const [f, d] of t.n) { setTimeout(() => beep(f, d), delay * 1000); delay += d + 0.03; }
+}
+function playChatTone(cid) { playTone(chatTones()[cid] || "standard"); if (chatTones()[cid] !== "silent") navigator.vibrate?.([60, 40, 60]); }
+function openToneSheet(c) {
+  const cur = chatTones()[c.id] || "standard";
+  openSheet(`<h2>${ic("music")} Benachrichtigungston</h2>
+    <p class="muted" style="margin-top:0">Für „${esc(chatDisplay(c).title)}“. Antippen spielt den Ton ab.</p>
+    <div class="menu-list">${Object.entries(TONES).map(([k, t]) => `<button data-tone="${k}">${ic(k === cur ? "checkBox" : "music")} ${t.name}</button>`).join("")}</div>
+    ${NATIVE?.pickChatSound ? `<button class="btn-ghost full" id="toneSys">${ic("bell")} Systemton fürs Handy wählen (auch bei geschlossener App)</button>` : ""}`);
+  $("#sheetBody").onclick = (e) => {
+    const b = e.target.closest("[data-tone]"); if (!b) return;
+    const map = chatTones(); if (b.dataset.tone === "standard") delete map[c.id]; else map[c.id] = b.dataset.tone;
+    LS.set("nexa-tones", map); syncNative(); playTone(b.dataset.tone); openToneSheet(c);
+  };
+  $("#toneSys")?.addEventListener("click", () => { try { NATIVE.pickChatSound(c.id, chatDisplay(c).title); } catch {} });
+}
+window.nexaToneResult = (chatId, name) => toast(name ? `🔔 Ton für diesen Chat: ${name}` : "Ton zurückgesetzt");
+
+/* ---------- 27. Abwesenheitsnotiz ---------- */
+function awayActive() {
+  const a = prefs().away;
+  return !!(a?.on && a.text && (!a.until || a.until > Date.now()));
+}
+function openAwaySheet() {
+  const a = prefs().away || {};
+  const until = a.until ? new Date(a.until - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) : "";
+  openSheet(`<h2>${ic("away")} Abwesenheitsnotiz</h2>
+    <p class="muted" style="margin-top:0">Wer dir in einem Einzelchat schreibt, bekommt automatisch diese Antwort – höchstens einmal alle 12 Stunden pro Chat.</p>
+    <textarea id="awText" class="input" rows="3" maxlength="300" placeholder="z. B. Bin im Urlaub bis 20.12. und melde mich danach.">${esc(a.text || "")}</textarea>
+    <label class="label">Automatisch beenden am (optional)</label>
+    <input id="awUntil" class="input" type="date" value="${until}">
+    <button id="awOn" class="btn-primary">${ic("away")} ${a.on ? "Speichern" : "Einschalten"}</button>
+    ${a.on ? '<button id="awOff" class="btn-ghost full">Ausschalten</button>' : ""}`);
+  $("#awOn").onclick = () => {
+    const text = $("#awText").value.trim();
+    if (!text) { toast("Bitte einen Text eingeben", true); return; }
+    const d = $("#awUntil").value ? new Date($("#awUntil").value + "T23:59").getTime() : 0;
+    setPref("away", { on: true, text, until: d });
+    LS.set("nexa-ar", {});
+    closeSheet(); renderSettings(); toast("Abwesenheitsnotiz an");
+  };
+  $("#awOff")?.addEventListener("click", () => { setPref("away", { ...a, on: false }); closeSheet(); renderSettings(); toast("Abwesenheitsnotiz aus"); });
+}
+async function maybeAutoReply(c) {
+  if (!awayActive() || isRequest(c) || !c.lastSenderId || c.lastSenderId === S.uid || isBlocked(c.lastSenderId)) return;
+  if (NATIVE?.syncConfig && document.visibilityState === "hidden") return; // übernimmt die Android-App
+  const map = LS.get("nexa-ar", {});
+  if (Date.now() - (map[c.id] || 0) < 12 * 3600e3) return;
+  map[c.id] = Date.now(); LS.set("nexa-ar", map);
+  const t = "🤖 " + prefs().away.text;
+  try { await writeMessage(c.id, { type: "text", text: t, auto: true }, t, null, { withReply: false }); } catch {}
+}
+
+/* ---------- 21. Video verkleinern ---------- */
+async function compressVideo(file, onProg) {
+  const url = URL.createObjectURL(file);
+  const v = document.createElement("video");
+  v.src = url; v.playsInline = true; v.preload = "auto";
+  try {
+    await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = rej; });
+    const short = Math.min(v.videoWidth, v.videoHeight), sc = Math.min(1, 720 / short);
+    const w = Math.round(v.videoWidth * sc / 2) * 2, h = Math.round(v.videoHeight * sc / 2) * 2;
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const ctx = cv.getContext("2d");
+    const out = cv.captureStream(30);
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const dest = ac.createMediaStreamDestination();
+      ac.createMediaElementSource(v).connect(dest);
+      dest.stream.getAudioTracks().forEach((t) => out.addTrack(t));
+    } catch {}
+    const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
+    const rec = new MediaRecorder(out, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 1200000, audioBitsPerSecond: 96000 });
+    const parts = [];
+    rec.ondataavailable = (e) => { if (e.data?.size) parts.push(e.data); };
+    const done = new Promise((res) => { rec.onstop = res; });
+    let raf;
+    const draw = () => { ctx.drawImage(v, 0, 0, w, h); onProg?.(v.duration ? v.currentTime / v.duration : 0); if (!v.ended) raf = requestAnimationFrame(draw); };
+    rec.start(1000);
+    await v.play();
+    draw();
+    await new Promise((res) => { v.onended = res; });
+    cancelAnimationFrame(raf);
+    rec.stop(); await done;
+    return new File([new Blob(parts, { type: rec.mimeType || "video/webm" })], (file.name || "video").replace(/\.\w+$/, "") + ".webm", { type: rec.mimeType || "video/webm" });
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- 22. Bildschirm teilen ---------- */
+async function toggleScreenShare() {
+  const sender = C.pc?.getSenders().find((x) => x.track?.kind === "video");
+  if (!sender) return;
+  if (C.screen) {
+    const cam = C.local?.getVideoTracks()[0];
+    C.screen.getTracks().forEach((t) => t.stop()); C.screen = null;
+    if (cam) await sender.replaceTrack(cam).catch(() => {});
+    $("#localVideo").srcObject = C.local;
+    $("#screenBtn").classList.remove("on");
+    return;
+  }
+  try {
+    C.screen = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    const track = C.screen.getVideoTracks()[0];
+    await sender.replaceTrack(track);
+    $("#localVideo").srcObject = C.screen;
+    $("#screenBtn").classList.add("on");
+    track.onended = () => { if (C.screen) toggleScreenShare(); };
+    toast("Du teilst deinen Bildschirm");
+  } catch { C.screen = null; }
+}
+
+/* ---------- 11. Gruppenanrufe (bis 4 Personen, direkt verbunden) ---------- */
+const G = { cid: null, on: false, video: false, local: null, peers: new Map(), unsubs: [], unsubWatch: null, parts: [] };
+const pairId = (a, b) => [a, b].sort().join("_");
+function watchGroupCall(cid) {
+  G.unsubWatch?.(); G.unsubWatch = null;
+  const c = S.chats.find((x) => x.id === cid);
+  $("#gcallBar")?.remove();
+  if (!c || c.type !== "group") return;
+  G.unsubWatch = onSnapshot(doc(db, "groupCalls", cid), (s) => {
+    const d = s.exists() ? s.data() : null;
+    $("#gcallBar")?.remove();
+    const parts = (d?.participants || []).filter(Boolean);
+    if (!d?.active || !parts.length || (G.on && G.cid === cid) || S.activeId !== cid) return;
+    const bar = document.createElement("button");
+    bar.id = "gcallBar"; bar.className = "gcall-bar";
+    bar.innerHTML = `${ic("groupCall")} <span><b>Gruppenanruf läuft</b> · ${parts.length} ${parts.length === 1 ? "Person" : "Personen"}</span><span class="gcall-join">${parts.length >= 4 ? "Voll" : "Beitreten"}</span>`;
+    bar.onclick = () => { if (parts.length < 4) startGroupCall(c, !!d.video, true); else toast("Der Anruf ist voll (max. 4).", true); };
+    $("#pinBar").before(bar);
+  }, () => {});
+}
+async function startGroupCall(c, video, joining = false) {
+  if (G.on || C.active) { toast("Es läuft schon ein Anruf.", true); return; }
+  try { G.local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: video ? { facingMode: "user", width: { ideal: 640 } } : false }); }
+  catch { toast("Kein Zugriff auf Mikrofon/Kamera.", true); return; }
+  Object.assign(G, { cid: c.id, on: true, video, peers: new Map(), unsubs: [], parts: [] });
+  renderGroupCallUi(c);
+  const ref = doc(db, "groupCalls", c.id);
+  try {
+    const snap = await getDoc(ref);
+    const fresh = !snap.exists() || !snap.data().active || !(snap.data().participants || []).length;
+    if (fresh) await setDoc(ref, { active: true, video: !!video, startedBy: S.uid, startedAt: serverTimestamp(), participants: [S.uid] });
+    else await updateDoc(ref, { participants: arrayUnion(S.uid) });
+    if (fresh && !joining) writeMessage(c.id, { type: "system", text: video ? "hat einen Gruppen-Videoanruf gestartet 📹" : "hat einen Gruppenanruf gestartet 📞" }, "📞 Gruppenanruf", null, { withReply: false }).catch(() => {});
+  } catch (e) { leaveGroupCall(); toast(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : errText(e), true); return; }
+  G.unsubs.push(onSnapshot(ref, (s) => {
+    const parts = (s.data()?.participants || []).filter((u) => u !== S.uid);
+    G.parts = parts;
+    for (const u of parts) if (!G.peers.has(u)) connectPeer(u);
+    for (const u of [...G.peers.keys()]) if (!parts.includes(u)) dropPeer(u);
+    renderGroupTiles();
+  }));
+  G.unsubs.push(onSnapshot(collection(db, "groupCalls", c.id, "pairs"), (snap) => {
+    snap.docChanges().forEach((ch) => { if (ch.type !== "removed" && ch.doc.id.split("_").includes(S.uid)) onPairDoc(ch.doc.id, ch.doc.data()); });
+  }));
+}
+function connectPeer(u) {
+  const p = { pc: new RTCPeerConnection(ICE), gen: 0, remoteSet: false, queue: [], stream: new MediaStream(), unsub: null };
+  G.peers.set(u, p);
+  G.local.getTracks().forEach((t) => p.pc.addTrack(t, G.local));
+  p.pc.ontrack = (e) => { e.streams[0]?.getTracks().forEach((t) => { if (!p.stream.getTracks().includes(t)) p.stream.addTrack(t); }); renderGroupTiles(); };
+  const pid = pairId(S.uid, u);
+  p.pc.onicecandidate = (e) => { if (e.candidate) addDoc(collection(db, "groupCalls", G.cid, "pairs", pid, "cands"), { from: S.uid, gen: p.gen, c: e.candidate.toJSON() }).catch(() => {}); };
+  p.pc.onconnectionstatechange = () => renderGroupTiles();
+  p.unsub = onSnapshot(collection(db, "groupCalls", G.cid, "pairs", pid, "cands"), (snap) => {
+    snap.docChanges().forEach((ch) => {
+      const d = ch.doc.data();
+      if (ch.type !== "added" || d.from === S.uid || d.gen !== p.gen) return;
+      if (p.remoteSet) p.pc.addIceCandidate(new RTCIceCandidate(d.c)).catch(() => {}); else p.queue.push(d.c);
+    });
+  });
+  if (S.uid < u) makeOffer(u, p);
+}
+async function makeOffer(u, p) {
+  p.gen = Date.now();
+  const offer = await p.pc.createOffer();
+  await p.pc.setLocalDescription(offer);
+  await setDoc(doc(db, "groupCalls", G.cid, "pairs", pairId(S.uid, u)), { gen: p.gen, from: S.uid, offer: { type: offer.type, sdp: offer.sdp }, answer: null });
+}
+async function onPairDoc(pid, d) {
+  const u = pid.split("_").find((x) => x !== S.uid);
+  const p = G.peers.get(u);
+  if (!p || !d) return;
+  try {
+    if (d.from !== S.uid && d.offer && d.gen !== p.gen) {
+      if (p.gen) { dropPeer(u); connectPeer(u); return onPairDoc(pid, d); }
+      p.gen = d.gen;
+      await p.pc.setRemoteDescription(new RTCSessionDescription(d.offer));
+      p.remoteSet = true; p.queue.splice(0).forEach((c) => p.pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {}));
+      const ans = await p.pc.createAnswer();
+      await p.pc.setLocalDescription(ans);
+      await updateDoc(doc(db, "groupCalls", G.cid, "pairs", pid), { answer: { type: ans.type, sdp: ans.sdp } });
+    } else if (d.from === S.uid && d.answer && d.gen === p.gen && !p.remoteSet) {
+      await p.pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+      p.remoteSet = true; p.queue.splice(0).forEach((c) => p.pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {}));
+    }
+  } catch {}
+}
+function dropPeer(u) {
+  const p = G.peers.get(u);
+  if (!p) return;
+  p.unsub?.(); try { p.pc.close(); } catch {}
+  G.peers.delete(u);
+  renderGroupTiles();
+}
+async function leaveGroupCall() {
+  if (!G.cid) return;
+  const cid = G.cid;
+  G.unsubs.forEach((f) => f()); G.unsubs = [];
+  [...G.peers.keys()].forEach(dropPeer);
+  G.local?.getTracks().forEach((t) => t.stop());
+  Object.assign(G, { on: false, local: null, cid: null });
+  document.getElementById("gcall")?.remove();
+  try {
+    const ref = doc(db, "groupCalls", cid);
+    await updateDoc(ref, { participants: arrayRemove(S.uid) });
+    const s = await getDoc(ref);
+    if (!(s.data()?.participants || []).length) await updateDoc(ref, { active: false });
+  } catch {}
+  if (S.activeId === cid) watchGroupCall(cid);
+}
+function renderGroupCallUi(c) {
+  document.getElementById("gcall")?.remove();
+  const el = document.createElement("div");
+  el.id = "gcall"; el.className = "gcall";
+  el.innerHTML = `<div class="gcall-head"><b>${esc(c.name || "Gruppe")}</b><span id="gcallInfo" class="muted small">Verbinde …</span></div>
+    <div id="gcallGrid" class="gcall-grid"></div>
+    <div class="call-controls">
+      <button class="cbtn" id="gMute">${ic("mic")}</button>
+      ${G.video ? `<button class="cbtn" id="gCam">${ic("videocam")}</button>` : ""}
+      <button class="cbtn hang" id="gLeave">${ic("hangup")}</button>
+    </div>`;
+  document.body.appendChild(el);
+  $("#gLeave").onclick = leaveGroupCall;
+  $("#gMute").onclick = () => { const t = G.local.getAudioTracks()[0]; t.enabled = !t.enabled; $("#gMute").classList.toggle("on", !t.enabled); $("#gMute").innerHTML = ic(t.enabled ? "mic" : "micOff"); };
+  $("#gCam")?.addEventListener("click", () => { const t = G.local.getVideoTracks()[0]; if (!t) return; t.enabled = !t.enabled; $("#gCam").classList.toggle("on", !t.enabled); });
+  renderGroupTiles();
+}
+function renderGroupTiles() {
+  const grid = $("#gcallGrid");
+  if (!grid) return;
+  const tiles = [{ uid: S.uid, stream: G.local, me: true }, ...[...G.peers.entries()].map(([uid, p]) => ({ uid, stream: p.stream, state: p.pc.connectionState }))];
+  grid.dataset.n = tiles.length;
+  for (const t of tiles) {
+    let tile = grid.querySelector(`[data-tile="${CSS.escape(t.uid)}"]`);
+    if (!tile) {
+      tile = document.createElement("div"); tile.className = "gtile"; tile.dataset.tile = t.uid;
+      const u = S.users.get(t.uid);
+      tile.innerHTML = `${avatarHtml(u?.photo, u?.name, "l")}<video autoplay playsinline ${t.me ? "muted" : ""}></video><span class="gname">${esc(t.me ? "Du" : nameOf(t.uid))}</span>`;
+      grid.appendChild(tile);
+    }
+    const v = tile.querySelector("video");
+    if (v.srcObject !== t.stream) v.srcObject = t.stream;
+    tile.classList.toggle("has-video", !!t.stream?.getVideoTracks().some((x) => x.enabled && x.readyState === "live"));
+    tile.classList.toggle("me", !!t.me);
+    tile.classList.toggle("wait", !t.me && t.state !== "connected");
+  }
+  grid.querySelectorAll("[data-tile]").forEach((el) => { if (!tiles.some((t) => t.uid === el.dataset.tile)) el.remove(); });
+  const n = G.peers.size;
+  if ($("#gcallInfo")) $("#gcallInfo").textContent = n ? `${n + 1} Personen` : "Warte auf andere …";
+}
+window.addEventListener("pagehide", () => { if (G.on) leaveGroupCall(); });
+
+/* ---------- 30. Widget (Android) ---------- */
+let widgetTimer;
+function updateWidgetSoon() {
+  if (!NATIVE?.updateWidget) return;
+  clearTimeout(widgetTimer);
+  widgetTimer = setTimeout(() => {
+    const locked = lockedChats();
+    const list = S.chats.filter((c) => !archivedSet().has(c.id) && !isRequest(c) && !declinedSet().has(c.id))
+      .sort((a, b) => ms(b.lastMessageAt) - ms(a.lastMessageAt)).slice(0, 4)
+      .map((c) => ({ id: c.id, title: chatDisplay(c).title, text: locked.has(c.id) ? "🔒 Gesperrter Chat" : (lastText(c) || "").slice(0, 80), unread: isUnread(c) }));
+    try { NATIVE.updateWidget(JSON.stringify({ unread: S.chats.filter((c) => isUnread(c) && !archivedSet().has(c.id)).length, chats: list })); } catch {}
+  }, 1500);
 }
 
 /* ============================ Los geht's ============================ */

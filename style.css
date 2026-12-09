@@ -1091,3 +1091,35 @@ body { background: var(--bg); }
 .btn-ghost.small { padding: 6px 10px; font-size: 13px; }
 .member .btn-ghost.small:first-of-type { margin-left: auto; }
 #blockedBar svg { width: 16px; height: 16px; vertical-align: -3px; }
+
+/* =====================================================================
+   Nexa 10.0
+   ===================================================================== */
+/* Nachrichtenanfragen */
+.req-row { color: var(--primary); }
+.req-bar { display: grid; gap: 6px; text-align: left; padding: 4px 2px; }
+.req-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.req-btns .btn-primary { width: auto; padding: 10px 18px; margin: 0; }
+
+/* Sicherheitscode */
+.safety-num { display: grid; grid-template-columns: repeat(4, auto); gap: 10px 18px; justify-content: center; margin: 14px 0 18px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 19px; letter-spacing: 1px; }
+
+/* Gruppenanruf */
+.gcall-bar { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; text-align: left; background: color-mix(in srgb, #22c55e 16%, var(--surface)); border-bottom: 1px solid var(--border); color: var(--text); }
+.gcall-bar svg { width: 20px; height: 20px; color: #22c55e; }
+.gcall-bar span:nth-child(2) { flex: 1; font-size: 14px; }
+.gcall-join { padding: 6px 14px; border-radius: 999px; background: #22c55e; color: #fff; font-weight: 600; font-size: 13.5px; }
+.gcall { position: fixed; inset: 0; z-index: 90; background: #0b0d12; color: #fff; display: flex; flex-direction: column; padding: calc(10px + var(--safe-top, 0px)) 10px calc(16px + env(safe-area-inset-bottom)); }
+.gcall-head { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 12px; }
+.gcall-grid { flex: 1; display: grid; gap: 8px; grid-template-columns: 1fr; grid-auto-rows: 1fr; min-height: 0; }
+.gcall-grid[data-n="2"] { grid-template-rows: 1fr 1fr; }
+.gcall-grid[data-n="3"], .gcall-grid[data-n="4"] { grid-template-columns: 1fr 1fr; }
+.gtile { position: relative; border-radius: 18px; overflow: hidden; background: #1a1e27; display: grid; place-items: center; min-height: 0; }
+.gtile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.gtile.has-video video { opacity: 1; }
+.gtile.me video { transform: scaleX(-1); }
+.gtile.wait { opacity: .55; }
+.gname { position: absolute; left: 10px; bottom: 8px; font-size: 13px; padding: 3px 9px; border-radius: 10px; background: rgba(0,0,0,.5); }
+.gcall .call-controls { position: static; margin-top: 14px; justify-content: center; }
+#screenBtn.on { background: var(--primary); }
+.sheet h2 > svg { width: 22px; height: 22px; vertical-align: -4px; display: inline-block; margin-right: 4px; }

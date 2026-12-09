@@ -88,7 +88,7 @@ service cloud.firestore {
           (resource.data.senderId == request.auth.uid &&
             request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['text', 'edited', 'deleted', 'image', 'chunks', 'replyTo', 'reactions', 'mentions', 'votes',
-                        'history', 'lat', 'lng', 'acc', 'until', 'updatedAt', 'rsvp', 'items'])) ||
+                        'history', 'lat', 'lng', 'acc', 'until', 'updatedAt', 'rsvp', 'items', 'enc'])) ||
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'votes', 'viewed', 'rsvp', 'items'])
         );
         allow delete: if member() && resource.data.senderId == request.auth.uid;
@@ -98,6 +98,30 @@ service cloud.firestore {
       match /videos/{mediaId}/chunks/{chunkId} {
         allow read, create, delete: if member();
         allow update: if false;
+      }
+    }
+
+    // Privates Profil (Bild, Info, Status): nur für dich und Personen, mit denen du einen Einzelchat hast
+    function pairChat(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    match /profiles/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid
+        || exists(/databases/$(database)/documents/chats/$(pairChat(request.auth.uid, uid))));
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.get('about', '').size() <= 140
+        && (request.resource.data.get('status', null) == null || request.resource.data.status.size() <= 60);
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Gruppenanrufe: nur Mitglieder der Gruppe
+    function inChat(cid) {
+      return request.auth.uid in get(/databases/$(database)/documents/chats/$(cid)).data.members;
+    }
+    match /groupCalls/{cid} {
+      allow read, create, update: if signedIn() && inChat(cid);
+      allow delete: if false;
+      match /{rest=**} {
+        allow read, create, update: if signedIn() && inChat(cid);
+        allow delete: if false;
       }
     }
 
