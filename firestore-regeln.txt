@@ -37,6 +37,24 @@ service cloud.firestore {
         leavesSelf()
       );
       allow delete: if false;
+      // Beitritt über Einladungslink (direkt oder als Anfrage, wenn Bestätigung nötig ist)
+      allow update: if signedIn() && joinsWithInvite();
+
+      function joinsWithInvite() {
+        let code = request.resource.data.get('joinCode', '');
+        return code is string && code != ''
+          && resource.data.get('inviteCode', '') == code
+          && resource.data.get('type', 'direct') == 'group'
+          && !(request.auth.uid in resource.data.members)
+          && (
+            (resource.data.get('approval', false) != true
+              && onlyKeys(['members', 'joinCode'])
+              && request.resource.data.members.toSet() == resource.data.members.toSet().union([request.auth.uid].toSet()))
+            || (resource.data.get('approval', false) == true
+              && onlyKeys(['requests', 'joinCode'])
+              && request.resource.data.get('requests', []).toSet() == resource.data.get('requests', []).toSet().union([request.auth.uid].toSet()))
+          );
+      }
 
       function onlyKeys(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
       function isGroupAdmin() {
@@ -51,6 +69,11 @@ service cloud.firestore {
         return signedIn() &&
           request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
       }
+      // Kanäle: nur Admins dürfen schreiben
+      function channelOk() {
+        let c = get(/databases/$(database)/documents/chats/$(chatId)).data;
+        return c.get('channel', false) != true || request.auth.uid in c.get('admins', [c.get('createdBy', '')]);
+      }
       // Einzelchat-ID = "uidA_uidB": Nachrichten nur, wenn der andere mich nicht blockiert hat
       function notBlocked() {
         let ids = chatId.split('_');
@@ -60,12 +83,13 @@ service cloud.firestore {
       // Nachrichten: senden, eigene bearbeiten/löschen, alle dürfen reagieren
       match /messages/{messageId} {
         allow read: if member();
-        allow create: if member() && notBlocked() && request.resource.data.senderId == request.auth.uid;
+        allow create: if member() && notBlocked() && channelOk() && request.resource.data.senderId == request.auth.uid;
         allow update: if member() && (
           (resource.data.senderId == request.auth.uid &&
             request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['text', 'edited', 'deleted', 'image', 'chunks', 'replyTo', 'reactions', 'mentions', 'votes'])) ||
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'votes', 'viewed'])
+              .hasOnly(['text', 'edited', 'deleted', 'image', 'chunks', 'replyTo', 'reactions', 'mentions', 'votes',
+                        'history', 'lat', 'lng', 'acc', 'until', 'updatedAt', 'rsvp', 'items'])) ||
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'votes', 'viewed', 'rsvp', 'items'])
         );
         allow delete: if member() && resource.data.senderId == request.auth.uid;
       }
@@ -75,6 +99,18 @@ service cloud.firestore {
         allow read, create, delete: if member();
         allow update: if false;
       }
+    }
+
+    // Einladungslinks für Gruppen: nur mit bekanntem Code abrufbar, nur Admins legen sie an
+    function isAdminOf(cid) {
+      let c = get(/databases/$(database)/documents/chats/$(cid)).data;
+      return request.auth.uid in c.get('admins', [c.get('createdBy', '')]);
+    }
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if signedIn() && isAdminOf(request.resource.data.chatId);
+      allow delete: if signedIn() && isAdminOf(resource.data.chatId);
     }
 
     // Momente (Status für 24 Stunden): eigene erstellen/löschen, andere dürfen nur "gesehen" eintragen

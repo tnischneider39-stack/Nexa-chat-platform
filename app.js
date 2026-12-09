@@ -25,7 +25,7 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "8.5";
+const VERSION = "9.0";
 const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const SCAN_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const MAX_FILE_MB = 15;
@@ -121,6 +121,13 @@ const P = {
   checkBox: "M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
   bolt2: "M7 2v11h3v9l7-12h-4l4-8z",
   stopIc: "M6 6h12v12H6z",
+  refresh: "M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
+  event: "M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 002 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z",
+  todo: "M22 7h-9v2h9V7zm0 8h-9v2h9v-2zM5.54 11L2 7.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 11zm0 8L2 15.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 19z",
+  thread: "M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z",
+  link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z",
+  megaphone: "M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z",
+  history: "M13 3a9 9 0 00-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0013 21a9 9 0 000-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
   upload: "M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z",
   folder: "M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z",
   sticker: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c.34 0 .67-.02 1-.05V20.4c-.33.04-.66.06-1 .06-4.66 0-8.45-3.79-8.45-8.46S7.34 3.55 12 3.55s8.45 3.79 8.45 8.45c0 .34-.02.67-.06 1h1.56c.03-.33.05-.66.05-1 0-5.52-4.48-10-10-10zm-3.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm7 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM12 17.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5zM15 22l7-7h-5c-1.1 0-2 .9-2 2v5z",
@@ -374,6 +381,8 @@ function init() {
   window.nexaOpenChat = (id) => openChatWhenReady(id);
   const addParam = new URLSearchParams(location.search).get("add");
   if (addParam) { S.pendingAdd = normalizeId(addParam); history.replaceState(null, "", location.pathname); }
+  const joinParam = new URLSearchParams(location.search).get("join");
+  if (joinParam && /^[A-Za-z0-9]{6,24}$/.test(joinParam)) { S.pendingJoin = joinParam; history.replaceState(null, "", location.pathname); }
   // Offline-Hinweis
   const net = () => document.documentElement.classList.toggle("offline", !navigator.onLine);
   window.addEventListener("offline", () => { net(); toast("Offline – Nachrichten werden gesendet, sobald du wieder online bist."); });
@@ -565,6 +574,7 @@ function startApp() {
   listenCallLog();
   setInterval(processScheduled, 20000);
   setInterval(processReminders, 15000);
+  setTimeout(resumeLive, 4000);
   setTimeout(processReminders, 3000);
   try { if (prefs().secure) NATIVE?.setSecure?.(true); } catch {}
   setTimeout(processScheduled, 4000);
@@ -693,6 +703,7 @@ function listenChats() {
       if (prev === undefined && t < S.startedAt) continue;
       if (c.lastSenderId && c.lastSenderId !== S.uid) onIncomingMessage(c);
     }
+    if (!chatsLoaded && S.pendingJoin) { const code = S.pendingJoin; S.pendingJoin = null; setTimeout(() => openJoin(code), 500); }
     if (!chatsLoaded && S.pendingAdd) {
       S.prefillId = S.pendingAdd; S.pendingAdd = null;
       setTimeout(() => openFindUser({ title: "Kontakt hinzufügen", button: "Chat starten", onPick: async (u) => { try { const id = await openDirectChat(u.uid); closeSheet(); openChat(id); } catch (e) { toast(errText(e), true); } } }), 400);
@@ -895,6 +906,22 @@ function bindMain() {
     if (un) { LS.set("nexa-scheduled", scheduled().filter((x) => x.id !== un.dataset.unsched)); toast("Geplante Nachricht gelöscht"); rerenderMessages(); return; }
     const opt = e.target.closest("[data-vote]");
     if (opt) return votePoll(opt.closest("[data-mid]").dataset.mid, Number(opt.dataset.vote));
+    const ed = e.target.closest("[data-edits]");
+    if (ed) return openEditHistory(ed.dataset.edits);
+    const pv = e.target.closest("[data-pollvoters]");
+    if (pv) return openPollVoters(pv.dataset.pollvoters);
+    const th = e.target.closest("[data-thread]");
+    if (th) return openThread(th.dataset.thread);
+    const rs = e.target.closest("[data-rsvp]");
+    if (rs) return setRsvp(rs.closest("[data-mid]").dataset.mid, rs.dataset.rsvp);
+    const ics = e.target.closest("[data-ics]");
+    if (ics) { const m = S.msgs.find((x) => x.id === ics.dataset.ics); if (m) exportIcs(m); return; }
+    const td = e.target.closest("[data-todo-i]");
+    if (td) return toggleTodo(td.closest("[data-mid]").dataset.mid, Number(td.dataset.todoI));
+    const ta = e.target.closest("[data-todo-add]");
+    if (ta) return addTodoItem(ta.closest("[data-mid]").dataset.mid);
+    const ls = e.target.closest("[data-livestop]");
+    if (ls) return stopLive(ls.dataset.livestop);
     // Doppeltippen auf eine Nachricht = ❤️
     const bubble = e.target.closest(".bubble");
     if (bubble && !e.target.closest("a, button, [data-img], [data-video]")) {
@@ -1082,8 +1109,10 @@ function renderChatHead() {
     bar.hidden = false; bar.innerHTML = "Dieses Konto wurde gelöscht. Du kannst hier keine Nachrichten mehr senden.";
   } else if (blocked) {
     bar.hidden = false; bar.innerHTML = `Du hast ${esc(d.title)} blockiert. <button class="btn-ghost" data-unblock="${esc(peer)}">Freigeben</button>`;
+  } else if (c?.type === "group" && c.channel && !amAdmin(c)) {
+    bar.hidden = false; bar.innerHTML = `${ic("megaphone")} Kanal – nur Admins können schreiben. Reagieren geht trotzdem.`;
   } else bar.hidden = true;
-  const locked = gone || blocked;
+  const locked = gone || blocked || (c?.type === "group" && c.channel && !amAdmin(c));
   if (locked) { if (!$("#recBar").hidden) stopRecording(true); clearReplyEdit(); }
   $("#composer").hidden = locked || !$("#recBar").hidden;
 }
@@ -1093,7 +1122,9 @@ function rerenderMessages() {
   const box = $("#messages");
   const hidden = hiddenMsgs();
   const now = Date.now();
-  const msgs = (S.msgs || []).filter((m) => !hidden.has(m.id) && !(m.expiresAt && ms(m.expiresAt) < now));
+  const msgs = (S.msgs || []).filter((m) => !hidden.has(m.id) && !m.threadOf && !(m.expiresAt && ms(m.expiresAt) < now));
+  S.threadCounts = {};
+  for (const m of S.msgs || []) if (m.threadOf && !m.deleted) S.threadCounts[m.threadOf] = (S.threadCounts[m.threadOf] || 0) + 1;
   cleanupExpired();
   const group = S.activeChat?.type === "group";
   if (!msgs.length) {
@@ -1129,6 +1160,7 @@ function rerenderMessages() {
     html += `<div class="msg ${mine ? "mine" : "theirs"}${m.id === freshId ? " fresh" : ""}${hit ? " hit" : ""}${S.select?.has(m.id) ? " sel" : ""}" id="m-${esc(m.id)}" data-mid="${esc(m.id)}">
       ${showSender ? `<div class="sender">${esc(nameOf(m.senderId))}</div>` : ""}
       <div class="bubble">${bubbleContent(m, d, mine)}</div>
+      ${S.threadCounts?.[m.id] ? `<button class="thread-chip" data-thread="${esc(m.id)}">${ic("thread")} ${S.threadCounts[m.id]} ${S.threadCounts[m.id] === 1 ? "Antwort" : "Antworten"}</button>` : ""}
       ${reactionsHtml(m)}
     </div>`;
   }
@@ -1184,7 +1216,7 @@ function richText(m) {
 function bubbleContent(m, d, mine) {
   const t = hhmm(d);
   const star = starredMap()[m.id] ? `<span class="star">${ic("star")}</span>` : "";
-  const metaInner = `${star}${m.edited && !m.deleted ? "bearbeitet · " : ""}${t}${mine && !m.deleted ? tickHtml(m) : ""}`;
+  const metaInner = `${star}${m.edited && !m.deleted ? (Array.isArray(m.history) && m.history.length ? `<span class="edited-link" data-edits="${esc(m.id)}">bearbeitet</span> · ` : "bearbeitet · ") : ""}${t}${mine && !m.deleted ? tickHtml(m) : ""}`;
   const meta = `<span class="meta">${metaInner}</span>`;
   if (m.deleted) return `<div class="text deleted">${ic("block")} Diese Nachricht wurde gelöscht</div>${meta}`;
   const quote = (m.forwarded ? `<div class="fwd">${ic("forward")} Weitergeleitet</div>` : "") + (m.replyTo
@@ -1206,6 +1238,9 @@ function bubbleContent(m, d, mine) {
       <div class="play">${ic("play")}</div><span class="vlabel">${fmtDur(m.duration)}</span></div>${meta}`;
   }
   if (m.type === "dice") return `${quote}${diceHtml(m)}${meta}`;
+  if (m.type === "event") return `${quote}${eventHtml(m)}${meta}`;
+  if (m.type === "todo") return `${quote}${todoHtml(m)}${meta}`;
+  if (m.type === "liveloc") return `${quote}${liveHtml(m, mine)}${meta}`;
   if (m.type === "text" && !m.replyTo && isEmojiOnly(m.text)) return `<div class="text jumbo">${esc(m.text)}</div>${meta}`;
   if (m.type === "contact") {
     const self = m.uid === S.uid;
@@ -1263,6 +1298,9 @@ function msgPreview(m) {
   if (m.type === "location") return "📍 Standort";
   if (m.type === "contact") return "👤 Kontakt: " + (m.name || "");
   if (m.type === "dice") return diceLabel(m);
+  if (m.type === "event") return "📅 " + (m.title || "Termin");
+  if (m.type === "todo") return "☑️ " + (m.title || "Liste");
+  if (m.type === "liveloc") return "📍 Live-Standort";
   if (m.type === "image" && m.once) return "📸 Foto (einmal ansehen)";
   if (m.type === "image" && m.sticker) return "✨ Sticker";
   if (m.type === "image" && m.text) return "📷 " + m.text;
@@ -1280,6 +1318,7 @@ function openMsgMenu(id) {
   const locked = !$("#composer").hidden ? false : true;
   const actions = [];
   if (!m.deleted && !locked) actions.push(`<button data-act="reply">${ic("reply")} Antworten</button>`);
+  if (!m.deleted && S.activeChat?.type === "group" && !m.threadOf && m.type !== "system") actions.push(`<button data-act="thread">${ic("thread")} Im Thread antworten</button>`);
   if (!m.deleted && m.type === "text") actions.push(`<button data-act="copy">${ic("copy")} Text kopieren</button>`);
   if (!m.deleted && m.type === "text" && "speechSynthesis" in window) actions.push(`<button data-act="speak">${ic("speak")} Vorlesen</button>`);
   actions.push(`<button data-act="select">${ic("checkBox")} Auswählen</button>`);
@@ -1308,6 +1347,7 @@ function openMsgMenu(id) {
     if (act === "reply") setReply(m);
     if (act === "copy") navigator.clipboard?.writeText(m.text || "").then(() => toast("Kopiert"));
     if (act === "speak") speakMessage(m);
+    if (act === "thread") openThread(m.id);
     if (act === "mksticker") saveStickerFrom(m.image, !!m.sticker);
     if (act === "select") enterSelect(m.id);
     if (act === "edit") setEdit(m);
@@ -1414,7 +1454,7 @@ async function sendText() {
     const m = S.edit;
     clearReplyEdit();
     if (text !== m.text) {
-      updateDoc(doc(db, "chats", cid, "messages", m.id), { text: text.slice(0, 4000), edited: true })
+      updateDoc(doc(db, "chats", cid, "messages", m.id), { text: text.slice(0, 4000), edited: true, history: arrayUnion({ t: String(m.text || "").slice(0, 4000), at: Date.now() }) })
         .catch((e) => toast("Bearbeiten fehlgeschlagen: " + errText(e), true));
     }
     return;
@@ -1546,6 +1586,8 @@ function openAttachMenu() {
       ${speechSupported() ? `<button id="pickDictate"><span class="ic-box" style="background:rgba(34,197,94,.14);color:#22c55e">${ic("dictate")}</span>Diktieren</button>` : ""}
       <button id="pickVnote"><span class="ic-box" style="background:rgba(20,184,166,.15);color:#14b8a6">${ic("videocam")}</span>Video&shy;nachricht</button>
       <button id="pickContact"><span class="ic-box" style="background:rgba(99,102,241,.15);color:#6366f1">${ic("person")}</span>Kontakt</button>
+      <button id="pickEvent"><span class="ic-box" style="background:rgba(244,114,182,.14);color:#db2777">${ic("event")}</span>Termin</button>
+      <button id="pickTodo"><span class="ic-box" style="background:rgba(16,185,129,.14);color:#059669">${ic("todo")}</span>Liste</button>
       <button id="pickDice"><span class="ic-box" style="background:rgba(234,179,8,.14);color:#ca8a04">${ic("dice")}</span>Würfeln</button>
       <button id="pickFile"><span class="ic-box" style="background:rgba(59,130,246,.14);color:#3b82f6">${ic("file")}</span>Datei</button>
       <button id="pickPlace"><span class="ic-box" style="background:rgba(239,68,68,.13);color:#ef4444">${ic("place")}</span>Standort</button>
@@ -1555,10 +1597,12 @@ function openAttachMenu() {
   $("#pickDictate")?.addEventListener("click", () => { closeSheet(); startDictation(); });
   $("#pickLater").onclick = () => openScheduleSheet();
   $("#pickFile").onclick = () => { closeSheet(); $("#fileInput").click(); };
-  $("#pickPlace").onclick = () => { closeSheet(); sendLocation(); };
+  $("#pickPlace").onclick = () => openLocationSheet();
   $("#pickVnote").onclick = () => { closeSheet(); openVideoNote(); };
   $("#pickContact").onclick = () => openContactPicker();
   $("#pickDice").onclick = () => openDiceSheet();
+  $("#pickEvent").onclick = () => openEventCreator();
+  $("#pickTodo").onclick = () => openTodoCreator();
   $("#pickEmoji").onclick = () => { closeSheet(); toggleEmojiPanel(true); };
   $("#pickImg").onclick = () => { closeSheet(); $("#imgInput").click(); };
   $("#pickVid").onclick = () => { closeSheet(); $("#vidInput").click(); };
@@ -2000,8 +2044,16 @@ function openGroupInfo() {
       <label style="cursor:${admin ? "pointer" : "default"}">${avatarHtml(c.photo, c.name, "l", { group: true })}
         ${admin ? '<input type="file" id="giPhoto" accept="image/*" hidden>' : ""}</label>
       <button class="name-edit" id="giRename" ${admin ? "" : "disabled"}>${esc(c.name || "Gruppe")} ${admin ? ic("edit") : ""}</button>
-      <div class="muted">${c.members.length} Mitglieder · ${admins.length} Admin${admins.length === 1 ? "" : "s"}</div>
+      <div class="muted">${c.channel ? "📢 Kanal · " : ""}${c.members.length} Mitglieder · ${admins.length} Admin${admins.length === 1 ? "" : "s"}</div>
     </div>
+    ${c.description || admin ? `<div class="group-desc ${admin ? "tap" : ""}" id="giDesc"><b>Beschreibung & Regeln</b><p>${c.description ? esc(c.description) : '<span class="muted">Tippe, um eine Beschreibung oder Regeln hinzuzufügen …</span>'}</p></div>` : ""}
+    ${admin ? `<div class="menu-list" style="margin-top:8px">
+      <button id="giInvite">${ic("link")} Einladungslink ${c.inviteCode ? "teilen" : "erstellen"}</button>
+      <button id="giApproval" class="set-row" style="border:0">${ic("shield")} <span class="stxt"><b>Beitritt muss bestätigt werden</b></span><span class="switch ${c.approval ? "on" : ""}"></span></button>
+      <button id="giChannel" class="set-row" style="border:0">${ic("megaphone")} <span class="stxt"><b>Kanal-Modus</b><span>Nur Admins schreiben</span></span><span class="switch ${c.channel ? "on" : ""}"></span></button>
+    </div>` : ""}
+    ${admin && (c.requests || []).length ? `<div class="label">Beitrittsanfragen</div>${c.requests.map((u) => `<div class="member"><span>${esc(S.users.get(u)?.name || "…")}</span>
+      <button class="btn-ghost small" data-req-ok="${esc(u)}">Annehmen</button><button class="btn-ghost small" data-req-no="${esc(u)}">Ablehnen</button></div>`).join("")}` : ""}
     <div class="label">Medien</div>
     <div id="infoMedia" class="media-grid"><span class="muted small">Wird geladen …</span></div>
     <div class="row" style="margin-top:20px">
@@ -2031,10 +2083,29 @@ function openGroupInfo() {
       await updateDoc(doc(db, "chats", c.id), { photo }).catch((er) => toast(errText(er), true)); closeSheet();
     };
   }
-  $("#sheetBody").onclick = (e) => {
+  (c.requests || []).forEach((u) => { if (!S.users.has(u)) watchUser?.(u); });
+  $("#sheetBody").onclick = async (e) => {
+    const ok = e.target.closest("[data-req-ok]"), no = e.target.closest("[data-req-no]");
+    if (ok || no) {
+      const u = (ok || no).dataset.reqOk || (ok || no).dataset.reqNo;
+      try {
+        await updateDoc(doc(db, "chats", c.id), ok ? { members: arrayUnion(u), requests: arrayRemove(u) } : { requests: arrayRemove(u) });
+        toast(ok ? "Angenommen" : "Abgelehnt"); closeSheet();
+      } catch (er) { toast(errText(er), true); }
+      return;
+    }
     const m = e.target.closest("[data-member]");
     if (m && admin && m.dataset.member !== S.uid) openMemberMenu(c, m.dataset.member);
   };
+  if (admin) {
+    $("#giDesc")?.addEventListener("click", async () => {
+      const t = await askText({ title: "Beschreibung & Regeln", value: c.description || "", max: 400, placeholder: "Worum geht es? Was gilt hier?" });
+      if (t !== null) await updateDoc(doc(db, "chats", c.id), { description: t }).catch((er) => toast(errText(er), true));
+    });
+    $("#giInvite").onclick = () => shareGroupInvite(c);
+    $("#giApproval").onclick = async () => { await updateDoc(doc(db, "chats", c.id), { approval: !c.approval }).catch((er) => toast(errText(er), true)); if (c.inviteCode) await refreshInvite(c, c.inviteCode, !c.approval); closeSheet(); toast(!c.approval ? "Neue Mitglieder müssen bestätigt werden" : "Beitritt ohne Bestätigung"); };
+    $("#giChannel").onclick = async () => { await updateDoc(doc(db, "chats", c.id), { channel: !c.channel }).catch((er) => toast(errText(er), true)); closeSheet(); toast(!c.channel ? "📢 Kanal-Modus an – nur Admins schreiben" : "Alle können wieder schreiben"); };
+  }
   $("#giMute").onclick = () => { const now = toggleMute(c.id); toast(now ? "Gruppe stummgeschaltet" : "Benachrichtigungen an"); closeSheet(); renderChatList(); };
   $("#giLeave").onclick = () => leaveGroup(c);
 }
@@ -3599,7 +3670,7 @@ function openMsgInfo(m) {
 /* ---------- Umfragen ---------- */
 function openPollCreator() {
   let options = ["", ""];
-  let multi = false;
+  let multi = false, anon = false, quiz = false, correct = 0;
   const render = () => {
     openSheet(`
       <h2>Umfrage erstellen</h2>
@@ -3610,14 +3681,20 @@ function openPollCreator() {
         <input class="input" data-opt="${i}" maxlength="80" placeholder="Antwort ${i + 1}" value="${esc(o)}">
         ${options.length > 2 ? `<button class="icon-btn" data-rmopt="${i}">${ic("close")}</button>` : ""}</div>`).join("")}</div>
       ${options.length < 8 ? `<button class="btn-ghost" id="pollAdd">${ic("add")} Antwort hinzufügen</button>` : ""}
-      <button class="set-row" id="pollMulti" style="border:0;padding:12px 4px"><span class="stxt"><b>Mehrere Antworten erlauben</b></span><span class="switch ${multi ? "on" : ""}"></span></button>
+      ${quiz ? "" : `<button class="set-row" id="pollMulti" style="border:0;padding:12px 4px"><span class="stxt"><b>Mehrere Antworten erlauben</b></span><span class="switch ${multi ? "on" : ""}"></span></button>`}
+      <button class="set-row" id="pollAnon" style="border:0;padding:12px 4px"><span class="stxt"><b>Anonym</b><span>Niemand sieht, wer was gewählt hat</span></span><span class="switch ${anon ? "on" : ""}"></span></button>
+      <button class="set-row" id="pollQuiz" style="border:0;padding:12px 4px"><span class="stxt"><b>Quiz</b><span>Eine Antwort ist richtig – wird nach dem Abstimmen gezeigt</span></span><span class="switch ${quiz ? "on" : ""}"></span></button>
+      ${quiz ? `<label class="label">Richtige Antwort</label><div class="chip-row" id="pollCorrect">${options.map((o, i) => `<button class="chip ${i === correct ? "on" : ""}" data-correct="${i}">${esc(o || `Antwort ${i + 1}`)}</button>`).join("")}</div>` : ""}
       <div id="pollErr"></div>
       <button id="pollGo" class="btn-primary">${ic("poll")} Umfrage senden</button>`);
     const sync = () => document.querySelectorAll("#pollOpts [data-opt]").forEach((inp) => { options[Number(inp.dataset.opt)] = inp.value; });
     $("#pollOpts").oninput = sync;
     $("#pollOpts").onclick = (e) => { const b = e.target.closest("[data-rmopt]"); if (b) { sync(); options.splice(Number(b.dataset.rmopt), 1); render(); } };
     $("#pollAdd")?.addEventListener("click", () => { sync(); options.push(""); render(); setTimeout(() => document.querySelector(`[data-opt="${options.length - 1}"]`)?.focus(), 50); });
-    $("#pollMulti").onclick = () => { sync(); multi = !multi; render(); };
+    $("#pollMulti")?.addEventListener("click", () => { sync(); multi = !multi; render(); });
+    $("#pollAnon").onclick = () => { sync(); anon = !anon; render(); };
+    $("#pollQuiz").onclick = () => { sync(); quiz = !quiz; if (quiz) multi = false; render(); };
+    $("#pollCorrect")?.addEventListener("click", (e) => { const b = e.target.closest("[data-correct]"); if (b) { sync(); correct = Number(b.dataset.correct); render(); } });
     $("#pollGo").onclick = async () => {
       sync();
       const question = $("#pollQ").value.trim();
@@ -3626,7 +3703,8 @@ function openPollCreator() {
       if (opts.length < 2) { $("#pollErr").innerHTML = '<div class="error">Mindestens zwei Antworten nötig.</div>'; return; }
       closeSheet();
       S.stickBottom = true;
-      try { await writeMessage(S.activeId, { type: "poll", question, options: opts, multi, votes: {} }, "📊 " + question, null, { withReply: false }); }
+      const ci = Math.min(correct, opts.length - 1);
+      try { await writeMessage(S.activeId, { type: "poll", question, options: opts, multi: quiz ? false : multi, votes: {}, ...(anon ? { anon: true } : {}), ...(quiz ? { quiz: true, correct: ci } : {}) }, (quiz ? "🧠 " : "📊 ") + question, null, { withReply: false }); }
       catch (e) { sendFailed(e); }
     };
   };
@@ -3640,20 +3718,23 @@ function pollHtml(m) {
   for (const v of Object.values(votes)) { if (Array.isArray(v) && v.length) { voters++; v.forEach((i) => { if (counts[i] !== undefined) counts[i]++; }); } }
   const mine = votes[S.uid] || [];
   const max = Math.max(1, ...counts);
-  return `<div class="poll">
-    <div class="poll-q">${ic("poll")} ${esc(m.question)}</div>
-    <div class="poll-hint">${m.multi ? "Mehrere Antworten möglich" : "Eine Antwort wählen"}</div>
-    ${(m.options || []).map((o, i) => `<button class="poll-opt ${mine.includes(i) ? "on" : ""}" data-vote="${i}">
+  const answered = mine.length > 0;
+  const qcls = (i) => (m.quiz && answered ? (i === m.correct ? " right" : mine.includes(i) ? " wrong" : "") : "");
+  return `<div class="poll${m.quiz ? " quiz" : ""}">
+    <div class="poll-q">${ic("poll")} ${m.quiz ? "🧠 " : ""}${esc(m.question)}</div>
+    <div class="poll-hint">${[m.quiz ? "Quiz" : m.multi ? "Mehrere Antworten möglich" : "Eine Antwort wählen", m.anon ? "anonym" : ""].filter(Boolean).join(" · ")}</div>
+    ${(m.options || []).map((o, i) => `<button class="poll-opt ${mine.includes(i) ? "on" : ""}${qcls(i)}" data-vote="${i}">
       <span class="poll-check">${mine.includes(i) ? ic("check") : ""}</span>
       <span class="poll-label">${esc(o)}</span><span class="poll-count">${counts[i]}</span>
       <span class="poll-bar" style="width:${(counts[i] / max) * 100}%"></span></button>`).join("")}
-    <div class="poll-hint">${voters} ${voters === 1 ? "Stimme" : "Stimmen"}</div>
+    <div class="poll-hint">${m.quiz && answered ? (mine.includes(m.correct) ? "✅ Richtig! · " : "❌ Leider falsch · ") : ""}${voters} ${voters === 1 ? "Stimme" : "Stimmen"}${!m.anon && voters ? ` · <span class="link-btn" data-pollvoters="${esc(m.id)}">Wer hat abgestimmt?</span>` : ""}</div>
   </div>`;
 }
 async function votePoll(id, idx) {
   const m = S.msgs.find((x) => x.id === id);
   if (!m || m.type !== "poll" || !S.activeId) return;
   let mine = [...(m.votes?.[S.uid] || [])];
+  if (m.quiz && mine.length) { toast("Beim Quiz zählt die erste Antwort."); return; }
   if (mine.includes(idx)) mine = mine.filter((i) => i !== idx);
   else mine = m.multi ? [...mine, idx] : [idx];
   try { await updateDoc(doc(db, "chats", S.activeId, "messages", id), { [`votes.${S.uid}`]: mine }); }
@@ -5059,6 +5140,277 @@ function openBackupSheet() {
     };
     inp.click();
   };
+}
+
+/* ============================ Nexa 9.0 ============================ */
+/* ---------- 6. Bearbeitungsverlauf ---------- */
+function openEditHistory(id) {
+  const m = S.msgs.find((x) => x.id === id);
+  if (!m) return;
+  const versions = [...(m.history || [])].sort((a, b) => a.at - b.at);
+  openSheet(`<h2>${ic("history")} Bearbeitungsverlauf</h2>
+    <div class="edit-list">${versions.map((v, i) => `<div class="edit-ver"><span class="muted small">Version ${i + 1} · ${chatTime(new Date(v.at))} ${hhmm(new Date(v.at))}</span><p>${esc(v.t)}</p></div>`).join("")}
+    <div class="edit-ver now"><span class="muted small">Aktuell</span><p>${esc(m.text || "")}</p></div></div>`);
+}
+
+/* ---------- 7. Einladungslink, Beitritt, Freigabe ---------- */
+async function refreshInvite(c, code, approval = !!c.approval) {
+  await setDoc(doc(db, "invites", code), { chatId: c.id, name: (c.name || "Gruppe").slice(0, 40), approval: !!approval, by: S.uid, createdAt: serverTimestamp() });
+}
+async function shareGroupInvite(c) {
+  try {
+    let code = c.inviteCode;
+    if (!code) {
+      code = randomSalt().replace(/[^A-Za-z0-9]/g, "").slice(0, 12) || String(Date.now());
+      await refreshInvite(c, code);
+      await updateDoc(doc(db, "chats", c.id), { inviteCode: code });
+    }
+    const link = `${location.origin}${location.pathname}?join=${code}`;
+    openSheet(`<div class="center-col"><h2>Einladungslink</h2>
+      <p class="muted" style="margin-top:0">Wer den Link hat, kann ${c.approval ? "eine Beitrittsanfrage stellen" : "der Gruppe direkt beitreten"}.</p>
+      <div id="invQr" class="qr-box"><span class="spinner small"></span></div>
+      <div class="id-badge mono" style="font-size:12px;word-break:break-all">${esc(link)}</div>
+      <button class="btn-primary" id="invShare">${ic("share")} Link teilen</button>
+      <button class="btn-ghost full" id="invReset" style="color:var(--danger)">${ic("refresh")} Link zurücksetzen</button></div>`);
+    $("#invShare").onclick = () => {
+      const text = `Tritt meiner Nexa-Gruppe „${c.name || "Gruppe"}“ bei:\n${link}`;
+      if (navigator.share) navigator.share({ text }).catch(() => {}); else navigator.clipboard?.writeText(text).then(() => toast("Link kopiert"));
+    };
+    $("#invReset").onclick = async () => {
+      await deleteDoc(doc(db, "invites", code)).catch(() => {});
+      await updateDoc(doc(db, "chats", c.id), { inviteCode: null }).catch(() => {});
+      closeSheet(); toast("Alter Link ist jetzt ungültig");
+    };
+    try {
+      await loadScript(QR_LIB);
+      const qr = window.qrcode(0, "M"); qr.addData(link); qr.make();
+      const n = qr.getModuleCount(), cell = 8, size = n * cell;
+      let rects = "";
+      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) rects += `<rect x="${k * cell}" y="${r * cell}" width="${cell}" height="${cell}" rx="2"/>`;
+      if ($("#invQr")) $("#invQr").innerHTML = `<svg viewBox="-16 -16 ${size + 32} ${size + 32}"><rect x="-16" y="-16" width="${size + 32}" height="${size + 32}" rx="24" fill="#fff"/><g fill="#0b1020">${rects}</g></svg>`;
+    } catch { if ($("#invQr")) $("#invQr").remove(); }
+  } catch (e) { toast(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : errText(e), true); }
+}
+async function openJoin(code) {
+  try {
+    const inv = await getDoc(doc(db, "invites", code));
+    if (!inv.exists()) { toast("Dieser Einladungslink ist ungültig oder abgelaufen.", true); return; }
+    const d = inv.data();
+    if (S.chats.some((c) => c.id === d.chatId)) { setTab("chats"); openChat(d.chatId); return; }
+    openSheet(`<div class="center-col">${avatarHtml(null, d.name, "l", { group: true })}
+      <h2 style="margin-top:12px">${esc(d.name)}</h2>
+      <p class="muted" style="margin-top:0">Du wurdest in diese Gruppe eingeladen.${d.approval ? " Ein Admin muss deinen Beitritt bestätigen." : ""}</p>
+      <button class="btn-primary" id="joinGo">${ic("userAdd")} ${d.approval ? "Beitritt anfragen" : "Gruppe beitreten"}</button>
+      <button class="btn-ghost full" data-close>Abbrechen</button></div>`);
+    $("#joinGo").onclick = async () => {
+      try {
+        await updateDoc(doc(db, "chats", d.chatId), d.approval ? { requests: arrayUnion(S.uid), joinCode: code } : { members: arrayUnion(S.uid), joinCode: code });
+        closeSheet();
+        if (d.approval) { toast("Anfrage gesendet – ein Admin muss sie bestätigen."); return; }
+        toast(`Willkommen in „${d.name}“!`);
+        setTimeout(async () => {
+          await writeMessage(d.chatId, { type: "system", text: "ist über den Einladungslink beigetreten" }, `${S.me?.name || "Jemand"} ist beigetreten`, null, { withReply: false }).catch(() => {});
+          openChatWhenReady(d.chatId);
+        }, 800);
+      } catch (e) { toast(String(e?.code || "").includes("permission") ? "Beitritt nicht möglich – Link ungültig oder Regeln nicht aktuell." : errText(e), true); }
+    };
+  } catch (e) { toast(errText(e), true); }
+}
+
+/* ---------- 10. Threads ---------- */
+function openThread(pid) {
+  const cid = S.activeId;
+  const parent = S.msgs.find((x) => x.id === pid);
+  if (!cid || !parent) return;
+  openSheet(`<h2>${ic("thread")} Thread</h2>
+    <div class="thread-parent"><b>${esc(nameOf(parent.senderId))}</b><p>${esc(msgPreview(parent))}</p></div>
+    <div id="threadList" class="thread-list"><span class="spinner small"></span></div>
+    <div class="inline-row thread-input"><input id="threadIn" class="input" maxlength="4000" placeholder="Im Thread antworten …" autocomplete="off"><button id="threadSend" class="square-btn">${ic("send")}</button></div>`);
+  const unsub = onSnapshot(query(collection(db, "chats", cid, "messages"), where("threadOf", "==", pid)), (snap) => {
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((m) => !m.deleted).sort((a, b) => ms(a.createdAt) - ms(b.createdAt));
+    const el = $("#threadList"); if (!el) return;
+    el.innerHTML = list.length ? list.map((m) => `<div class="thread-msg ${m.senderId === S.uid ? "mine" : ""}"><b>${esc(nameOf(m.senderId))}</b><p>${richText(m)}</p><span class="muted small">${hhmm(toDate(m.createdAt) || new Date())}</span></div>`).join("")
+      : '<p class="muted center small">Noch keine Antworten – schreib die erste.</p>';
+    el.scrollTop = el.scrollHeight;
+  }, () => {});
+  const obs = new MutationObserver(() => { if ($("#sheet").hidden) { obs.disconnect(); unsub(); } });
+  obs.observe($("#sheet"), { attributes: true, attributeFilter: ["hidden"] });
+  const send = async () => {
+    const t = $("#threadIn").value.trim();
+    if (!t) return;
+    $("#threadIn").value = "";
+    try { await writeMessage(cid, { type: "text", text: t.slice(0, 4000), threadOf: pid }, "💬 " + t.slice(0, 100), null, { withReply: false }); }
+    catch (e) { sendFailed(e); }
+  };
+  $("#threadSend").onclick = send;
+  $("#threadIn").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
+  setTimeout(() => $("#threadIn")?.focus(), 150);
+}
+
+/* ---------- 12. Termine + 15. Kalender ---------- */
+function openEventCreator() {
+  const d = new Date(Date.now() + 86400e3); d.setHours(18, 0, 0, 0);
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  openSheet(`<h2>${ic("event")} Termin</h2>
+    <input id="evTitle" class="input" maxlength="80" placeholder="Was? z. B. Grillabend">
+    <input id="evAt" class="input" type="datetime-local" value="${local}">
+    <input id="evPlace" class="input" maxlength="100" placeholder="Wo? (optional)">
+    <button id="evGo" class="btn-primary">${ic("send")} Termin senden</button>`);
+  setTimeout(() => $("#evTitle")?.focus(), 120);
+  $("#evGo").onclick = async () => {
+    const title = $("#evTitle").value.trim(), at = new Date($("#evAt").value).getTime(), place = $("#evPlace").value.trim();
+    if (!title || !at) { toast("Bitte Titel und Zeit angeben", true); return; }
+    closeSheet(); S.stickBottom = true;
+    try { await writeMessage(S.activeId, { type: "event", title, at, ...(place ? { place } : {}), rsvp: {} }, "📅 " + title, null, { withReply: false }); }
+    catch (e) { sendFailed(e); }
+  };
+}
+function eventHtml(m) {
+  const d = new Date(m.at || 0), r = m.rsvp || {};
+  const cnt = (k) => Object.values(r).filter((v) => v === k).length;
+  const mine = r[S.uid];
+  const past = m.at < Date.now();
+  return `<div class="event-card">
+    <div class="ev-date"><b>${d.getDate()}</b><span>${d.toLocaleDateString("de-DE", { month: "short" })}</span></div>
+    <div class="ev-main"><b>${esc(m.title)}</b><span>${d.toLocaleDateString("de-DE", { weekday: "long" })}, ${hhmm(d)} Uhr${m.place ? ` · ${esc(m.place)}` : ""}</span>
+      <span class="muted small">✅ ${cnt("yes")} · 🤔 ${cnt("maybe")} · ❌ ${cnt("no")}${past ? " · vorbei" : ""}</span></div>
+    ${past ? "" : `<div class="ev-btns">${[["yes", "Dabei"], ["maybe", "Vielleicht"], ["no", "Nicht dabei"]].map(([k, l]) => `<button class="chip ${mine === k ? "on" : ""}" data-rsvp="${k}">${l}</button>`).join("")}</div>`}
+    <button class="ev-cal link-btn" data-ics="${esc(m.id)}">${ic("event")} In Kalender übernehmen</button>
+  </div>`;
+}
+async function setRsvp(id, val) {
+  const m = S.msgs.find((x) => x.id === id);
+  if (!m) return;
+  const same = m.rsvp?.[S.uid] === val;
+  try {
+    await updateDoc(doc(db, "chats", S.activeId, "messages", id), { [`rsvp.${S.uid}`]: same ? null : val });
+    if (!same && val === "yes" && m.at - 3600e3 > Date.now() && !reminders().some((r) => r.msgId === id)) {
+      LS.set("nexa-reminders", [...reminders(), { id: randomSalt().slice(0, 10), chatId: S.activeId, msgId: id, text: `📅 ${m.title} in 1 Stunde`, from: "Termin", at: m.at - 3600e3 }]);
+      toast("Zugesagt – ich erinnere dich 1 Stunde vorher ⏰");
+    }
+  } catch (e) { toast(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : errText(e), true); }
+}
+function exportIcs(m) {
+  const f = (t) => new Date(t).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const escI = (s) => String(s || "").replace(/[\;,]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nexa//DE", "BEGIN:VEVENT", `UID:${m.id}@nexa`, `DTSTAMP:${f(Date.now())}`,
+    `DTSTART:${f(m.at)}`, `DTEND:${f(m.at + 2 * 3600e3)}`, `SUMMARY:${escI(m.title)}`, ...(m.place ? [`LOCATION:${escI(m.place)}`] : []),
+    "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", `DESCRIPTION:${escI(m.title)}`, "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  saveBlobUrl(URL.createObjectURL(new Blob([ics], { type: "text/calendar" })), `${(m.title || "Termin").replace(/[^\wäöüÄÖÜß -]/g, "").trim() || "Termin"}.ics`, "text/calendar");
+}
+
+/* ---------- 13. Gemeinsame Listen ---------- */
+function openTodoCreator() {
+  openSheet(`<h2>${ic("todo")} Gemeinsame Liste</h2>
+    <input id="tdTitle" class="input" maxlength="60" placeholder="Titel, z. B. Einkaufsliste">
+    <textarea id="tdItems" class="input" rows="5" maxlength="2000" placeholder="Ein Punkt pro Zeile&#10;Milch&#10;Brot"></textarea>
+    <button id="tdGo" class="btn-primary">${ic("send")} Liste senden</button>`);
+  setTimeout(() => $("#tdTitle")?.focus(), 120);
+  $("#tdGo").onclick = async () => {
+    const title = $("#tdTitle").value.trim() || "Liste";
+    const items = $("#tdItems").value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 50).map((t) => ({ t: t.slice(0, 100), done: false }));
+    closeSheet(); S.stickBottom = true;
+    try { await writeMessage(S.activeId, { type: "todo", title, items }, "☑️ " + title, null, { withReply: false }); }
+    catch (e) { sendFailed(e); }
+  };
+}
+function todoHtml(m) {
+  const items = m.items || [];
+  const done = items.filter((i) => i.done).length;
+  return `<div class="todo-card"><div class="todo-head"><b>${esc(m.title || "Liste")}</b><span class="muted small">${done}/${items.length}</span></div>
+    ${items.map((it, i) => `<button class="todo-item ${it.done ? "done" : ""}" data-todo-i="${i}"><span class="todo-box">${it.done ? ic("check") : ""}</span><span>${esc(it.t)}</span>${it.done && it.by ? `<span class="muted small">${esc(nameOf(it.by))}</span>` : ""}</button>`).join("")}
+    <button class="todo-add link-btn" data-todo-add>${ic("add")} Punkt hinzufügen</button></div>`;
+}
+async function changeTodo(id, fn) {
+  const ref = doc(db, "chats", S.activeId, "messages", id);
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const items = fn([...(snap.data()?.items || [])]);
+      tx.update(ref, { items: items.slice(0, 80) });
+    });
+  } catch (e) { toast(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : errText(e), true); }
+}
+function toggleTodo(id, i) { changeTodo(id, (items) => { if (items[i]) items[i] = { ...items[i], done: !items[i].done, by: S.uid }; return items; }); }
+async function addTodoItem(id) {
+  const t = await askText({ title: "Neuer Punkt", max: 100, placeholder: "z. B. Butter" });
+  if (t) changeTodo(id, (items) => [...items, { t, done: false }]);
+}
+
+/* ---------- 14. Live-Standort ---------- */
+function openLocationSheet() {
+  openSheet(`<h2>${ic("place")} Standort</h2>
+    <div class="menu-list">
+      <button data-loc="now">${ic("place")} Aktuellen Standort senden</button>
+      <button data-loc="${15 * 60e3}">${ic("place")} Live-Standort · 15 Minuten</button>
+      <button data-loc="${3600e3}">${ic("place")} Live-Standort · 1 Stunde</button>
+      <button data-loc="${8 * 3600e3}">${ic("place")} Live-Standort · 8 Stunden</button>
+    </div>
+    <p class="muted small">Der Live-Standort wird aktualisiert, solange Nexa geöffnet ist. Du kannst ihn jederzeit beenden.</p>`);
+  $("#sheetBody").onclick = (e) => {
+    const b = e.target.closest("[data-loc]");
+    if (!b) return;
+    closeSheet();
+    if (b.dataset.loc === "now") sendLocation(); else startLive(Number(b.dataset.loc));
+  };
+}
+const LIVE = {};
+function startLive(duration) {
+  if (!navigator.geolocation) { toast("Standort wird hier nicht unterstützt.", true); return; }
+  const cid = S.activeId;
+  toast("Standort wird ermittelt …");
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const ref = doc(collection(db, "chats", cid, "messages"));
+    const until = Date.now() + duration;
+    try {
+      S.stickBottom = true;
+      await writeMessage(cid, { type: "liveloc", lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6), acc: Math.round(pos.coords.accuracy || 0), until, updatedAt: Date.now() }, "📍 Live-Standort", ref, { withReply: false });
+      LS.set("nexa-live", [...LS.get("nexa-live", []).filter((x) => x.until > Date.now()), { cid, id: ref.id, until }]);
+      watchLive(cid, ref.id, until);
+    } catch (e) { sendFailed(e); }
+  }, () => toast("Standortzugriff verweigert – bitte erlauben.", true), { enableHighAccuracy: true, timeout: 15000 });
+}
+function watchLive(cid, id, until) {
+  if (LIVE[id]) return;
+  let last = 0;
+  const w = navigator.geolocation.watchPosition(async (pos) => {
+    if (Date.now() > until) { stopLive(id, true); return; }
+    if (Date.now() - last < 15000) return;
+    last = Date.now();
+    await updateDoc(doc(db, "chats", cid, "messages", id), { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6), acc: Math.round(pos.coords.accuracy || 0), updatedAt: Date.now() }).catch(() => {});
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 10000 });
+  LIVE[id] = { w, cid, t: setTimeout(() => stopLive(id, true), Math.max(0, until - Date.now())) };
+}
+async function stopLive(id, auto = false) {
+  const l = LIVE[id];
+  const entry = LS.get("nexa-live", []).find((x) => x.id === id);
+  const cid = l?.cid || entry?.cid || S.activeId;
+  if (l) { navigator.geolocation.clearWatch(l.w); clearTimeout(l.t); delete LIVE[id]; }
+  LS.set("nexa-live", LS.get("nexa-live", []).filter((x) => x.id !== id));
+  if (!auto) { await updateDoc(doc(db, "chats", cid, "messages", id), { until: Date.now() }).catch(() => {}); toast("Live-Standort beendet"); }
+}
+function resumeLive() {
+  for (const x of LS.get("nexa-live", [])) if (x.until > Date.now()) watchLive(x.cid, x.id, x.until);
+  LS.set("nexa-live", LS.get("nexa-live", []).filter((x) => x.until > Date.now()));
+}
+function liveHtml(m, mine) {
+  const active = (m.until || 0) > Date.now();
+  const left = Math.max(0, Math.round(((m.until || 0) - Date.now()) / 60000));
+  const upd = m.updatedAt ? Math.round((Date.now() - m.updatedAt) / 60000) : null;
+  return `<div class="live-wrap">${locationHtml(m)}
+    <div class="live-bar ${active ? "on" : ""}">${active ? `<span class="live-dot"></span> Live · noch ${left >= 60 ? Math.round(left / 60) + " Std" : left + " Min"}${upd !== null ? ` · aktualisiert ${upd < 1 ? "gerade" : `vor ${upd} Min`}` : ""}` : "Live-Standort beendet"}
+    ${active && mine ? `<button class="link-btn" data-livestop="${esc(m.id)}">Beenden</button>` : ""}</div></div>`;
+}
+
+/* ---------- 16. Wer hat abgestimmt ---------- */
+function openPollVoters(id) {
+  const m = S.msgs.find((x) => x.id === id);
+  if (!m || m.anon) return;
+  const votes = m.votes || {};
+  openSheet(`<h2>${esc(m.question)}</h2>${(m.options || []).map((o, i) => {
+    const who = Object.entries(votes).filter(([, v]) => Array.isArray(v) && v.includes(i)).map(([u]) => nameOf(u));
+    return `<div class="voter-opt"><b>${esc(o)}${m.quiz && i === m.correct ? " ✅" : ""}</b><span class="muted small">${who.length ? who.map(esc).join(", ") : "Niemand"}</span></div>`;
+  }).join("")}`);
 }
 
 /* ============================ Los geht's ============================ */

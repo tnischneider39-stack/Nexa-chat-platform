@@ -262,6 +262,18 @@ NEU IN NEXA 8.5
 - Status: Einstellungen -> unter deinem Namen "Status festlegen" (verschwindet automatisch)
 - Sicherung: Einstellungen -> Sicherung & Wiederherstellung
 
+--------------------------------------------------------------------------
+NEU IN NEXA 9.0  (braucht die neuen Firestore-Regeln!)
+--------------------------------------------------------------------------
+- Bearbeitungsverlauf: bei bearbeiteten Nachrichten auf "bearbeitet" tippen
+- Gruppen: Einladungslink + QR, Beitritt mit Bestätigung, Kanal-Modus, Beschreibung & Regeln
+  (Gruppeninfo öffnen – als Admin)
+- Threads: in Gruppen Nachricht lange drücken -> "Im Thread antworten"
+- Termine: + -> Termin; Zusage/Vielleicht/Absage, Erinnerung 1 Std vorher, "In Kalender übernehmen"
+- Gemeinsame Listen: + -> Liste; alle können abhaken und Punkte hinzufügen
+- Live-Standort: + -> Standort -> 15 Min / 1 Std / 8 Std
+- Umfragen: zusätzlich anonym oder als Quiz; "Wer hat abgestimmt?"
+
 PROBLEME?
 - Nur das Nexa-Logo blinkt: config.js prüfen (Kommas, Anführungszeichen).
 - "Fast geschafft"-Seite: config.js enthält noch "HIER_EINFUEGEN".
