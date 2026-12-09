@@ -248,6 +248,20 @@ NEU IN NEXA 8.0
 - Mehrfachauswahl: Nachricht lange drücken -> Auswählen, weitere antippen
   -> kopieren, markieren oder löschen
 
+--------------------------------------------------------------------------
+NEU IN NEXA 8.5
+--------------------------------------------------------------------------
+- Chat sperren: Menü ⋮ -> Chat sperren (braucht eine App-Sperre)
+- Sprachnachricht vorhören: während der Aufnahme auf ■ tippen, anhören, senden oder verwerfen
+- Sprachnachrichten nacheinander: die nächste startet automatisch
+- Sticker: Emoji-Knopf -> ✨ Sticker -> "Aus Foto"; Bilder im Chat lange drücken -> "Als Sticker speichern"
+- Beliebiges Emoji als Reaktion: Nachricht lange drücken -> +
+- Chat-Ordner: Chat lange drücken -> Zu Ordner hinzufügen; Ordner erscheinen oben als Reiter
+- Suche in allen Chats: oben ins Suchfeld tippen – findet auch Nachrichtentexte
+- Hintergrund pro Chat: Menü ⋮ -> Hintergrund für diesen Chat (auch eigenes Foto)
+- Status: Einstellungen -> unter deinem Namen "Status festlegen" (verschwindet automatisch)
+- Sicherung: Einstellungen -> Sicherung & Wiederherstellung
+
 PROBLEME?
 - Nur das Nexa-Logo blinkt: config.js prüfen (Kommas, Anführungszeichen).
 - "Fast geschafft"-Seite: config.js enthält noch "HIER_EINFUEGEN".

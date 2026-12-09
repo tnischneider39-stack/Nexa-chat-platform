@@ -13,6 +13,7 @@ import {
 import {
   getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where,
   orderBy, limit, onSnapshot, serverTimestamp, runTransaction, arrayUnion, arrayRemove, writeBatch, Timestamp, getCountFromServer,
+  collectionGroup, getDocsFromCache,
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
 /* ============================ Konfiguration ============================ */
@@ -24,7 +25,7 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "8.0";
+const VERSION = "8.5";
 const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const SCAN_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const MAX_FILE_MB = 15;
@@ -119,6 +120,12 @@ const P = {
   note: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM21 5.59L18.41 3 15 6.41 18.59 10 21 7.59z",
   checkBox: "M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
   bolt2: "M7 2v11h3v9l7-12h-4l4-8z",
+  stopIc: "M6 6h12v12H6z",
+  upload: "M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z",
+  folder: "M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z",
+  sticker: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c.34 0 .67-.02 1-.05V20.4c-.33.04-.66.06-1 .06-4.66 0-8.45-3.79-8.45-8.46S7.34 3.55 12 3.55s8.45 3.79 8.45 8.45c0 .34-.02.67-.06 1h1.56c.03-.33.05-.66.05-1 0-5.52-4.48-10-10-10zm-3.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm7 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM12 17.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5zM15 22l7-7h-5c-1.1 0-2 .9-2 2v5z",
+  save: "M17 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z",
+  statusIc: "M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-13a5 5 0 100 10 5 5 0 000-10z",
   qr: "M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM13 13h2v2h-2zM15 15h2v2h-2zM13 17h2v2h-2zM17 17h2v2h-2zM19 19h2v2h-2zM15 19h2v2h-2zM17 13h2v2h-2zM19 15h2v2h-2z",
   file: "M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z",
   place: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z",
@@ -729,7 +736,8 @@ function renderChatListNow() {
   renderStoryRow(inArchive || !!q);
   const f = S.filter || "all";
   if (!inArchive && !q && f !== "all") {
-    chats = chats.filter((c) => f === "unread" ? isUnread(c) : f === "groups" ? c.type === "group" : f === "pinned" ? pinned.includes(c.id) : true);
+    const fo = f.startsWith("f:") ? folders().find((x) => "f:" + x.id === f) : null;
+    chats = chats.filter((c) => fo ? fo.chats.includes(c.id) : f === "unread" ? isUnread(c) : f === "groups" ? c.type === "group" : f === "pinned" ? pinned.includes(c.id) : true);
   }
   if (!inArchive) {
     chats.sort((a, b) => {
@@ -762,7 +770,7 @@ function renderChatListNow() {
             <span class="time ${unread ? "unread" : ""}">${chatTime(toDate(c.lastMessageAt))}</span>
           </div>
           <div class="row">
-            <span class="preview ${typing ? "typing" : unread ? "unread" : ""}">${previewHtml}</span>
+            <span class="preview ${typing ? "typing" : unread ? "unread" : ""}">${lockedChats().has(c.id) ? `${ic("lock")} Gesperrter Chat` : previewHtml}</span>
             ${unread && mentionsMe(c) ? '<span class="at-badge">@</span>' : ""}
             ${pinned.includes(c.id) ? `<span class="mini-ic">${ic("pin")}</span>` : ""}
             ${muted.has(c.id) ? `<span class="mini-ic">${ic("bellOff")}</span>` : ""}
@@ -773,7 +781,9 @@ function renderChatListNow() {
       </div>`;
   }).join("");
   const emptyText = inArchive ? "Keine archivierten Chats." : f === "unread" && !q ? "Alles gelesen ✨" : f === "groups" && !q ? "Noch keine Gruppen." : f === "pinned" && !q ? "Halte einen Chat gedrückt, um ihn anzuheften." : "Kein Chat gefunden.";
-  list.innerHTML = head + (html || `<p class="muted center" style="padding:30px">${emptyText}</p>`);
+  list.innerHTML = head + (html || (q ? "" : `<p class="muted center" style="padding:30px">${emptyText}</p>`));
+  if (q.length >= 2) searchAllMessages(q);
+  else if (!html) list.innerHTML = head + `<p class="muted center" style="padding:30px">${emptyText}</p>`;
 }
 
 /* ============================ Bedienung Hauptansicht ============================ */
@@ -783,6 +793,8 @@ function bindMain() {
   $("#search").addEventListener("input", renderChatList);
   $("#chatList").addEventListener("click", (e) => {
     if (Date.now() - (S.menuAt || 0) < 700) return;
+    const hit = e.target.closest("[data-hit]");
+    if (hit) { S.pendingJump = hit.dataset.hit; openChat(hit.dataset.hitChat); if (S.activeId === hit.dataset.hitChat) tryPendingJump(); return; }
     const arch = e.target.closest("[data-archive]");
     if (arch) { S.showArchive = arch.dataset.archive === "open"; renderChatListNow(); return; }
     const item = e.target.closest("[data-chat]");
@@ -832,6 +844,7 @@ function bindMain() {
   $("#micBtn").addEventListener("click", startRecording);
   $("#recCancel").addEventListener("click", () => stopRecording(true));
   $("#recSend").addEventListener("click", () => stopRecording(false));
+  $("#recStop").addEventListener("click", () => stopRecording(false, true));
   $("#attachBtn").addEventListener("click", openAttachMenu);
   $("#imgInput").addEventListener("change", (e) => {
     const files = [...e.target.files].filter((f) => f.type.startsWith("image/"));
@@ -941,12 +954,18 @@ function openChatWhenReady(id) {
 
 function openChat(id, push = true) {
   if (S.activeId === id) return;
+  if (lockedChats().has(id) && !S.chatUnlocked.has(id) && lockCfg()) {
+    S.afterUnlock = () => { S.chatUnlocked.add(id); openChat(id, push); };
+    showLock();
+    return;
+  }
   const wasOpen = !!S.activeId;
   closeChatSubs();
   stopAudio();
   S.activeId = id;
   S.activeChat = S.chats.find((c) => c.id === id) || null;
   if (unreadMarks().has(id)) setUnreadMark(id, false);
+  applyChatWallpaper(id);
   exitSelect();
   // Ab hier ist ungelesen → Trennlinie „Neue Nachrichten“
   S.unreadFrom = S.activeChat && isUnread(S.activeChat) ? ms(S.activeChat.lastRead?.[S.uid]) || 1 : 0;
@@ -1040,7 +1059,9 @@ function renderChatHead() {
   if (!c) return;
   const d = chatDisplay(c);
   const typing = typingText(c);
-  const sub = typing || (d.notes ? "Nur für dich sichtbar" : d.group ? `${c.members.length} Mitglieder` : lastSeenText(d.user));
+  const st = !d.group && !d.notes ? statusOf(d.user) : "";
+  const base = d.notes ? "Nur für dich sichtbar" : d.group ? `${c.members.length} Mitglieder` : lastSeenText(d.user);
+  const sub = typing || (st ? [st, base].filter(Boolean).join(" · ") : base);
   $("#chatHeadInfo").innerHTML = `
     ${avatarHtml(d.photo, d.title, "s", { online: d.online, group: d.group, gone: d.gone, icon: d.icon })}
     <div style="min-width:0">
@@ -1175,6 +1196,7 @@ function bubbleContent(m, d, mine) {
     return `${quote}<${can ? `button data-once="${esc(m.id)}"` : "div"} class="once-card ${m.viewed ? "seen" : ""}">
       <span class="once-ic">${ic("once")}</span><span><b>Foto · einmal ansehen</b><span>${state}</span></span></${can ? "button" : "div"}>${meta}`;
   }
+  if (m.type === "image" && m.sticker && safeImg(m.image)) return `<img class="sticker" src="${safeImg(m.image)}" alt="Sticker" loading="lazy">${meta}`;
   if (m.type === "image" && safeImg(m.image)) {
     if (m.text) return `${quote}<img data-img src="${safeImg(m.image)}" alt="Foto" loading="lazy"><div class="text caption">${richText(m)}</div>${meta}`;
     return `${quote}<img data-img src="${safeImg(m.image)}" alt="Foto" loading="lazy"><span class="meta overlay">${metaInner}</span>`;
@@ -1242,6 +1264,7 @@ function msgPreview(m) {
   if (m.type === "contact") return "👤 Kontakt: " + (m.name || "");
   if (m.type === "dice") return diceLabel(m);
   if (m.type === "image" && m.once) return "📸 Foto (einmal ansehen)";
+  if (m.type === "image" && m.sticker) return "✨ Sticker";
   if (m.type === "image" && m.text) return "📷 " + m.text;
   if (m.type === "video" && m.round) return "🎥 Videonachricht";
   return { image: "📷 Foto", video: "🎬 Video", audio: "🎤 Sprachnachricht" }[m.type] || m.text || "";
@@ -1262,6 +1285,7 @@ function openMsgMenu(id) {
   actions.push(`<button data-act="select">${ic("checkBox")} Auswählen</button>`);
   const reminded = reminders().find((r) => r.msgId === m.id);
   if (!m.deleted) actions.push(`<button data-act="remind">${ic("alarm")} ${reminded ? "Erinnerung löschen" : "Erinnere mich"}</button>`);
+  if (m.type === "image" && !m.once && safeImg(m.image)) actions.push(`<button data-act="mksticker">${ic("sticker")} ${m.sticker ? "Sticker speichern" : "Als Sticker speichern"}</button>`);
   if (!m.deleted && !m.once) actions.push(`<button data-act="forward">${ic("forward")} Weiterleiten</button>`);
   if (!m.deleted) actions.push(`<button data-act="star">${ic("star")} ${starredMap()[m.id] ? "Markierung entfernen" : "Markieren"}</button>`);
   if (canEdit) actions.push(`<button data-act="edit">${ic("edit")} Bearbeiten</button>`);
@@ -1270,12 +1294,13 @@ function openMsgMenu(id) {
   if (mine && !m.deleted) actions.push(`<button data-act="delall" class="danger">${ic("trash")} Für alle löschen</button>`);
   actions.push(`<button data-act="delme" class="danger">${ic("trash")} Für mich löschen</button>`);
   openSheet(`
-    ${!m.deleted && !locked ? `<div class="react-row">${REACTIONS.map((e) => `<button data-react="${e}" class="${m.reactions?.[S.uid] === e ? "on" : ""}">${e}</button>`).join("")}</div>` : ""}
+    ${!m.deleted && !locked ? `<div class="react-row">${[...new Set([...REACTIONS, ...(m.reactions?.[S.uid] && !REACTIONS.includes(m.reactions[S.uid]) ? [m.reactions[S.uid]] : [])])].map((e) => `<button data-react="${e}" class="${m.reactions?.[S.uid] === e ? "on" : ""}">${e}</button>`).join("")}<button data-react-more title="Anderes Emoji">${ic("add")}</button></div>` : ""}
     <div class="menu-preview">${esc(msgPreview(m))}</div>
     <div class="menu-list">${actions.join("")}</div>`);
   $("#sheetBody").onclick = async (e) => {
     const r = e.target.closest("[data-react]");
     if (r) { closeSheet(); toggleReaction(id, r.dataset.react); return; }
+    if (e.target.closest("[data-react-more]")) { openReactionPicker(id); return; }
     const a = e.target.closest("[data-act]");
     if (!a) return;
     closeSheet();
@@ -1283,6 +1308,7 @@ function openMsgMenu(id) {
     if (act === "reply") setReply(m);
     if (act === "copy") navigator.clipboard?.writeText(m.text || "").then(() => toast("Kopiert"));
     if (act === "speak") speakMessage(m);
+    if (act === "mksticker") saveStickerFrom(m.image, !!m.sticker);
     if (act === "select") enterSelect(m.id);
     if (act === "edit") setEdit(m);
     if (act === "forward") openForward(m);
@@ -1564,6 +1590,7 @@ async function startRecording() {
     const dur = (Date.now() - R.start) / 1000;
     if (dur < 1) { toast("Zu kurz – zum Senden ➤ antippen."); return; }
     const blob = new Blob(R.chunks, { type: R.rec.mimeType || R.chunks[0].type || "audio/webm" });
+    if (R.preview) { showVoicePreview(blob, dur, waveFrom(R.levels)); return; }
     await sendAudio(blob, dur, waveFrom(R.levels));
   };
   try {
@@ -1588,8 +1615,9 @@ async function startRecording() {
     if (s >= MAX_VOICE_SEC) stopRecording(false);
   }, 250);
 }
-function stopRecording(cancel) {
+function stopRecording(cancel, preview = false) {
   R.cancel = cancel;
+  R.preview = preview;
   if (R.rec && R.rec.state !== "inactive") R.rec.stop();
   else { $("#recBar").hidden = true; renderChatHead(); }
 }
@@ -1606,7 +1634,7 @@ async function toggleAudio(node) {
     AP.el = new Audio(url);
     AP.el.playbackRate = audioRate();
     ["timeupdate", "play", "pause"].forEach((ev) => AP.el.addEventListener(ev, syncAudioUI));
-    AP.el.addEventListener("ended", () => { AP.el.currentTime = 0; syncAudioUI(); });
+    AP.el.addEventListener("ended", () => { AP.el.currentTime = 0; syncAudioUI(); playNextAudio(id); });
     await AP.el.play();
   } catch { AP.id = null; toast("Sprachnachricht konnte nicht abgespielt werden", true); }
   syncAudioUI();
@@ -1844,6 +1872,9 @@ function openChatMenu() {
     <button data-act="media">${ic("image")} Medien</button>
     <button data-act="export">${ic("exportIc")} Chat exportieren</button>
     <button data-act="stats">${ic("stats")} Statistik</button>
+    <button data-act="wp">${ic("image")} Hintergrund für diesen Chat</button>
+    <button data-act="lockchat">${ic("lock")} ${lockedChats().has(c.id) ? "Chat-Sperre aufheben" : "Chat sperren"}</button>
+    <button data-act="folder">${ic("folder")} Zu Ordner hinzufügen</button>
     ${!isNotes(c) ? `<button data-act="ttl">${ic("timer")} Verschwindende Nachrichten: ${c.ttl ? ttlLabel(c.ttl) : "Aus"}</button>` : ""}
     <button data-act="pin">${ic("pin")} ${pinnedList().includes(c.id) ? "Loslösen" : "Anheften"}</button>
     <button data-act="archive">${ic("archive")} ${archivedSet().has(c.id) ? "Aus Archiv holen" : "Archivieren"}</button>
@@ -1861,6 +1892,9 @@ function openChatMenu() {
     if (a.dataset.act === "ttl") openTtlSheet(c);
     if (a.dataset.act === "export") exportChat(c);
     if (a.dataset.act === "stats") openChatStats(c);
+    if (a.dataset.act === "wp") openChatWallpaper(c.id);
+    if (a.dataset.act === "lockchat") toggleChatLock(c.id);
+    if (a.dataset.act === "folder") openFolderPicker(c.id);
     if (a.dataset.act === "pin") togglePin(c.id);
     if (a.dataset.act === "archive") { const now = toggleArchive(c.id); if (now) history.back(); }
     if (a.dataset.act === "mute") muteFlow(c.id, renderChatList);
@@ -1886,6 +1920,7 @@ function openContactInfo(uid) {
       <h2 style="margin-top:12px">${esc(displayName(uid))}</h2>
       ${nicks()[uid] ? `<p class="muted small" style="margin:0">Eigentlicher Name: ${esc(u.name)}</p>` : ""}
       ${u.about ? `<p class="muted" style="margin:0">${esc(u.about)}</p>` : ""}
+      ${statusOf(u) ? `<p class="status-pill">${ic("statusIc")} ${esc(statusOf(u))} · ${statusLeft(u)}</p>` : ""}
       <p class="muted small">${esc(lastSeenText(u))}</p>
       ${u.publicId ? idBadge(u.publicId) : ""}
       ${u.deleted ? "" : `<div class="contact-actions">
@@ -2063,6 +2098,7 @@ function renderSettings() {
       </label>
       <button class="name-edit" data-set="name">${esc(me.name)} ${ic("edit")}</button>
       <button class="about-edit" data-set="about">${esc(me.about || "Info hinzufügen …")}</button>
+      <button class="status-edit" data-set="status">${ic("statusIc")} ${statusOf(me) ? `${esc(statusOf(me))} <span class="muted">· ${statusLeft(me)}</span>` : "Status festlegen …"}</button>
       <div class="id-row">${idBadge(me.publicId)}<button class="icon-btn" data-set="qr" title="QR-Code">${ic("qr")}</button><button class="icon-btn" data-set="share" title="ID teilen">${ic("share")}</button></div>
     </div>
 
@@ -2078,6 +2114,8 @@ function renderSettings() {
     <div class="set-title">Nachrichten</div>
     <div class="set-group">
       ${row("starred", "star", "Markierte Nachrichten", `${Object.keys(starredMap()).length} markiert`)}
+      ${row("folders", "folder", "Chat-Ordner", folders().length ? folders().map((f) => f.name).join(", ") : "Eigene Kategorien wie Familie oder Arbeit")}
+      ${row("backup", "save", "Sicherung & Wiederherstellung", "Einstellungen, Notizen, Sticker … als Datei sichern")}
       ${row("snippets", "bolt2", "Textbausteine", snippets().length ? `${snippets().length} gespeichert – im Chat „/“ tippen` : "Häufige Texte mit „/kürzel“ einfügen")}
       ${row("archived", "archive", "Archivierte Chats", `${archivedSet().size} archiviert`)}
     </div>
@@ -2152,6 +2190,9 @@ async function onSettingsClick(e) {
     if (about !== null) await updateDoc(doc(db, "users", S.uid), { about });
   }
   if (k === "share") shareId();
+  if (k === "status") openStatusSheet();
+  if (k === "folders") openFolderManager();
+  if (k === "backup") openBackupSheet();
   if (k === "qr") showMyQr();
   if (k === "dnd") { setPref("dnd", !prefs().dnd); renderSettings(); }
   if (k === "dndtime") pickDndTime();
@@ -2312,10 +2353,19 @@ function showLock() {
     // In der Android-App direkt anzeigen; im Browser braucht es einen Fingertipp
     if (NATIVE) setTimeout(() => { if (!$("#lock").hidden) unlockWithBiometric(cfg); }, 350);
   }
+  if (S.afterUnlock) {
+    $("#lockHint").textContent = "Gesperrter Chat – " + $("#lockHint").textContent;
+    body.insertAdjacentHTML("beforeend", '<button id="lockCancel" class="link-btn">Abbrechen</button>');
+    $("#lockCancel").onclick = () => { S.afterUnlock = null; $("#lock").hidden = true; $("#lockBody").innerHTML = ""; };
+    return;
+  }
   body.insertAdjacentHTML("beforeend", '<button id="lockForgot" class="link-btn">Vergessen?</button>');
   $("#lockForgot").onclick = lockForgot;
 }
-function unlock() { lockTries = 0; $("#lock").hidden = true; $("#lockBody").innerHTML = ""; }
+function unlock() {
+  lockTries = 0; $("#lock").hidden = true; $("#lockBody").innerHTML = "";
+  const cb = S.afterUnlock; S.afterUnlock = null; cb?.();
+}
 function lockFail() {
   lockTries++;
   const inner = $("#lock .lock-inner");
@@ -3182,6 +3232,7 @@ function openChatItemMenu(id) {
       <button data-act="pin">${ic("pin")} ${pinnedList().includes(id) ? "Loslösen" : "Anheften"}</button>
       <button data-act="archive">${ic("archive")} ${archivedSet().has(id) ? "Aus Archiv holen" : "Archivieren"}</button>
       <button data-act="mute">${ic(isMuted(id) ? "bell" : "bellOff")} ${isMuted(id) ? "Benachrichtigungen einschalten" : "Stummschalten"}</button>
+      <button data-act="folder">${ic("folder")} Zu Ordner hinzufügen</button>
       ${unread ? `<button data-act="read">${ic("doneAll")} Als gelesen markieren</button>` : `<button data-act="unread">${ic("chat")} Als ungelesen markieren</button>`}
     </div>`);
   $("#sheetBody").onclick = (e) => {
@@ -3192,6 +3243,7 @@ function openChatItemMenu(id) {
     if (a.dataset.act === "archive") toggleArchive(id);
     if (a.dataset.act === "mute") muteFlow(id, renderChatListNow);
     if (a.dataset.act === "read") { setUnreadMark(id, false); renderChatListNow(); updateDoc(doc(db, "chats", id), { [`lastRead.${S.uid}`]: serverTimestamp() }).catch(() => {}); }
+    if (a.dataset.act === "folder") openFolderPicker(id);
     if (a.dataset.act === "unread") { setUnreadMark(id, true); renderChatListNow(); toast("Als ungelesen markiert"); }
   };
 }
@@ -3630,12 +3682,22 @@ function renderEmojiPanel(cat) {
   const cats = { "Häufig": recent.join(" "), ...EMOJI };
   const p = $("#emojiPanel");
   p.dataset.ready = "1";
-  p.innerHTML = `<div class="emoji-tabs">${Object.keys(cats).map((c) => `<button data-ecat="${esc(c)}" class="${c === cat ? "on" : ""}">${esc(c)}</button>`).join("")}</div>
+  if (cat === "Sticker") {
+    const st = stickers();
+    p.innerHTML = `<div class="emoji-tabs">${["Sticker", ...Object.keys(cats)].map((c) => `<button data-ecat="${esc(c)}" class="${c === cat ? "on" : ""}">${c === "Sticker" ? "✨ Sticker" : esc(c)}</button>`).join("")}</div>
+      <div class="sticker-grid"><button data-sticker-new title="Sticker aus Foto erstellen">${ic("add")}<span>Aus Foto</span></button>${st.map((d, i) => `<button data-sticker="${i}"><img src="${safeImg(d)}" alt=""></button>`).join("")}</div>
+      ${st.length ? "" : '<p class="muted small center">Erstelle Sticker aus deinen Fotos – oder halte einen Sticker im Chat gedrückt und speichere ihn.</p>'}`;
+    return;
+  }
+  p.innerHTML = `<div class="emoji-tabs">${["Sticker", ...Object.keys(cats)].map((c) => `<button data-ecat="${esc(c)}" class="${c === cat ? "on" : ""}">${c === "Sticker" ? "✨ Sticker" : esc(c)}</button>`).join("")}</div>
     <div class="emoji-grid">${cats[cat].split(" ").filter(Boolean).map((e) => `<button data-emoji="${e}">${e}</button>`).join("")}</div>`;
 }
 function onEmojiClick(e) {
   const cat = e.target.closest("[data-ecat]");
   if (cat) { renderEmojiPanel(cat.dataset.ecat); return; }
+  if (e.target.closest("[data-sticker-new]")) { createStickerFromFile(); return; }
+  const stb = e.target.closest("[data-sticker]");
+  if (stb) { sendSticker(stickers()[Number(stb.dataset.sticker)]); return; }
   const b = e.target.closest("[data-emoji]");
   if (!b) return;
   const emo = b.dataset.emoji;
@@ -3708,7 +3770,8 @@ function renderFilterChips(hide) {
   const unread = S.chats.filter((c) => isUnread(c) && !archivedSet().has(c.id)).length;
   const groups = S.chats.some((c) => c.type === "group");
   const pins = pinnedList().length;
-  const chips = [["all", "Alle"], ["unread", `Ungelesen${unread ? ` · ${unread}` : ""}`], ...(groups ? [["groups", "Gruppen"]] : []), ...(pins ? [["pinned", "Angeheftet"]] : [])];
+  const chips = [["all", "Alle"], ["unread", `Ungelesen${unread ? ` · ${unread}` : ""}`], ...(groups ? [["groups", "Gruppen"]] : []), ...(pins ? [["pinned", "Angeheftet"]] : []),
+    ...folders().map((fo) => ["f:" + fo.id, "📁 " + fo.name])];
   el.innerHTML = chips.map(([k, l]) => `<button data-filter="${k}" class="${f === k ? "on" : ""}">${esc(l)}</button>`).join("");
 }
 
@@ -4697,6 +4760,305 @@ async function onSelectBar(e) {
       exitSelect();
     };
   }
+}
+
+/* ============================ Nexa 8.5 ============================ */
+/* ---------- 3. Chat sperren ---------- */
+S.chatUnlocked = new Set();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") S.chatUnlocked?.clear(); });
+const lockedChats = () => new Set(LS.get("nexa-locked-chats", []));
+function toggleChatLock(id) {
+  const set = lockedChats();
+  if (set.has(id)) { set.delete(id); LS.set("nexa-locked-chats", [...set]); toast("Chat-Sperre aufgehoben"); renderChatList(); return; }
+  if (!lockCfg()) { toast("Lege zuerst eine App-Sperre (PIN, Passwort oder Fingerabdruck) fest.", true); openLockSheet(); return; }
+  set.add(id); LS.set("nexa-locked-chats", [...set]);
+  S.chatUnlocked.add(id);
+  toast("🔒 Chat gesperrt – beim Öffnen wird nach PIN oder Fingerabdruck gefragt");
+  renderChatList();
+}
+
+/* ---------- 17. Vorhören ---------- */
+function showVoicePreview(blob, dur, wave) {
+  document.getElementById("voicePrev")?.remove();
+  const url = URL.createObjectURL(blob);
+  const bar = document.createElement("footer");
+  bar.id = "voicePrev"; bar.className = "composer voice-prev";
+  bar.innerHTML = `<button class="icon-btn" data-vp="del" title="Verwerfen">${ic("trash")}</button>
+    <button class="aplay" data-vp="play">${ic("play")}</button>
+    <div class="wave">${(wave.length ? wave : Array(40).fill(3)).map((v) => `<i style="height:${Math.max(12, v * 10)}%"></i>`).join("")}</div>
+    <span class="adur">${fmtDur(dur)}</span>
+    <button class="send-btn" data-vp="send" title="Senden">${ic("send")}</button>`;
+  $("#composer").hidden = true;
+  $("#composer").after(bar);
+  const audio = new Audio(url);
+  const bars = bar.querySelectorAll(".wave i");
+  const sync = () => {
+    bar.querySelector("[data-vp=play]").innerHTML = ic(audio.paused ? "play" : "pause");
+    const p = audio.duration && isFinite(audio.duration) ? audio.currentTime / audio.duration : audio.currentTime / dur;
+    bars.forEach((b, i) => b.classList.toggle("on", i / bars.length < p));
+  };
+  ["timeupdate", "play", "pause", "ended"].forEach((ev) => audio.addEventListener(ev, sync));
+  const close = () => { audio.pause(); URL.revokeObjectURL(url); bar.remove(); $("#composer").hidden = false; };
+  bar.onclick = async (e) => {
+    const b = e.target.closest("[data-vp]");
+    if (!b) return;
+    if (b.dataset.vp === "play") audio.paused ? audio.play() : audio.pause();
+    if (b.dataset.vp === "del") { close(); toast("Sprachnachricht verworfen"); }
+    if (b.dataset.vp === "send") { close(); await sendAudio(blob, dur, wave); }
+  };
+}
+
+/* ---------- 18. Nächste Sprachnachricht ---------- */
+function playNextAudio(id) {
+  const visible = S.msgs.filter((m) => !m.deleted && m.type !== "system" && !hiddenMsgs().has(m.id));
+  const i = visible.findIndex((m) => m.id === id);
+  const next = i >= 0 ? visible[i + 1] : null;
+  if (!next || next.type !== "audio") return;
+  const node = document.querySelector(`[data-audio="${CSS.escape(next.id)}"]`);
+  if (node) setTimeout(() => toggleAudio(node), 350);
+}
+
+/* ---------- 19. Sticker ---------- */
+const stickers = () => LS.get("nexa-stickers", []);
+async function makeSticker(src) {
+  const img = await loadImage(src);
+  const size = 256, s = Math.min(img.width, img.height);
+  const c = document.createElement("canvas"); c.width = c.height = size;
+  const x = c.getContext("2d");
+  x.beginPath(); x.roundRect ? x.roundRect(0, 0, size, size, 36) : x.rect(0, 0, size, size); x.clip();
+  x.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+  const webp = c.toDataURL("image/webp", 0.8);
+  return webp.startsWith("data:image/webp") ? webp : c.toDataURL("image/png");
+}
+function addSticker(data) {
+  const list = stickers().filter((d) => d !== data);
+  LS.set("nexa-stickers", [data, ...list].slice(0, 40));
+}
+async function saveStickerFrom(src, isSticker) {
+  try { addSticker(isSticker ? src : await makeSticker(src)); toast("✨ Sticker gespeichert – findest du bei den Emojis"); }
+  catch { toast("Sticker konnte nicht erstellt werden", true); }
+}
+function createStickerFromFile() {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    const url = URL.createObjectURL(f);
+    try { addSticker(await makeSticker(url)); renderEmojiPanel("Sticker"); toast("✨ Sticker erstellt"); }
+    catch { toast("Sticker konnte nicht erstellt werden", true); }
+    finally { URL.revokeObjectURL(url); }
+  };
+  inp.click();
+}
+async function sendSticker(data) {
+  if (!data || !S.activeId) return;
+  S.stickBottom = true;
+  toggleEmojiPanel(false);
+  try { await writeMessage(S.activeId, { type: "image", image: data, sticker: true }, "✨ Sticker"); } catch (e) { sendFailed(e); }
+}
+
+/* ---------- 20. Beliebiges Emoji als Reaktion ---------- */
+function openReactionPicker(id) {
+  const all = Object.values(EMOJI).join(" ").split(" ").filter(Boolean);
+  openSheet(`<h2>Reaktion wählen</h2><div class="emoji-grid react-pick">${all.map((e) => `<button data-pick="${e}">${e}</button>`).join("")}</div>`);
+  $("#sheetBody").onclick = (e) => {
+    const b = e.target.closest("[data-pick]");
+    if (!b) return;
+    closeSheet(); toggleReaction(id, b.dataset.pick);
+  };
+}
+
+/* ---------- 23. Chat-Ordner ---------- */
+const folders = () => LS.get("nexa-folders", []);
+function openFolderPicker(chatId) {
+  const list = folders();
+  openSheet(`<h2>Ordner</h2>
+    <div class="menu-list">${list.map((f) => `<button data-fo="${esc(f.id)}">${ic(f.chats.includes(chatId) ? "checkBox" : "folder")} ${esc(f.name)}</button>`).join("") || '<p class="muted center">Noch keine Ordner.</p>'}</div>
+    <button class="btn-ghost full" id="foNew">${ic("add")} Neuer Ordner</button>`);
+  $("#sheetBody").onclick = (e) => {
+    const b = e.target.closest("[data-fo]");
+    if (!b) return;
+    const arr = folders(); const f = arr.find((x) => x.id === b.dataset.fo);
+    f.chats = f.chats.includes(chatId) ? f.chats.filter((x) => x !== chatId) : [...f.chats, chatId];
+    LS.set("nexa-folders", arr); openFolderPicker(chatId); renderChatList();
+  };
+  $("#foNew").onclick = async () => {
+    const name = await askText({ title: "Neuer Ordner", max: 20, placeholder: "z. B. Familie" });
+    if (!name) return;
+    LS.set("nexa-folders", [...folders(), { id: randomSalt().slice(0, 8), name, chats: [chatId] }]);
+    toast(`In „${name}“ eingeordnet`); renderChatList();
+  };
+}
+function openFolderManager() {
+  const list = folders();
+  openSheet(`<h2>Chat-Ordner</h2><p class="muted" style="margin-top:0">Ordner erscheinen oben als Reiter. Chats ordnest du über langes Drücken in der Chatliste zu.</p>
+    <div class="menu-list">${list.map((f) => `<button data-ren="${esc(f.id)}">${ic("folder")} <span style="flex:1">${esc(f.name)} <span class="muted small">· ${f.chats.length}</span></span><span data-delf="${esc(f.id)}">${ic("trash")}</span></button>`).join("") || '<p class="muted center">Noch keine Ordner.</p>'}</div>
+    <button class="btn-primary" id="foAdd">${ic("add")} Ordner anlegen</button>`);
+  $("#sheetBody").onclick = async (e) => {
+    const del = e.target.closest("[data-delf]");
+    if (del) { LS.set("nexa-folders", folders().filter((f) => f.id !== del.dataset.delf)); if (S.filter === "f:" + del.dataset.delf) S.filter = "all"; openFolderManager(); renderChatList(); return; }
+    const ren = e.target.closest("[data-ren]");
+    if (ren) {
+      const arr = folders(); const f = arr.find((x) => x.id === ren.dataset.ren);
+      const name = await askText({ title: "Ordner umbenennen", value: f.name, max: 20 });
+      if (name) { f.name = name; LS.set("nexa-folders", arr); renderChatList(); }
+      openFolderManager();
+    }
+  };
+  $("#foAdd").onclick = async () => {
+    const name = await askText({ title: "Neuer Ordner", max: 20, placeholder: "z. B. Arbeit" });
+    if (name) LS.set("nexa-folders", [...folders(), { id: randomSalt().slice(0, 8), name, chats: [] }]);
+    openFolderManager(); renderChatList();
+  };
+}
+
+/* ---------- 24. Suche in allen Chats (aus dem Gerätespeicher, kostenlos) ---------- */
+let searchSeq = 0, msgCache = { at: 0, docs: [] };
+async function searchAllMessages(q) {
+  const seq = ++searchSeq;
+  await new Promise((r) => setTimeout(r, 250));
+  if (seq !== searchSeq) return;
+  try {
+    if (Date.now() - msgCache.at > 20000) {
+      const snap = await getDocsFromCache(collectionGroup(db, "messages"));
+      msgCache = { at: Date.now(), docs: snap.docs.map((d) => ({ id: d.id, chatId: d.ref.parent.parent?.id, ...d.data() })) };
+    }
+    if (seq !== searchSeq) return;
+    const needle = q.toLowerCase();
+    const chatIds = new Set(S.chats.map((c) => c.id));
+    const hits = msgCache.docs
+      .filter((m) => m.type === "text" && !m.deleted && chatIds.has(m.chatId) && !lockedChats().has(m.chatId) && String(m.text || "").toLowerCase().includes(needle))
+      .sort((a, b) => ms(b.createdAt) - ms(a.createdAt)).slice(0, 30);
+    const list = $("#chatList");
+    list.querySelector(".msg-hits")?.remove();
+    const html = hits.length ? hits.map((m) => {
+      const c = S.chats.find((x) => x.id === m.chatId); const d = chatDisplay(c);
+      const t = String(m.text); const i = t.toLowerCase().indexOf(needle);
+      const snip = (i > 30 ? "…" + t.slice(i - 25) : t).slice(0, 110);
+      const marked = esc(snip).replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), (x) => `<mark>${x}</mark>`);
+      return `<button class="hit-row" data-hit="${esc(m.id)}" data-hit-chat="${esc(m.chatId)}">${avatarHtml(d.photo, d.title, "s", { group: d.group })}
+        <span class="hit-main"><span class="hit-top"><b>${esc(d.title)}</b><span class="muted small">${chatTime(toDate(m.createdAt))}</span></span>
+        <span class="hit-text">${m.senderId === S.uid ? "Du: " : ""}${marked}</span></span></button>`;
+    }).join("") : "";
+    const hasChats = list.querySelector("[data-chat]");
+    list.insertAdjacentHTML("beforeend", `<div class="msg-hits">${hits.length ? `<div class="hits-title">Nachrichten · ${hits.length}${hits.length === 30 ? "+" : ""}</div>${html}` : hasChats ? "" : `<p class="muted center" style="padding:30px">Nichts gefunden.</p>`}</div>`);
+  } catch { /* Gerätespeicher nicht verfügbar */ }
+}
+
+/* ---------- 25. Hintergrund pro Chat ---------- */
+const chatWps = () => LS.get("nexa-chat-wp", {});
+function applyChatWallpaper(id) {
+  const box = $("#messages");
+  const w = id ? chatWps()[id] : null;
+  box.removeAttribute("data-wp");
+  box.style.backgroundImage = ""; box.style.backgroundSize = ""; box.style.backgroundPosition = "";
+  if (!w) return;
+  if (w.startsWith("data:image/")) {
+    box.dataset.wp = "photo";
+    box.style.backgroundImage = `linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.28)), url("${w}")`;
+    box.style.backgroundSize = "cover"; box.style.backgroundPosition = "center";
+  } else box.dataset.wp = w;
+}
+function openChatWallpaper(id) {
+  const cur = chatWps()[id] || "";
+  const opts = { "": "Wie in den Einstellungen", none: "Keiner", ...Object.fromEntries(Object.entries(WALLPAPERS).filter(([k]) => k !== "none")) };
+  openSheet(`<h2>Hintergrund für diesen Chat</h2>
+    <div class="menu-list">${Object.entries(opts).map(([k, l]) => `<button data-wp="${k}">${ic(cur === k ? "checkBox" : "image")} ${esc(l)}</button>`).join("")}
+      <button data-wp="photo">${ic(cur.startsWith("data:") ? "checkBox" : "camera")} Eigenes Foto …</button></div>`);
+  $("#sheetBody").onclick = (e) => {
+    const b = e.target.closest("[data-wp]");
+    if (!b) return;
+    const set = (v) => { const map = chatWps(); if (v) map[id] = v; else delete map[id]; try { LS.set("nexa-chat-wp", map); } catch { toast("Speicher voll – Bild zu groß", true); } applyChatWallpaper(S.activeId); };
+    if (b.dataset.wp !== "photo") { set(b.dataset.wp); closeSheet(); return; }
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return;
+      const url = URL.createObjectURL(f);
+      try {
+        const img = await loadImage(url);
+        const r = Math.min(1, 1000 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas"); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        set(c.toDataURL("image/jpeg", 0.7)); closeSheet(); toast("Hintergrund gesetzt");
+      } catch { toast("Bild konnte nicht geladen werden", true); }
+      finally { URL.revokeObjectURL(url); }
+    };
+    inp.click();
+  };
+}
+
+/* ---------- 28. Status mit Ablaufzeit ---------- */
+function statusOf(u) {
+  if (!u?.status) return "";
+  if (u.statusUntil && Number(u.statusUntil) < Date.now()) return "";
+  return u.status;
+}
+function statusLeft(u) {
+  if (!u?.statusUntil) return "ohne Ablauf";
+  const d = new Date(Number(u.statusUntil));
+  return `bis ${chatTime(d) === "Heute" || /^\d\d:\d\d$/.test(chatTime(d)) ? "" : chatTime(d) + " "}${hhmm(d)}`;
+}
+function openStatusSheet() {
+  const me = S.me || {};
+  const quick = ["💼 Bei der Arbeit", "🏃 Beim Sport", "🎧 Hör gerade Musik", "🚗 Unterwegs", "😴 Schlafe", "🏖️ Im Urlaub", "📚 Lerne gerade"];
+  openSheet(`<h2>Status</h2><p class="muted" style="margin-top:0">Deine Kontakte sehen ihn im Chat. Er verschwindet automatisch.</p>
+    <input id="stText" class="input" maxlength="60" placeholder="Was machst du gerade?" value="${esc(statusOf(me))}">
+    <div class="chip-row">${quick.map((q) => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+    <span class="label">Wie lange?</span>
+    <div class="chip-row" id="stDur">${[["1h", "1 Stunde"], ["4h", "4 Stunden"], ["today", "Heute"], ["week", "1 Woche"], ["", "Ohne Ablauf"]].map(([k, l], i) => `<button class="chip ${i === 1 ? "on" : ""}" data-d="${k}">${l}</button>`).join("")}</div>
+    <button id="stSave" class="btn-primary">${ic("statusIc")} Status setzen</button>
+    ${statusOf(me) ? `<button id="stClear" class="btn-ghost full">Status entfernen</button>` : ""}`);
+  let dur = "4h";
+  $("#sheetBody").addEventListener("click", (e) => {
+    const q = e.target.closest("[data-q]"); if (q) $("#stText").value = q.dataset.q;
+    const d = e.target.closest("[data-d]");
+    if (d) { dur = d.dataset.d; document.querySelectorAll("#stDur .chip").forEach((x) => x.classList.toggle("on", x === d)); }
+  });
+  $("#stSave").onclick = async () => {
+    const text = $("#stText").value.trim();
+    if (!text) { toast("Bitte einen Status eingeben", true); return; }
+    const now = new Date();
+    const end = dur === "1h" ? Date.now() + 3600e3 : dur === "4h" ? Date.now() + 4 * 3600e3 : dur === "week" ? Date.now() + 7 * 86400e3
+      : dur === "today" ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59).getTime() : 0;
+    try { await updateDoc(doc(db, "users", S.uid), { status: text, statusUntil: end || null }); closeSheet(); toast("Status gesetzt"); }
+    catch (e) { toast(errText(e), true); }
+  };
+  if ($("#stClear")) $("#stClear").onclick = async () => { await updateDoc(doc(db, "users", S.uid), { status: null, statusUntil: null }).catch(() => {}); closeSheet(); toast("Status entfernt"); };
+}
+
+/* ---------- 29. Sicherung & Wiederherstellung ---------- */
+const BACKUP_SKIP = new Set(["nexa-lock", "nexa-uid"]);
+function openBackupSheet() {
+  openSheet(`<h2>Sicherung</h2>
+    <p class="muted" style="margin-top:0">Sichert alles, was nur auf diesem Gerät liegt: Einstellungen, Notizen, Textbausteine, Sticker, Ordner, Markierungen, Spitznamen, Entwürfe und Hintergründe. Deine Chats selbst liegen sicher in der Cloud. Die App-Sperre wird aus Sicherheitsgründen nicht mitgesichert.</p>
+    <button id="bkSave" class="btn-primary">${ic("download")} Sicherung erstellen</button>
+    <button id="bkLoad" class="btn-ghost full">${ic("upload")} Sicherung einspielen</button>`);
+  $("#bkSave").onclick = async () => {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k.startsWith("nexa-") && !BACKUP_SKIP.has(k)) data[k] = localStorage.getItem(k);
+    }
+    const blob = new Blob([JSON.stringify({ app: "Nexa", version: VERSION, at: new Date().toISOString(), data }, null, 1)], { type: "application/json" });
+    const d = new Date();
+    await saveBlobUrl(URL.createObjectURL(blob), `Nexa-Sicherung-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`, "application/json");
+    closeSheet();
+  };
+  $("#bkLoad").onclick = () => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/json,.json";
+    inp.onchange = async () => {
+      try {
+        const j = JSON.parse(await inp.files[0].text());
+        if (j.app !== "Nexa" || typeof j.data !== "object") throw new Error();
+        const keys = Object.keys(j.data).filter((k) => k.startsWith("nexa-") && !BACKUP_SKIP.has(k));
+        if (!confirm(`${keys.length} Einträge aus der Sicherung vom ${new Date(j.at).toLocaleString("de-DE")} einspielen? Vorhandene Einstellungen werden ersetzt.`)) return;
+        keys.forEach((k) => localStorage.setItem(k, String(j.data[k])));
+        toast("Sicherung eingespielt – Nexa startet neu …");
+        setTimeout(() => location.reload(), 900);
+      } catch { toast("Das ist keine gültige Nexa-Sicherung.", true); }
+    };
+    inp.click();
+  };
 }
 
 /* ============================ Los geht's ============================ */
