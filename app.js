@@ -25,7 +25,7 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "10.1";
+const VERSION = "10.2";
 const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const SCAN_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const MAX_FILE_MB = 15;
@@ -121,6 +121,10 @@ const P = {
   checkBox: "M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
   bolt2: "M7 2v11h3v9l7-12h-4l4-8z",
   stopIc: "M6 6h12v12H6z",
+  today: "M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-2 .9-2 2v14a2 2 0 002 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z",
+  contacts: "M20 0H4v2h16V0zM4 24h16v-2H4v2zM20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-8 2.75c1.24 0 2.25 1.01 2.25 2.25s-1.01 2.25-2.25 2.25S9.75 10.24 9.75 9 10.76 6.75 12 6.75zM17 17H7v-1.5c0-1.67 3.33-2.5 5-2.5s5 .83 5 2.5V17z",
+  bookmark: "M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z",
+  focus: "M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm-7 7H3v4c0 1.1.9 2 2 2h4v-2H5v-4zM5 5h4V3H5c-1.1 0-2 .9-2 2v4h2V5zm14-2h-4v2h4v4h2V5c0-1.1-.9-2-2-2zm0 16h-4v2h4c1.1 0 2-.9 2-2v-4h-2v4z",
   favorite: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
   formatIc: "M5 17v2h14v-2H5zm4.5-4.2h5l.9 2.2h2.1L12.75 4h-1.5L6.5 15h2.1l.9-2.2zM12 5.98L13.87 11h-3.74L12 5.98z",
   atIc: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10h5v-2h-5c-4.34 0-8-3.66-8-8s3.66-8 8-8 8 3.66 8 8v1.43c0 .79-.71 1.57-1.5 1.57s-1.5-.78-1.5-1.57V12c0-2.76-2.24-5-5-5s-5 2.24-5 5 2.24 5 5 5c1.38 0 2.64-.56 3.54-1.47.65.89 1.77 1.47 2.96 1.47 1.97 0 3.5-1.6 3.5-3.57V12c0-5.52-4.48-10-10-10zm0 13c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z",
@@ -585,6 +589,7 @@ function startApp() {
   setInterval(processScheduled, 20000);
   setInterval(processReminders, 15000);
   setTimeout(resumeLive, 4000);
+  if (prefs().startTab && prefs().startTab !== "chats") setTimeout(() => { if (!S.activeId) setTab(prefs().startTab); }, 300);
   setTimeout(() => e2eInit().catch(() => {}), 1500);
   setTimeout(processReminders, 3000);
   try { if (prefs().secure) NATIVE?.setSecure?.(true); } catch {}
@@ -682,8 +687,10 @@ function setTab(tab) {
   $("#tabChats").classList.toggle("active", tab === "chats");
   $("#tabCalls").classList.toggle("active", tab === "calls");
   $("#tabSettings").classList.toggle("active", tab === "settings");
+  $("#tabToday").classList.toggle("active", tab === "today");
   const title = $("#tabTitle");
-  title.textContent = { chats: "nexa", calls: "Anrufe", settings: "Einstellungen" }[tab];
+  title.textContent = { chats: "nexa", calls: "Anrufe", settings: "Einstellungen", today: "Heute" }[tab];
+  if (tab === "today") renderToday();
   title.classList.toggle("plain", tab !== "chats");
   if (tab === "calls") { LS.set("nexa-calls-seen", Date.now()); renderCalls(); }
   if (tab === "settings") renderSettings();
@@ -757,6 +764,7 @@ function renderChatListNow() {
   const pinned = pinnedList();
   const draftMap = drafts();
   const inArchive = !!S.showArchive && !q;
+  autoArchive();
   const reqs = S.chats.filter((c) => isRequest(c) && !declinedSet().has(c.id));
   if (S.showRequests && !reqs.length) S.showRequests = false;
   let chats = S.chats.filter((c) => !declinedSet().has(c.id) && (S.showRequests ? isRequest(c) : q ? true : !isRequest(c) && (inArchive ? archived.has(c.id) : !archived.has(c.id))));
@@ -765,7 +773,8 @@ function renderChatListNow() {
   const f = S.filter || "all";
   if (!inArchive && !q && f !== "all") {
     const fo = f.startsWith("f:") ? folders().find((x) => "f:" + x.id === f) : null;
-    chats = chats.filter((c) => fo ? fo.chats.includes(c.id) : f === "unread" ? isUnread(c) : f === "groups" ? c.type === "group" : f === "pinned" ? pinned.includes(c.id) : true);
+    chats = chats.filter((c) => fo ? fo.chats.includes(c.id) : f === "unread" ? isUnread(c) : f === "groups" ? c.type === "group" : f === "pinned" ? pinned.includes(c.id)
+      : f === "mentions" ? mentionsMe(c) && isUnread(c) : f === "favs" ? c.type !== "group" && favs().has(otherMember(c)) : true);
   }
   if (!inArchive) {
     chats.sort((a, b) => {
@@ -1152,6 +1161,7 @@ function renderChatHead() {
   $("#audioCallBtn").disabled = $("#videoCallBtn").disabled = !!blocked;
 
   renderPinBar();
+  renderChatNoteBar();
   const bar = $("#blockedBar");
   if (gone) {
     bar.hidden = false; bar.innerHTML = "Dieses Konto wurde gelöscht. Du kannst hier keine Nachrichten mehr senden.";
@@ -1180,8 +1190,10 @@ function rerenderMessages() {
   const box = $("#messages");
   const hidden = hiddenMsgs();
   const now = Date.now();
-  const msgs = (S.msgs || []).filter((m) => !hidden.has(m.id) && !m.threadOf && !(m.expiresAt && ms(m.expiresAt) < now));
+  const tagF = isNotes(S.activeChat) && S.noteTag ? S.noteTag.toLowerCase() : "";
+  const msgs = (S.msgs || []).filter((m) => !hidden.has(m.id) && !m.threadOf && !(m.expiresAt && ms(m.expiresAt) < now) && (!tagF || String(m.text || "").toLowerCase().includes(tagF)));
   setTimeout(updateMentionJump, 0);
+  renderNoteTags();
   S.threadCounts = {};
   for (const m of S.msgs || []) if (m.threadOf && !m.deleted) S.threadCounts[m.threadOf] = (S.threadCounts[m.threadOf] || 0) + 1;
   cleanupExpired();
@@ -1269,6 +1281,7 @@ function richText(m) {
     .replace(/(^|[\s(])~([^~\n]+)~(?=[\s).,!?:;]|$)/g, "$1<s>$2</s>");
   h = h.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer"${linkRisk(u.replace(/&amp;/g, "&")) ? ' class="risky"' : ""}>${u}</a>`);
   if (prefs().smartDetect !== false) h = smartDetect(h, m);
+  h = h.replace(/(^|\s)(#[A-Za-zÄÖÜäöüß0-9_]{2,30})(?![^<]*>)/g, '$1<span class="hashtag">$2</span>');
   if (m.mentionAll) h = h.replace(/(^|\s)@alle\b/g, `$1<span class="mention me">@alle</span>`);
   for (const uid of m.mentions || []) {
     const n = esc(uid === S.uid ? S.me?.name : S.users.get(uid)?.name || "");
@@ -1396,6 +1409,7 @@ function openMsgMenu(id) {
   if (!m.deleted && m.type === "text") actions.push(`<button data-act="copy">${ic("copy")} Text kopieren</button>`);
   if (!m.deleted && m.type === "text" && "speechSynthesis" in window) actions.push(`<button data-act="speak">${ic("speak")} Vorlesen</button>`);
   actions.push(`<button data-act="select">${ic("checkBox")} Auswählen</button>`);
+  actions.push(`<button data-act="bookmark">${ic("bookmark")} ${bookmarks()[S.activeId] === m.id ? "Lesezeichen entfernen" : "Lesezeichen hier setzen"}</button>`);
   const reminded = reminders().find((r) => r.msgId === m.id);
   if (!m.deleted) actions.push(`<button data-act="remind">${ic("alarm")} ${reminded ? "Erinnerung löschen" : "Erinnere mich"}</button>`);
   if (m.type === "image" && !m.once && safeImg(m.image)) actions.push(`<button data-act="mksticker">${ic("sticker")} ${m.sticker ? "Sticker speichern" : "Als Sticker speichern"}</button>`);
@@ -1422,6 +1436,7 @@ function openMsgMenu(id) {
     if (act === "copy") navigator.clipboard?.writeText(m.text || "").then(() => toast("Kopiert"));
     if (act === "speak") speakMessage(m);
     if (act === "partquote") openPartQuote(m);
+    if (act === "bookmark") { const b = bookmarks(); if (b[S.activeId] === m.id) delete b[S.activeId]; else b[S.activeId] = m.id; LS.set("nexa-bookmarks", b); toast(b[S.activeId] ? "🔖 Lesezeichen gesetzt – über ⋮ springst du zurück" : "Lesezeichen entfernt"); }
     if (act === "reactors") openReactors(m);
     if (act === "thread") openThread(m.id);
     if (act === "mksticker") saveStickerFrom(m.image, !!m.sticker);
@@ -2048,6 +2063,9 @@ function openChatMenu() {
     <button data-act="export">${ic("exportIc")} Chat exportieren</button>
     <button data-act="stats">${ic("stats")} Statistik</button>
     <button data-act="godate">${ic("event")} Gehe zu Datum</button>
+    <button data-act="library">${ic("link")} Links & Dateien</button>
+    <button data-act="cnote2">${ic("note")} ${chatNotes()[c.id] ? "Notiz zum Chat bearbeiten" : "Notiz zum Chat"}</button>
+    ${bookmarks()[c.id] ? `<button data-act="gobm">${ic("bookmark")} Zum Lesezeichen springen</button>` : ""}
     <button data-act="wp">${ic("image")} Hintergrund für diesen Chat</button>
     <button data-act="lockchat">${ic("lock")} ${lockedChats().has(c.id) ? "Chat-Sperre aufheben" : "Chat sperren"}</button>
     <button data-act="folder">${ic("folder")} Zu Ordner hinzufügen</button>
@@ -2072,6 +2090,9 @@ function openChatMenu() {
     if (a.dataset.act === "export") exportChat(c);
     if (a.dataset.act === "stats") openChatStats(c);
     if (a.dataset.act === "godate") openGoToDate(c);
+    if (a.dataset.act === "library") openChatLibrary(c);
+    if (a.dataset.act === "cnote2") editChatNote(c);
+    if (a.dataset.act === "gobm") { S.pendingJump = bookmarks()[c.id]; tryPendingJump(); }
     if (a.dataset.act === "wp") openChatWallpaper(c.id);
     if (a.dataset.act === "lockchat") toggleChatLock(c.id);
     if (a.dataset.act === "folder") openFolderPicker(c.id);
@@ -2111,6 +2132,8 @@ function openContactInfo(uid) {
         <button data-act="video" ${blocked ? "disabled" : ""}>${ic("videocam")} Video</button>
         <button data-act="block" class="danger">${ic("block")} ${blocked ? "Freigeben" : "Blockieren"}</button>
       </div>
+      <button class="btn-ghost full" data-act="fav">${ic("star")} ${favs().has(uid) ? "Aus Favoriten entfernen" : "Zu Favoriten"}</button>
+      ${commonGroups(uid).length ? `<div class="label">Gemeinsame Gruppen · ${commonGroups(uid).length}</div><div class="menu-list">${commonGroups(uid).map((g) => `<button data-act="opengroup" data-gid="${esc(g.id)}">${avatarHtml(g.photo, g.name, "s", { group: true })} ${esc(g.name || "Gruppe")}</button>`).join("")}</div>` : ""}
       <button class="btn-ghost full" data-act="nick">${ic("tag")} ${nicks()[uid] ? "Spitznamen ändern" : "Spitznamen vergeben"}</button>
       ${contactNotes()[uid] ? `<div class="contact-note"><b>${ic("note")} Deine Notiz</b><p>${esc(contactNotes()[uid])}</p></div>` : ""}
       ${E2E.priv && u.pubKey ? `<button class="btn-ghost full" data-act="safety">${ic(verifiedState(uid) === "ok" ? "verified" : "lock")} ${verifiedState(uid) === "ok" ? "Verschlüsselt · verifiziert" : verifiedState(uid) === "changed" ? "⚠️ Sicherheitscode hat sich geändert" : "Ende-zu-Ende-verschlüsselt · Code prüfen"}</button>` : ""}
@@ -2127,6 +2150,8 @@ function openContactInfo(uid) {
     if (a.dataset.act === "video") callActiveChat(true);
     if (a.dataset.act === "block") await setBlocked(uid, !blocked);
     if (a.dataset.act === "safety") { openSafetyCode(uid); return; }
+    if (a.dataset.act === "fav") { const f = favs(); f.has(uid) ? f.delete(uid) : f.add(uid); LS.set("nexa-favs", [...f]); toast(f.has(uid) ? "★ Zu Favoriten hinzugefügt" : "Aus Favoriten entfernt"); renderChatList(); openContactInfo(uid); return; }
+    if (a.dataset.act === "opengroup") { closeSheet(); openChat(a.dataset.gid); return; }
     if (a.dataset.act === "cnote") {
       const t = await askText({ title: "Private Notiz", value: contactNotes()[uid] || "", max: 300, placeholder: "z. B. Kennengelernt beim Sport", hint: "Nur für dich sichtbar und nur auf diesem Gerät gespeichert." });
       if (t === null) return;
@@ -2326,6 +2351,10 @@ function renderSettings() {
     <div class="set-title">Nachrichten</div>
     <div class="set-group">
       ${row("starred", "star", "Markierte Nachrichten", `${Object.keys(starredMap()).length} markiert`)}
+      ${row("contacts", "contacts", "Kontakte", `${allContacts().length} Kontakte · ${favs().size} Favoriten`)}
+      ${row("focus", "focus", "Fokus-Profile", activeFocus() ? `Aktiv: ${activeFocus().name}` : focusProfiles().length ? `${focusProfiles().length} Profile` : "Nur ausgewählte Chats benachrichtigen")}
+      ${row("autoarch", "archive", "Automatisch archivieren", Number(p.autoArchive) ? `Nach ${p.autoArchive} Tagen ohne Nachricht` : "Aus")}
+      ${row("starttab", "today", "Startseite", { chats: "Chats", today: "Heute", calls: "Anrufe" }[p.startTab || "chats"])}
       ${row("folders", "folder", "Chat-Ordner", folders().length ? folders().map((f) => f.name).join(", ") : "Eigene Kategorien wie Familie oder Arbeit")}
       ${row("backup", "save", "Sicherung & Wiederherstellung", "Einstellungen, Notizen, Sticker … als Datei sichern")}
       ${row("dblreact", "favorite", "Doppeltippen reagiert mit", p.dblReact || "❤️")}
@@ -2426,6 +2455,10 @@ async function onSettingsClick(e) {
   if (k === "starred") openStarred();
   if (k === "snippets") openSnippets();
   if (k === "dblreact") pickDblReact();
+  if (k === "contacts") openContacts();
+  if (k === "focus") openFocusSheet();
+  if (k === "autoarch") pickOption("Automatisch archivieren", { 0: "Aus", 30: "Nach 30 Tagen", 60: "Nach 60 Tagen", 90: "Nach 90 Tagen" }, "autoArchive");
+  if (k === "starttab") pickOption("Startseite", { chats: "Chats", today: "Heute", calls: "Anrufe" }, "startTab");
   if (k === "enter") pickOption("Enter-Taste", { auto: "Senden am Computer, neue Zeile am Handy", on: "Immer senden", off: "Immer neue Zeile" }, "enterSend");
   if (k === "undosend") { setPref("undoSend", prefs().undoSend === false); renderSettings(); }
   if (k === "replace") openReplaceSheet();
@@ -2759,6 +2792,7 @@ async function toggleNotifications() {
 
 async function onIncomingMessage(c) {
   if (isRequest(c)) { renderChatList(); return; }
+  if (!focusAllows(c.id) && !mentionsMe(c)) { renderChatList(); return; }
   if (c.type !== "group" && !isNotes(c)) maybeAutoReply(c);
   if (c.lastEnc) c = { ...c, lastMessage: await lastTextAsync(c) };
   if (isMuted(c.id) && !mentionsMe(c)) return;
@@ -2819,7 +2853,7 @@ function syncNative(now = false) {
       const p = prefs();
       NATIVE.syncConfig(JSON.stringify({
         uid: S.uid, apiKey: CFG.apiKey, projectId: CFG.projectId, refreshToken: auth.currentUser.refreshToken,
-        notify: !!p.notify, mode: p.bgMode || "live", muted: [...mutedSet(), ...S.chats.filter((c) => isRequest(c) || declinedSet().has(c.id)).map((c) => c.id)], blocked: S.me?.blocked || [],
+        notify: !!p.notify, mode: p.bgMode || "live", muted: [...mutedSet(), ...S.chats.filter((c) => isRequest(c) || declinedSet().has(c.id) || !focusAllows(c.id)).map((c) => c.id)], blocked: S.me?.blocked || [],
         silent: Object.entries(chatTones()).filter(([, t]) => t === "silent").map(([id]) => id), locked: [...lockedChats()],
         away: awayActive() ? { text: p.away.text, until: p.away.until || 0 } : null,
         nicks: nicks(), dnd: { on: !!p.dnd, from: p.dndFrom, to: p.dndTo },
@@ -3630,10 +3664,13 @@ function toggleStar(m) {
   toast(map[m.id] ? "Nachricht markiert ★" : "Markierung entfernt");
   rerenderMessages();
 }
-function openStarred() {
-  const list = Object.entries(starredMap()).sort((a, b) => b[1].at - a[1].at);
+function openStarred(col = S.starCol || "") {
+  S.starCol = col;
+  const cols = collections();
+  const list = Object.entries(starredMap()).filter(([, s]) => !col || s.col === col).sort((a, b) => b[1].at - a[1].at);
   openSheet(`
     <h2>Markierte Nachrichten</h2>
+    <div class="chip-row" id="colChips"><button class="chip ${!col ? "on" : ""}" data-col="">Alle</button>${cols.map((c) => `<button class="chip ${col === c ? "on" : ""}" data-col="${esc(c)}">${esc(c)}</button>`).join("")}<button class="chip" data-col-new>${ic("add")} Sammlung</button></div>
     ${list.length ? `<div class="menu-list">${list.map(([id, s]) => {
       const c = S.chats.find((x) => x.id === s.chatId);
       const title = c ? chatDisplay(c).title : "Chat nicht mehr verfügbar";
@@ -3641,9 +3678,24 @@ function openStarred() {
         <span class="star">${ic("star")}</span>
         <span style="min-width:0;flex:1"><b class="title" style="display:block;font-size:14px">${esc(nameOf(s.senderId))} · ${esc(title)}</b>
         <span class="preview" style="display:block">${esc(s.text)}</span></span>
-        <span class="time">${chatTime(new Date(s.at))}</span></button>`;
+        <span class="time">${chatTime(new Date(s.at))}</span><span class="col-move" data-colmove="${esc(id)}" title="In Sammlung">${ic("folder")}</span></button>`;
     }).join("")}</div>` : '<p class="muted">Noch nichts markiert. Halte eine Nachricht gedrückt und wähle „Markieren“.</p>'}`);
-  $("#sheetBody").onclick = (e) => {
+  $("#sheetBody").onclick = async (e) => {
+    const cb = e.target.closest("[data-col]");
+    if (cb) { openStarred(cb.dataset.col); return; }
+    if (e.target.closest("[data-col-new]")) {
+      const n = await askText({ title: "Neue Sammlung", max: 24, placeholder: "z. B. Rezepte, Wichtig, Lustig" });
+      if (n) { LS.set("nexa-collections", [...new Set([...collections(), n])]); }
+      openStarred(n || col); return;
+    }
+    const mv = e.target.closest("[data-colmove]");
+    if (mv) {
+      e.stopPropagation();
+      const id = mv.dataset.colmove;
+      openSheet(`<h2>In Sammlung verschieben</h2><div class="menu-list"><button data-to="">Keine Sammlung</button>${collections().map((c) => `<button data-to="${esc(c)}">${ic("folder")} ${esc(c)}</button>`).join("")}</div>${collections().length ? "" : '<p class="muted small">Lege zuerst eine Sammlung an.</p>'}`);
+      $("#sheetBody").onclick = (ev) => { const t = ev.target.closest("[data-to]"); if (!t) return; const map = starredMap(); if (map[id]) { map[id].col = t.dataset.to || undefined; LS.set("nexa-starred", map); } openStarred(col); };
+      return;
+    }
     const b = e.target.closest("[data-star]");
     if (!b) return;
     if (!S.chats.some((c) => c.id === b.dataset.chat)) { toast("Dieser Chat ist nicht mehr verfügbar.", true); return; }
@@ -4022,7 +4074,9 @@ function renderFilterChips(hide) {
   const unread = S.chats.filter((c) => isUnread(c) && !archivedSet().has(c.id)).length;
   const groups = S.chats.some((c) => c.type === "group");
   const pins = pinnedList().length;
-  const chips = [["all", "Alle"], ["unread", `Ungelesen${unread ? ` · ${unread}` : ""}`], ...(groups ? [["groups", "Gruppen"]] : []), ...(pins ? [["pinned", "Angeheftet"]] : []),
+  const ment = S.chats.filter((c) => mentionsMe(c) && isUnread(c)).length;
+  const favChats = S.chats.some((c) => c.type !== "group" && favs().has(otherMember(c)));
+  const chips = [["all", "Alle"], ["unread", `Ungelesen${unread ? ` · ${unread}` : ""}`], ...(ment ? [["mentions", `@ Erwähnt · ${ment}`]] : []), ...(favChats ? [["favs", "★ Favoriten"]] : []), ...(groups ? [["groups", "Gruppen"]] : []), ...(pins ? [["pinned", "Angeheftet"]] : []),
     ...folders().map((fo) => ["f:" + fo.id, "📁 " + fo.name])];
   el.innerHTML = chips.map(([k, l]) => `<button data-filter="${k}" class="${f === k ? "on" : ""}">${esc(l)}</button>`).join("");
 }
@@ -6309,6 +6363,233 @@ function updateMentionJump() {
   }
   btn.innerHTML = `${ic("atIc")}<b>${mine.length}</b>`;
 }
+
+/* ============================ Paket B: Übersicht & Organisation ============================ */
+const favs = () => new Set(LS.get("nexa-favs", []));
+const chatNotes = () => LS.get("nexa-chat-notes", {});
+const bookmarks = () => LS.get("nexa-bookmarks", {});
+const commonGroups = (uid) => S.chats.filter((c) => c.type === "group" && c.members.includes(uid) && c.members.includes(S.uid));
+function allContacts() {
+  const seen = new Map();
+  for (const c of S.chats) {
+    if (c.type === "group") { c.members.forEach((u) => { if (u !== S.uid && !seen.has(u)) seen.set(u, null); }); continue; }
+    if (c.type === "direct") { const u = otherMember(c); if (u) seen.set(u, c.id); }
+  }
+  return [...seen.entries()].map(([uid, chatId]) => ({ uid, chatId, u: S.users.get(uid) })).filter((x) => x.u && !x.u.deleted);
+}
+
+/* 73 Kontaktliste mit Favoriten */
+function openContacts(q = "") {
+  const list = allContacts().filter((x) => !q || displayName(x.uid).toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => (favs().has(b.uid) - favs().has(a.uid)) || displayName(a.uid).localeCompare(displayName(b.uid), "de"));
+  const f = favs();
+  const item = (x) => `<button data-cuid="${esc(x.uid)}" class="contact-row">${avatarHtml(x.u.photo, x.u.name, "s")}<span class="cr-main"><b>${esc(displayName(x.uid))}</b><span class="muted small">${esc(statusOf(x.u) || x.u.about || x.u.publicId || "")}</span></span><span data-favt="${esc(x.uid)}" class="fav-star ${f.has(x.uid) ? "on" : ""}">${ic("star")}</span></button>`;
+  const favList = list.filter((x) => f.has(x.uid)), rest = list.filter((x) => !f.has(x.uid));
+  openSheet(`<h2>${ic("contacts")} Kontakte</h2>
+    <input id="ctSearch" class="input" placeholder="Kontakt suchen …" value="${esc(q)}" autocomplete="off">
+    ${favList.length ? `<div class="label">★ Favoriten</div><div class="menu-list">${favList.map(item).join("")}</div>` : ""}
+    <div class="label">Alle · ${rest.length}</div><div class="menu-list">${rest.map(item).join("") || '<p class="muted small">Keine weiteren Kontakte.</p>'}</div>`);
+  const inp = $("#ctSearch");
+  inp.addEventListener("input", () => { const v = inp.value; openContacts(v); setTimeout(() => { const i = $("#ctSearch"); i.focus(); i.setSelectionRange(v.length, v.length); }, 0); });
+  $("#sheetBody").onclick = async (e) => {
+    const st = e.target.closest("[data-favt]");
+    if (st) { e.stopPropagation(); const s2 = favs(); s2.has(st.dataset.favt) ? s2.delete(st.dataset.favt) : s2.add(st.dataset.favt); LS.set("nexa-favs", [...s2]); openContacts($("#ctSearch")?.value || ""); renderChatList(); return; }
+    const b = e.target.closest("[data-cuid]");
+    if (!b) return;
+    closeSheet();
+    try { const id = await openDirectChat(b.dataset.cuid); setTab("chats"); openChat(id); } catch (er) { toast(errText(er), true); }
+  };
+}
+
+/* 57 Fokus-Profile */
+const focusProfiles = () => LS.get("nexa-focus", []);
+function activeFocus() {
+  const now = new Date(), cur = now.getHours() * 60 + now.getMinutes(), day = now.getDay();
+  return focusProfiles().find((f) => {
+    if (f.manual) return true;
+    if (!f.from || !f.to || !(f.days || []).includes(day)) return false;
+    const [fh, fm] = f.from.split(":").map(Number), [th, tm] = f.to.split(":").map(Number);
+    const a = fh * 60 + fm, b = th * 60 + tm;
+    return a <= b ? cur >= a && cur < b : cur >= a || cur < b;
+  }) || null;
+}
+function focusAllows(cid) {
+  const f = activeFocus();
+  if (!f) return true;
+  const c = S.chats.find((x) => x.id === cid);
+  if (f.chats.includes(cid)) return true;
+  if (f.favs && c && c.type !== "group" && favs().has(otherMember(c))) return true;
+  return (f.folders || []).some((fid) => folders().find((x) => x.id === fid)?.chats.includes(cid));
+}
+function openFocusSheet() {
+  const list = focusProfiles(), act = activeFocus();
+  openSheet(`<h2>${ic("focus")} Fokus-Profile</h2>
+    <p class="muted" style="margin-top:0">Ist ein Profil aktiv, bekommst du nur Hinweise aus den gewählten Chats. Erwähnungen kommen immer durch.</p>
+    <div class="menu-list">${list.map((f, i) => `<button data-fi="${i}"><span style="flex:1"><b>${esc(f.name)}</b><br><span class="muted small">${f.manual ? "Manuell an" : f.from ? `${f.from}–${f.to} Uhr · ${(f.days || []).map((d) => ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][d]).join(", ")}` : "Manuell"}${act === f ? " · aktiv" : ""}</span></span>
+      <span class="switch ${f.manual ? "on" : ""}" data-ftog="${i}"></span></button>`).join("") || '<p class="muted center">Noch keine Profile.</p>'}</div>
+    <button id="fcNew" class="btn-primary">${ic("add")} Profil anlegen</button>`);
+  $("#sheetBody").onclick = (e) => {
+    const t = e.target.closest("[data-ftog]");
+    if (t) { const arr = focusProfiles(); const i = Number(t.dataset.ftog); arr.forEach((f, j) => { f.manual = j === i ? !f.manual : false; }); LS.set("nexa-focus", arr); syncNative(); openFocusSheet(); renderSettings(); return; }
+    const b = e.target.closest("[data-fi]"); if (b) editFocus(Number(b.dataset.fi));
+  };
+  $("#fcNew").onclick = () => editFocus(-1);
+}
+function editFocus(i) {
+  const f = i >= 0 ? focusProfiles()[i] : { name: "", chats: [], folders: [], favs: true, days: [1, 2, 3, 4, 5], from: "", to: "" };
+  const chats = S.chats.filter((c) => !isNotes(c));
+  openSheet(`<h2>${i >= 0 ? "Profil bearbeiten" : "Neues Fokus-Profil"}</h2>
+    <input id="fcName" class="input" maxlength="20" placeholder="Name, z. B. Arbeit" value="${esc(f.name)}">
+    <label class="check-row"><input type="checkbox" id="fcFavs" ${f.favs ? "checked" : ""}> Favoriten immer durchlassen</label>
+    ${folders().length ? `<div class="label">Ordner</div>${folders().map((fo) => `<label class="check-row"><input type="checkbox" data-ffo="${esc(fo.id)}" ${(f.folders || []).includes(fo.id) ? "checked" : ""}> 📁 ${esc(fo.name)}</label>`).join("")}` : ""}
+    <div class="label">Chats</div><div class="check-list">${chats.map((c) => `<label class="check-row"><input type="checkbox" data-fch="${esc(c.id)}" ${f.chats.includes(c.id) ? "checked" : ""}> ${esc(chatDisplay(c).title)}</label>`).join("")}</div>
+    <div class="label">Automatisch (optional)</div>
+    <div class="inline-row"><input id="fcFrom" class="input" type="time" value="${f.from || ""}"><input id="fcTo" class="input" type="time" value="${f.to || ""}"></div>
+    <div class="chip-row">${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"].map((d, j) => `<button class="chip ${(f.days || []).includes(j) ? "on" : ""}" data-fday="${j}">${d}</button>`).join("")}</div>
+    <button id="fcSave" class="btn-primary">Speichern</button>
+    ${i >= 0 ? '<button id="fcDel" class="btn-ghost full" style="color:var(--danger)">Profil löschen</button>' : ""}`);
+  $("#sheetBody").addEventListener("click", (e) => { const d = e.target.closest("[data-fday]"); if (d) d.classList.toggle("on"); });
+  $("#fcSave").onclick = () => {
+    const nf = { name: $("#fcName").value.trim() || "Fokus", favs: $("#fcFavs").checked, manual: !!f.manual,
+      chats: [...document.querySelectorAll("[data-fch]:checked")].map((x) => x.dataset.fch),
+      folders: [...document.querySelectorAll("[data-ffo]:checked")].map((x) => x.dataset.ffo),
+      from: $("#fcFrom").value, to: $("#fcTo").value, days: [...document.querySelectorAll("[data-fday].on")].map((x) => Number(x.dataset.fday)) };
+    const arr = focusProfiles(); if (i >= 0) arr[i] = nf; else arr.push(nf);
+    LS.set("nexa-focus", arr); syncNative(); openFocusSheet(); renderSettings();
+  };
+  $("#fcDel")?.addEventListener("click", () => { const arr = focusProfiles(); arr.splice(i, 1); LS.set("nexa-focus", arr); syncNative(); openFocusSheet(); renderSettings(); });
+}
+
+/* 60 Automatisch archivieren */
+function autoArchive() {
+  const days = Number(prefs().autoArchive || 0);
+  if (!days) return;
+  const limitTs = Date.now() - days * 86400e3, done = LS.get("nexa-autoarch", {}), arch = archivedSet(), pins = pinnedList();
+  let changed = false;
+  for (const c of S.chats) {
+    const last = ms(c.lastMessageAt);
+    if (!last || last > limitTs || arch.has(c.id) || pins.includes(c.id) || isNotes(c) || done[c.id] === last) continue;
+    arch.add(c.id); done[c.id] = last; changed = true;
+  }
+  if (changed) { LS.set("nexa-archived", [...arch]); LS.set("nexa-autoarch", done); }
+}
+
+/* 130 Notiz pro Chat */
+async function editChatNote(c) {
+  const t = await askText({ title: "Notiz zu diesem Chat", value: chatNotes()[c.id] || "", max: 300, placeholder: "z. B. Geschenkidee, Abmachung …", hint: "Nur für dich sichtbar, nur auf diesem Gerät." });
+  if (t === null) return;
+  const m = chatNotes(); if (t) m[c.id] = t; else delete m[c.id];
+  LS.set("nexa-chat-notes", m); renderChatNoteBar();
+}
+function renderChatNoteBar() {
+  let bar = document.getElementById("chatNoteBar");
+  const n = S.activeId ? chatNotes()[S.activeId] : "";
+  if (!n) { bar?.remove(); return; }
+  if (!bar) { bar = document.createElement("button"); bar.id = "chatNoteBar"; bar.className = "chat-note-bar"; $("#pinBar").after(bar); bar.onclick = () => editChatNote(S.activeChat); }
+  bar.innerHTML = `${ic("note")}<span>${esc(n)}</span>`;
+}
+
+/* 84 Notizen mit Kategorien (#hashtags) */
+function renderNoteTags() {
+  let row = document.getElementById("noteTags");
+  if (!isNotes(S.activeChat)) { row?.remove(); S.noteTag = ""; return; }
+  const tags = {};
+  for (const m of S.msgs || []) for (const t of String(m.text || "").match(/#[A-Za-zÄÖÜäöüß0-9_]{2,30}/g) || []) tags[t.toLowerCase()] = (tags[t.toLowerCase()] || 0) + 1;
+  const list = Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 15);
+  if (!row) { row = document.createElement("div"); row.id = "noteTags"; row.className = "note-tags"; $("#pinBar").after(row);
+    row.onclick = (e) => { const b = e.target.closest("[data-tag]"); if (!b) return; S.noteTag = b.dataset.tag; rerenderMessages(); }; }
+  row.innerHTML = `<button data-tag="" class="${!S.noteTag ? "on" : ""}">Alle</button>${list.map(([t, n]) => `<button data-tag="${esc(t)}" class="${S.noteTag === t ? "on" : ""}">${esc(t)} <span class="muted">${n}</span></button>`).join("")}
+    ${list.length ? "" : '<span class="muted small">Tipp: Schreib #einkauf, #ideen … in deine Notizen, dann kannst du hier filtern.</span>'}`;
+}
+
+/* 41 Links & Dateien */
+async function openChatLibrary(c, tab = "links") {
+  openSheet(`<h2>Links & Dateien</h2><div class="chip-row" id="libTabs">${[["media", "Medien"], ["links", "Links"], ["files", "Dateien"]].map(([k, l]) => `<button class="chip ${k === tab ? "on" : ""}" data-lt="${k}">${l}</button>`).join("")}</div><div id="libBody"><span class="spinner small"></span></div>`);
+  $("#libTabs").onclick = (e) => { const b = e.target.closest("[data-lt]"); if (b) openChatLibrary(c, b.dataset.lt); };
+  const body = $("#libBody");
+  if (tab === "media") { body.className = "media-grid"; fillMediaGrid(c.id, body, 90); return; }
+  let docs = [];
+  try { docs = (await getDocs(query(collection(db, "chats", c.id, "messages"), orderBy("createdAt", "desc"), limit(400)))).docs; } catch {}
+  const list = docs.map((d) => ({ id: d.id, ...d.data() })).filter((m) => !m.deleted);
+  applyDecrypted(list);
+  if (!$("#libBody")) return;
+  if (tab === "links") {
+    const links = [];
+    for (const m of list) for (const u of String(m.text || "").match(/https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g) || []) links.push({ u, m });
+    body.innerHTML = links.length ? `<div class="menu-list">${links.map(({ u, m }) => { let host = u; try { host = new URL(u).hostname; } catch {} return `<a class="lib-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><b>${esc(host)}</b><span class="muted small">${esc(u.slice(0, 80))}</span><span class="muted small">${esc(nameOf(m.senderId))} · ${chatTime(toDate(m.createdAt) || new Date())}</span></a>`; }).join("")}</div>` : '<p class="muted">Keine Links in diesem Chat.</p>';
+  } else {
+    const files = list.filter((m) => m.type === "file");
+    body.innerHTML = files.length ? `<div class="menu-list">${files.map((m) => `<button data-libfile="${esc(m.id)}">${ic("file")} <span style="flex:1;min-width:0"><b>${esc(m.name || "Datei")}</b><br><span class="muted small">${fmtSize(m.size)} · ${chatTime(toDate(m.createdAt) || new Date())}</span></span></button>`).join("")}</div>` : '<p class="muted">Keine Dateien in diesem Chat.</p>';
+    body.onclick = (e) => { const b = e.target.closest("[data-libfile]"); if (!b) return; const m = files.find((x) => x.id === b.dataset.libfile); if (m) { S.msgs.some((x) => x.id === m.id) || S.msgs.push(m); saveFileMessage(m); } };
+  }
+}
+
+/* 82 Heute · 19 Kalender · 20 Listen & Erinnerungen · 83 Unbeantwortet · 129 Wochenrückblick · 132 Offene Fragen */
+async function cachedMessages() {
+  try {
+    if (Date.now() - msgCache.at > 20000) {
+      const snap = await getDocsFromCache(collectionGroup(db, "messages"));
+      msgCache = { at: Date.now(), docs: snap.docs.map((d) => ({ id: d.id, chatId: d.ref.parent.parent?.id, ...d.data() })) };
+    }
+  } catch {}
+  return msgCache.docs;
+}
+async function renderToday() {
+  const el = $("#todayBody");
+  if (!el) return;
+  if (!el.innerHTML) el.innerHTML = '<div class="center" style="padding:40px"><span class="spinner"></span></div>';
+  const all = await cachedMessages();
+  const chatIds = new Set(S.chats.map((c) => c.id));
+  const msgs = all.filter((m) => chatIds.has(m.chatId) && !m.deleted);
+  applyDecrypted(msgs);
+  const now = Date.now(), dayStart = new Date().setHours(0, 0, 0, 0);
+  const title = (cid) => { const c = S.chats.find((x) => x.id === cid); return c ? chatDisplay(c).title : "Chat"; };
+  const go = (cid, mid) => `data-go="${esc(cid)}" data-gom="${esc(mid || "")}"`;
+  // Termine
+  const events = msgs.filter((m) => m.type === "event" && m.at >= dayStart - 3600e3).sort((a, b) => a.at - b.at).slice(0, 12);
+  // Listen mit offenen Punkten
+  const todos = msgs.filter((m) => m.type === "todo" && (m.items || []).some((i) => !i.done)).sort((a, b) => ms(b.createdAt) - ms(a.createdAt)).slice(0, 8);
+  // Erinnerungen
+  const rem = reminders().sort((a, b) => a.at - b.at).slice(0, 8);
+  // Offene Fragen an dich
+  const lastMine = {};
+  for (const m of msgs) if (m.senderId === S.uid) lastMine[m.chatId] = Math.max(lastMine[m.chatId] || 0, ms(m.createdAt));
+  const questions = msgs.filter((m) => m.senderId !== S.uid && m.type === "text" && /\?\s*$|\?\s/.test(m.text || "") && ms(m.createdAt) > now - 7 * 86400e3 && ms(m.createdAt) > (lastMine[m.chatId] || 0)
+    && (S.chats.find((c) => c.id === m.chatId)?.type !== "group" || (m.mentions || []).includes(S.uid) || m.replyTo?.senderId === S.uid))
+    .sort((a, b) => ms(b.createdAt) - ms(a.createdAt)).slice(0, 8);
+  // Unbeantwortet
+  const unanswered = prefs().nudge === false ? [] : S.chats.filter((c) => c.type === "direct" && !isRequest(c) && c.lastSenderId && c.lastSenderId !== S.uid && ms(c.lastMessageAt) < now - 2 * 86400e3 && ms(c.lastMessageAt) > now - 14 * 86400e3 && !archivedSet().has(c.id) && !isMuted(c.id)).slice(0, 5);
+  // Wochenrückblick
+  const week = msgs.filter((m) => ms(m.createdAt) > now - 7 * 86400e3 && m.type !== "system");
+  const sent = week.filter((m) => m.senderId === S.uid).length;
+  const perChat = {}; week.forEach((m) => { perChat[m.chatId] = (perChat[m.chatId] || 0) + 1; });
+  const top = Object.entries(perChat).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const photos = week.filter((m) => m.type === "image").length, voice = week.filter((m) => m.type === "audio").length;
+  const unread = S.chats.filter((c) => isUnread(c) && !archivedSet().has(c.id) && !isRequest(c) && !declinedSet().has(c.id));
+  const d = new Date();
+  const when = (ts) => { const t = new Date(ts); return new Date(ts).toDateString() === new Date().toDateString() ? `Heute ${hhmm(t)}` : `${t.toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" })} ${hhmm(t)}`; };
+  el.innerHTML = `
+    <div class="today-hero"><b>${d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}</b><span class="muted">${unread.length ? `${unread.length} ungelesene ${unread.length === 1 ? "Unterhaltung" : "Unterhaltungen"}` : "Alles gelesen ✓"}${activeFocus() ? ` · Fokus: ${esc(activeFocus().name)}` : ""}</span></div>
+    ${unread.length ? `<div class="today-card"><h3>${ic("chat")} Ungelesen</h3>${unread.slice(0, 5).map((c) => `<button class="today-row" ${go(c.id)}><b>${esc(chatDisplay(c).title)}</b><span>${esc(lockedChats().has(c.id) ? "🔒" : lastText(c) || "")}</span></button>`).join("")}</div>` : ""}
+    <div class="today-card"><h3>${ic("event")} Termine</h3>${events.length ? events.map((m) => { const t = new Date(m.at); const r = m.rsvp?.[S.uid]; return `<button class="today-row" ${go(m.chatId, m.id)}><span class="today-date"><b>${t.getDate()}</b>${t.toLocaleDateString("de-DE", { month: "short" })}</span><span class="today-main"><b>${esc(m.title)}</b><span>${t.toLocaleDateString("de-DE", { weekday: "short" })}, ${hhmm(t)} · ${esc(title(m.chatId))}${r ? ` · ${{ yes: "✅ dabei", maybe: "🤔 vielleicht", no: "❌ nicht dabei" }[r]}` : ""}</span></span></button>`; }).join("") : '<p class="muted small">Keine anstehenden Termine.</p>'}</div>
+    ${questions.length ? `<div class="today-card"><h3>❓ Offene Fragen an dich</h3>${questions.map((m) => `<button class="today-row" ${go(m.chatId, m.id)}><b>${esc(S.chats.find((c) => c.id === m.chatId)?.type === "group" ? `${nameOf(m.senderId)} · ${title(m.chatId)}` : nameOf(m.senderId))}</b><span>${esc(String(m.text).slice(0, 120))}</span></button>`).join("")}</div>` : ""}
+    ${unanswered.length ? `<div class="today-card"><h3>💬 Noch nicht geantwortet</h3>${unanswered.map((c) => `<button class="today-row" ${go(c.id)}><b>${esc(chatDisplay(c).title)}</b><span>seit ${Math.round((now - ms(c.lastMessageAt)) / 86400e3)} Tagen · „${esc((lastText(c) || "").slice(0, 60))}“</span></button>`).join("")}</div>` : ""}
+    <div class="today-card"><h3>${ic("todo")} Offene Listen</h3>${todos.length ? todos.map((m) => { const open = m.items.filter((i) => !i.done); return `<button class="today-row" ${go(m.chatId, m.id)}><b>${esc(m.title || "Liste")} · ${open.length} offen</b><span>${esc(open.slice(0, 4).map((i) => i.t).join(", "))}</span></button>`; }).join("") : '<p class="muted small">Keine offenen Listen.</p>'}</div>
+    <div class="today-card"><h3>${ic("alarm")} Erinnerungen</h3>${rem.length ? rem.map((r) => `<button class="today-row" ${go(r.chatId, r.msgId)}><b>${when(r.at)}</b><span>${esc(r.text)}</span></button>`).join("") : '<p class="muted small">Keine Erinnerungen.</p>'}</div>
+    <div class="today-card"><h3>${ic("stats")} Deine Woche</h3><div class="stat-grid"><div class="stat"><b>${week.length}</b><span>Nachrichten</span></div><div class="stat"><b>${sent}</b><span>von dir</span></div><div class="stat"><b>${photos}</b><span>Fotos</span></div><div class="stat"><b>${voice}</b><span>Sprachnachr.</span></div></div>
+      ${top.length ? `<p class="muted small" style="margin:10px 0 0">Am meisten geschrieben: ${top.map(([cid, n]) => `${esc(title(cid))} (${n})`).join(", ")}</p>` : ""}
+      <p class="muted small" style="margin:4px 0 0">Zählt die Nachrichten, die auf diesem Gerät geladen sind.</p></div>`;
+  el.onclick = (e) => {
+    const b = e.target.closest("[data-go]"); if (!b) return;
+    if (!S.chats.some((c) => c.id === b.dataset.go)) return;
+    setTab("chats");
+    if (b.dataset.gom) S.pendingJump = b.dataset.gom;
+    if (S.activeId === b.dataset.go) tryPendingJump(); else openChat(b.dataset.go);
+  };
+}
+
+/* 99 Sammlungen für markierte Nachrichten */
+const collections = () => LS.get("nexa-collections", []);
 
 /* ============================ Los geht's ============================ */
 init();
