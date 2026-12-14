@@ -34,6 +34,9 @@ service cloud.firestore {
       allow update: if signedIn() && request.auth.uid in resource.data.members && (
         resource.data.get('type', 'direct') != 'group' || isGroupAdmin() ||
         onlyKeys(['lastMessage', 'lastSenderId', 'lastMessageAt', 'lastRead', 'typing', 'lastMentions', 'lastSilent', 'lastImportant']) ||
+        onlyKeys(['wall']) ||
+        ownEntry('profiles') || ownEntry('confirmed') ||
+        modUpdate() ||
         leavesSelf()
       );
       allow delete: if false;
@@ -46,10 +49,14 @@ service cloud.firestore {
           && resource.data.get('inviteCode', '') == code
           && resource.data.get('type', 'direct') == 'group'
           && !(request.auth.uid in resource.data.members)
+          && (resource.data.get('inviteExpires', 0) == 0 || request.time.toMillis() < resource.data.get('inviteExpires', 0))
           && (
             (resource.data.get('approval', false) != true
               && onlyKeys(['members', 'joinCode'])
+              && (resource.data.get('maxMembers', 0) == 0 || resource.data.members.size() < resource.data.get('maxMembers', 0))
               && request.resource.data.members.toSet() == resource.data.members.toSet().union([request.auth.uid].toSet()))
+            || (onlyKeys(['waitlist', 'joinCode'])
+              && request.resource.data.get('waitlist', []).toSet() == resource.data.get('waitlist', []).toSet().union([request.auth.uid].toSet()))
             || (resource.data.get('approval', false) == true
               && onlyKeys(['requests', 'joinCode'])
               && request.resource.data.get('requests', []).toSet() == resource.data.get('requests', []).toSet().union([request.auth.uid].toSet()))
@@ -57,6 +64,16 @@ service cloud.firestore {
       }
 
       function onlyKeys(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+      // Mitglieder dürfen nur ihren eigenen Eintrag (Spitzname, Regeln bestätigt) ändern
+      function ownEntry(key) {
+        return onlyKeys([key]) && request.resource.data.get(key, {}).diff(resource.data.get(key, {})).affectedKeys().hasOnly([request.auth.uid]);
+      }
+      // Moderatoren: stummschalten, anheften, Anfragen und Warteliste bearbeiten – niemanden entfernen
+      function modUpdate() {
+        return request.auth.uid in resource.data.get('mods', [])
+          && onlyKeys(['mutedMembers', 'pins', 'pinned', 'requests', 'waitlist', 'members', 'lastMessage', 'lastSenderId', 'lastMessageAt', 'lastRead', 'typing', 'lastMentions'])
+          && request.resource.data.members.toSet().hasAll(resource.data.members.toSet());
+      }
       function isGroupAdmin() {
         return request.auth.uid in resource.data.get('admins', [resource.data.get('createdBy', '')]);
       }
@@ -69,10 +86,15 @@ service cloud.firestore {
         return signedIn() &&
           request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
       }
-      // Kanäle: nur Admins dürfen schreiben
+      // Kanäle: nur Admins dürfen schreiben. Stummgeschaltete Mitglieder dürfen bis zum Ablauf nicht schreiben.
       function channelOk() {
         let c = get(/databases/$(database)/documents/chats/$(chatId)).data;
-        return c.get('channel', false) != true || request.auth.uid in c.get('admins', [c.get('createdBy', '')]);
+        return (c.get('channel', false) != true || request.auth.uid in c.get('admins', [c.get('createdBy', '')]))
+          && c.get('mutedMembers', {}).get(request.auth.uid, 0) < request.time.toMillis();
+      }
+      function isModHere() {
+        let c = get(/databases/$(database)/documents/chats/$(chatId)).data;
+        return request.auth.uid in c.get('admins', [c.get('createdBy', '')]) || request.auth.uid in c.get('mods', []);
       }
       // Einzelchat-ID = "uidA_uidB": Nachrichten nur, wenn der andere mich nicht blockiert hat
       function notBlocked() {
@@ -90,7 +112,9 @@ service cloud.firestore {
               .hasOnly(['text', 'edited', 'deleted', 'image', 'chunks', 'replyTo', 'reactions', 'mentions', 'votes',
                         'history', 'lat', 'lng', 'acc', 'until', 'updatedAt', 'rsvp', 'items', 'enc'])) ||
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'votes', 'viewed', 'rsvp', 'items',
-                        'board', 'turn', 'winner', 'players', 'words', 'strokes', 'acks'])
+                        'board', 'turn', 'winner', 'players', 'words', 'strokes', 'acks']) ||
+          (isModHere() && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['deleted', 'text', 'image', 'chunks', 'replyTo', 'reactions', 'enc']))
         );
         allow delete: if member() && resource.data.senderId == request.auth.uid;
       }
