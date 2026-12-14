@@ -25,7 +25,7 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "10.7";
+const VERSION = "10.8";
 const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const SCAN_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const MAX_FILE_MB = 15;
@@ -213,7 +213,7 @@ function dayLabel(d) {
 function lastSeenText(u) {
   if (!u) return "";
   if (u.deleted) return "Konto gelöscht";
-  if (u.hidePresence || S.me?.hidePresence) return "";
+  if (!presenceVisible(u)) return "";
   if (u.online) return "online";
   const d = toDate(u.lastSeen);
   if (!d) return "offline";
@@ -561,7 +561,9 @@ function openLoginSheet() {
     <label class="label">Passwort</label>
     <input id="liPw" class="input" type="password" autocomplete="current-password" placeholder="Dein Konto-Passwort">
     <div id="liErr"></div>
-    <button id="liGo" class="btn-primary">Anmelden</button>`);
+    <button id="liGo" class="btn-primary">Anmelden</button>
+    <button id="liRec" class="btn-ghost full">Passwort vergessen? Mit Wiederherstellungscode</button>`);
+  $("#liRec").onclick = () => openRecoveryLogin();
   const go = async () => {
     const id = normalizeId($("#liId").value);
     const pw = $("#liPw").value;
@@ -682,7 +684,7 @@ function chatDisplay(c) {
   if (isNotes(c)) return { title: "Eigene Notizen", photo: null, group: false, online: false, notes: true, icon: "bookmark" };
   if (c.type === "group") return { title: c.name || "Gruppe", photo: c.photo, group: true, online: false };
   const u = S.users.get(otherMember(c));
-  return { title: u?.deleted ? u.name : displayName(otherMember(c)), photo: u?.photo, group: false, online: !!u?.online && !u?.deleted && !u?.hidePresence && !S.me?.hidePresence, user: u, gone: !!u?.deleted };
+  return { title: u?.deleted ? u.name : displayName(otherMember(c)), photo: u?.photo, group: false, online: !!u?.online && !u?.deleted && presenceVisible(u), user: u, gone: !!u?.deleted };
 }
 const unreadMarks = () => new Set(LS.get("nexa-unread-marks", []));
 function setUnreadMark(id, on) {
@@ -1255,6 +1257,11 @@ function renderChatHead() {
     bar.hidden = false; bar.innerHTML = `${ic("shield")} Deine Anfrage ist unterwegs. Weitere Nachrichten kannst du senden, sobald ${esc(d.title)} sie annimmt.`;
   }
   S.reqLimitState = reqLimited(c);
+  if (c?.type === "group" && c.e2e) {
+    ensureGroupKey(c);
+    const sig = c.gkid + ":" + Object.keys(c.gkeys?.[c.gkid] || {}).sort().join(",");
+    if (S.gkSig !== sig) { S.gkSig = sig; if (E2E.tmp?.size) { E2E.tmp.forEach((k) => E2E.dec.delete(k)); E2E.tmp.clear(); setTimeout(() => { applyDecrypted(S.msgs); rerenderMessages(); }, 50); } }
+  }
   const memMuted = c?.type === "group" && mutedUntil(c) > Date.now();
   const mustConfirm = needsConfirm(c);
   if (memMuted) { bar.hidden = false; bar.innerHTML = `${ic("bellOff")} Ein Admin hat dich bis ${chatTime(new Date(mutedUntil(c)))} ${hhmm(new Date(mutedUntil(c)))} stummgeschaltet. Mitlesen geht weiter.`; }
@@ -1663,13 +1670,13 @@ async function writeMessage(cid, data, preview, msgRef = null, { withReply = tru
     if (data.image) secret.image = data.image;
     if (replyTo?.text) secret.reply = replyTo.text;
     if (Object.keys(secret).length) {
-      data = { ...data, enc: await encFields(key, secret) };
+      data = { ...data, enc: { ...(await encFields(key, secret)), ...(E2E.kidOf.get(key) ? { kid: E2E.kidOf.get(key) } : {}) } };
       if ("text" in data) data.text = "";
       if ("image" in data) data.image = null;
       if (replyTo) replyTo = { ...replyTo, text: "🔒" };
     }
-    if (E2E.media.has(ref.id)) { data = { ...data, encMedia: true }; E2E.media.delete(ref.id); }
-    lastEnc = await encFields(key, { p: preview });
+    if (E2E.media.has(ref.id)) { data = { ...data, encMedia: E2E.kidOf.get(key) || true }; E2E.media.delete(ref.id); }
+    lastEnc = { ...(await encFields(key, { p: preview })), ...(E2E.kidOf.get(key) ? { kid: E2E.kidOf.get(key) } : {}) };
     preview = "🔒 Nachricht";
   }
   const ttl = S.chats.find((c) => c.id === cid)?.ttl || 0;
@@ -1846,7 +1853,8 @@ async function loadMedia(cid, msgId, mime) {
   const snap = await getDocs(collection(db, "chats", cid, "videos", msgId, "chunks"));
   let parts = snap.docs.sort((a, b) => a.id.localeCompare(b.id)).map((d) => base64ToBytes(d.data().data));
   if (!parts.length) throw new Error("Datei nicht gefunden");
-  if (S.msgs.find((x) => x.id === msgId)?.encMedia) parts = [await decryptBytes(cid, parts)];
+  const em = S.msgs.find((x) => x.id === msgId)?.encMedia;
+  if (em) parts = [await decryptBytes(cid, parts, typeof em === "string" ? em : undefined)];
   const url = URL.createObjectURL(new Blob(parts, { type: mime }));
   mediaCache.set(key, url);
   return url;
@@ -2064,15 +2072,16 @@ function askText({ title, value = "", placeholder = "", max = 40, button = "Spei
     obs.observe($("#sheet"), { attributes: true, attributeFilter: ["hidden"] });
   });
 }
-function askConfirm({ title, text, button = "OK", danger = false }) {
+function askConfirm({ title, text, button = "OK", danger = false, cancel = "" }) {
   return new Promise((resolve) => {
     openSheet(`
       <h2>${esc(title)}</h2>
       <p class="muted">${esc(text)}</p>
       <button id="cfOk" class="btn-primary" ${danger ? 'style="background:var(--danger);box-shadow:none"' : ""}>${esc(button)}</button>
-      <button class="btn-ghost full" data-close>Abbrechen</button>`);
-    $("#cfOk").onclick = () => { closeSheet(); resolve(true); };
-    const obs = new MutationObserver(() => { if ($("#sheet").hidden) { obs.disconnect(); resolve(false); } });
+      ${cancel ? `<button class="btn-ghost full" id="cfNo">${esc(cancel)}</button>` : '<button class="btn-ghost full" data-close>Abbrechen</button>'}`);
+    $("#cfOk").onclick = () => { resolve(true); closeSheet(); };
+    $("#cfNo")?.addEventListener("click", () => { resolve(false); closeSheet(); });
+    const obs = new MutationObserver(() => { if ($("#sheet").hidden) { obs.disconnect(); resolve(cancel ? null : false); } });
     obs.observe($("#sheet"), { attributes: true, attributeFilter: ["hidden"] });
   });
 }
@@ -2080,9 +2089,20 @@ function askConfirm({ title, text, button = "OK", danger = false }) {
 async function findUser(raw) {
   const id = normalizeId(raw);
   if (id.length !== 9) return { error: "Eine Nexa-ID hat 8 Zeichen, z. B. K7QF-29MX." };
-  const s = await getDoc(doc(db, "publicIds", id));
-  if (!s.exists()) return { error: "Keine Person mit dieser ID gefunden." };
-  const uid = s.data().uid;
+  let s = null;
+  try { s = await getDoc(doc(db, "publicIds", id)); }
+  catch (e) { if (!String(e?.code || "").includes("permission")) throw e; }
+  let uid;
+  if (!s || s.data()?.pin) {
+    if (s && !s.exists()) return { error: "Keine Person mit dieser ID gefunden." };
+    if (s?.data()?.uid === S.uid) return { error: "Das ist deine eigene ID." };
+    const r = await lookupWithPin(id);
+    if (r.error) return r;
+    uid = r.uid;
+  } else {
+    if (!s.exists()) return { error: "Keine Person mit dieser ID gefunden." };
+    uid = s.data().uid;
+  }
   if (uid === S.uid) return { error: "Das ist deine eigene ID." };
   const u = await getDoc(doc(db, "users", uid));
   if (!u.exists()) return { error: "Profil nicht gefunden." };
@@ -2606,6 +2626,11 @@ function renderSettings() {
       ${row("starttab", "today", "Startseite", { chats: "Chats", today: "Heute", calls: "Anrufe" }[p.startTab || "chats"])}
       ${row("folders", "folder", "Chat-Ordner", folders().length ? folders().map((f) => f.name).join(", ") : "Eigene Kategorien wie Familie oder Arbeit")}
       ${row("backup", "save", "Sicherung & Wiederherstellung", "Einstellungen, Notizen, Sticker … als Datei sichern")}
+      ${row("cloudbackup", "upload", "Verschlüsselte Cloud-Sicherung", "Inklusive Schlüssel – mit eigenem Passwort")}
+      ${row("exportall", "exportIc", "Alle Daten exportieren", "Profil, Chats und Medien als ZIP")}
+      ${row("devices", "screen", "Geräte", `${(S.devices || []).length || 1} angemeldet`)}
+      ${row("recovery", "key", "Wiederherstellungscode", me.recId ? "Eingerichtet" : "Konto ohne E-Mail zurückholen")}
+      ${row("newid", "refresh", "Neue ID anfordern", me.loginId && me.loginId !== me.publicId ? `Anmelden weiter mit ${me.loginId}` : "Alte ID wird ungültig")}
       ${row("dblreact", "favorite", "Doppeltippen reagiert mit", p.dblReact || "❤️")}
       ${row("enter", "send", "Enter-Taste", { auto: "Senden am Computer, neue Zeile am Handy", on: "Immer senden", off: "Immer neue Zeile" }[p.enterSend || "auto"])}
       ${row("undosend", "undo", "Senden rückgängig", "5 Sekunden zum Zurückholen nach dem Senden", sw(p.undoSend !== false))}
@@ -2644,6 +2669,10 @@ function renderSettings() {
       ${row("e2e", "lock", "Ende-zu-Ende-Verschlüsselung", "Einzelchats: Texte, Fotos, Sprachnachrichten, Videos und Dateien – nur ihr beide könnt sie lesen", sw(p.e2e !== false))}
       ${row("contactsonly", "people", "Profilbild & Info nur für Kontakte", "Fremde sehen nur Namen und ID", sw(!!me.contactsOnly))}
       ${row("hideid", "fingerprint", "ID in Gruppen verbergen", "Gruppenmitglieder sehen deine Nexa-ID nicht", sw(!!me.hideId))}
+      ${row("presrules", "eye", "Online-Status: Ausnahmen", { all: "Alle sehen ihn", except: `Alle außer ${(me.presenceList || []).length}`, only: `Nur ${(me.presenceList || []).length} Personen` }[me.presenceMode || "all"])}
+      ${row("contactpin", "fingerprint", "Kontakt-PIN", me.contactPin ? "An – Neue brauchen ID + PIN" : "Neue brauchen nur deine ID")}
+      ${row("closefriends", "favorite", "Enge Freunde (Momente)", `${closeFriends().length} Personen`)}
+      ${row("storyarch", "history", "Momente-Archiv", "Frühere Momente auf diesem Gerät")}
       ${row("away", "away", "Abwesenheitsnotiz", awayActive() ? `An: „${p.away.text.slice(0, 40)}“` : "Aus")}
       ${row("presence", "eyeOff", "Online-Status verbergen", "Niemand sieht, ob und wann du online warst – du siehst es dann auch bei anderen nicht", sw(!!me.hidePresence))}
       ${row("notyping", "edit", "„Schreibt …“ nicht anzeigen", "Andere sehen nicht, wenn du tippst", sw(!!p.noTyping))}
@@ -2697,6 +2726,15 @@ async function onSettingsClick(e) {
   if (k === "status") openStatusSheet();
   if (k === "folders") openFolderManager();
   if (k === "backup") openBackupSheet();
+  if (k === "cloudbackup") openSheet(`<h2>${ic("upload")} Cloud-Sicherung</h2><p class="muted" style="margin-top:0">Sichert deine Einstellungen, Notizen und deinen Verschlüsselungsschlüssel – verschlüsselt mit einem Passwort, das nur du kennst. So kannst du auf einem neuen Gerät (Anmeldung mit ID + Passwort) auch alte verschlüsselte Nachrichten lesen.</p><button class="btn-primary" id="cbSave">${ic("upload")} Jetzt sichern</button><button class="btn-ghost full" id="cbLoad">${ic("download")} Sicherung einspielen</button>`), $("#cbSave").onclick = cloudBackupSave, $("#cbLoad").onclick = cloudBackupRestore;
+  if (k === "exportall") exportAllData();
+  if (k === "devices") openDevices();
+  if (k === "recovery") openRecoverySetup();
+  if (k === "newid") requestNewId();
+  if (k === "presrules") openPresenceRules();
+  if (k === "contactpin") openContactPin();
+  if (k === "closefriends") openCloseFriends();
+  if (k === "storyarch") openStoryArchive();
   if (k === "qr") showMyQr();
   if (k === "dnd") { setPref("dnd", !prefs().dnd); renderSettings(); }
   if (k === "dndtime") pickDndTime();
@@ -2805,7 +2843,7 @@ function openPasswordSheet() {
   openSheet(`
     <h2>${has ? "Passwort ändern" : "Konto-Passwort festlegen"}</h2>
     <p class="muted" style="margin-top:0">Mit Nexa-ID <b>${esc(S.me.publicId)}</b> und diesem Passwort meldest du dich auf jedem Gerät an – auch wenn dieses Gerät verloren geht.</p>
-    ${has ? `<label class="label">Aktuelles Passwort</label><input id="pwOld" class="input" type="password" autocomplete="current-password">` : ""}
+    ${has ? `<label class="label">Aktuelles Passwort</label><input id="pwOld" class="input" type="password" autocomplete="current-password" value="${esc((() => { try { return sessionStorage.getItem("nexa-rec-pw") || ""; } catch { return ""; } })())}">` : ""}
     <label class="label">Neues Passwort</label>
     <input id="pwNew" class="input" type="password" autocomplete="new-password" placeholder="Mindestens 8 Zeichen">
     <div class="field-gap" style="height:10px"></div>
@@ -2819,7 +2857,7 @@ function openPasswordSheet() {
     if (pw !== pw2) return err("Die Passwörter stimmen nicht überein.");
     const btn = $("#pwGo"); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
     try {
-      const email = idEmail(S.me.publicId);
+      const email = idEmail(S.me.loginId || S.me.publicId);
       if (!has) {
         await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(email, pw));
       } else {
@@ -2827,8 +2865,15 @@ function openPasswordSheet() {
         await updatePassword(auth.currentUser, pw);
       }
       await updateDoc(doc(db, "users", S.uid), { hasPassword: true });
+      try { sessionStorage.removeItem("nexa-rec-pw"); } catch {}
       closeSheet();
       toast(has ? "Passwort geändert" : "Passwort festgelegt – du kannst dich jetzt mit ID + Passwort anmelden");
+      if (has && S.me?.recId) {
+        await deleteDoc(doc(db, "recovery", S.me.recId)).catch(() => {});
+        await updateDoc(doc(db, "users", S.uid), { recId: null }).catch(() => {});
+        S.me = { ...S.me, recId: null };
+        setTimeout(() => toast("Dein alter Wiederherstellungscode gilt nicht mehr – erstelle einen neuen in den Einstellungen."), 2500);
+      }
     } catch (e) {
       err(errText(e));
       btn.disabled = false; btn.innerHTML = `${ic("key")} Speichern`;
@@ -4575,10 +4620,17 @@ function listenStories() {
   const chunks = [];
   for (let i = 0; i < ids.length; i += 30) chunks.push(ids.slice(i, i + 30));
   const parts = new Map();
-  chunks.forEach((chunk, ci) => {
-    storyUnsubs.push(onSnapshot(query(collection(db, "stories"), where("uid", "in", chunk)), (snap) => {
+  const qs = [
+    ...chunks.map((chunk) => query(collection(db, "stories"), where("uid", "in", chunk), where("aud", "==", "all"))),
+    query(collection(db, "stories"), where("uid", "==", S.uid)),
+    query(collection(db, "stories"), where("allow", "array-contains", S.uid)),
+  ];
+  qs.forEach((qq, ci) => {
+    storyUnsubs.push(onSnapshot(qq, (snap) => {
       parts.set(ci, snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })));
-      const all = [...parts.values()].flat().filter((s) => ms(s.expiresAt) > Date.now());
+      const byId = new Map(); [...parts.values()].flat().forEach((s) => byId.set(s.id, s));
+      const allIds = new Set(storyContacts());
+      const all = [...byId.values()].filter((s) => ms(s.expiresAt) > Date.now() && allIds.has(s.uid));
       S.stories = new Map();
       all.sort((a, b) => ms(a.createdAt) - ms(b.createdAt)).forEach((s) => {
         if (!S.stories.has(s.uid)) S.stories.set(s.uid, []);
@@ -4618,35 +4670,74 @@ async function cleanupOwnStories(all) {
 }
 
 function openStoryComposer() {
-  let bg = 0, photo = null;
+  let bg = 0, photo = null, video = null, videoUrl = null, aud = "all", sticker = "";
+  const auds = storyAudiences();
   const render = () => {
+    const keep = { t: $("#spText")?.value || "", q: $("#spQ")?.value || "", o1: $("#spO1")?.value || "Ja", o2: $("#spO2")?.value || "Nein" };
     openSheet(`
       <h2>Moment teilen</h2>
-      <p class="muted" style="margin-top:0">Sichtbar für deine Kontakte – verschwindet nach 24 Stunden.</p>
-      <div class="story-preview" id="spPrev" style="${photo ? `background-image:url('${photo}')` : `background:${STORY_BGS[bg]}`}">
-        <textarea id="spText" maxlength="200" placeholder="${photo ? "Beschreibung (optional)" : "Was gibt's Neues?"}">${esc($("#spText")?.value || "")}</textarea>
+      <p class="muted" style="margin-top:0">Verschwindet nach 24 Stunden. Eine Kopie bleibt im Archiv auf diesem Gerät.</p>
+      <div class="story-preview" id="spPrev" style="${photo ? `background-image:url('${photo}')` : video ? "background:#000" : `background:${STORY_BGS[bg]}`}">
+        ${video ? `<video src="${videoUrl}" muted autoplay loop playsinline class="sp-video"></video>` : ""}
+        <textarea id="spText" maxlength="200" placeholder="${photo || video ? "Beschreibung (optional)" : "Was gibt's Neues?"}">${esc(keep.t)}</textarea>
       </div>
-      ${photo ? "" : `<div class="story-colors">${STORY_BGS.map((g, i) => `<button data-bg="${i}" class="${i === bg ? "on" : ""}" style="background:${g}"></button>`).join("")}</div>`}
-      <div class="inline-row" style="margin-top:12px">
-        <label class="btn-ghost" style="cursor:pointer">${ic("image")} ${photo ? "Anderes Foto" : "Foto wählen"}<input type="file" id="spPhoto" accept="image/*" hidden></label>
-        ${photo ? `<button class="btn-ghost" id="spNoPhoto">${ic("close")} Ohne Foto</button>` : ""}
+      ${photo || video ? "" : `<div class="story-colors">${STORY_BGS.map((g, i) => `<button data-bg="${i}" class="${i === bg ? "on" : ""}" style="background:${g}"></button>`).join("")}</div>`}
+      <div class="inline-row" style="margin-top:12px;flex-wrap:wrap">
+        <label class="btn-ghost" style="cursor:pointer">${ic("image")} Foto<input type="file" id="spPhoto" accept="image/*" hidden></label>
+        <label class="btn-ghost" style="cursor:pointer">${ic("videocam")} Video<input type="file" id="spVideo" accept="video/*" hidden></label>
+        ${photo || video ? `<button class="btn-ghost" id="spNoPhoto">${ic("close")} Ohne</button>` : ""}
       </div>
+      <div class="label">Sticker</div>
+      <div class="chip-row" id="spSt">${[["", "Keiner"], ["ask", "❓ Frage"], ["poll", "📊 Umfrage"]].map(([k, l]) => `<button class="chip ${sticker === k ? "on" : ""}" data-st="${k}">${l}</button>`).join("")}</div>
+      ${sticker ? `<input id="spQ" class="input" maxlength="80" placeholder="${sticker === "ask" ? "Deine Frage, z. B. Was soll ich heute kochen?" : "Umfrage-Frage"}" value="${esc(keep.q)}">` : ""}
+      ${sticker === "poll" ? `<div class="inline-row"><input id="spO1" class="input" maxlength="24" value="${esc(keep.o1)}"><input id="spO2" class="input" maxlength="24" value="${esc(keep.o2)}"></div>` : ""}
+      <div class="label">Wer darf es sehen?</div>
+      <div class="chip-row" id="spAud">${auds.map((a) => `<button class="chip ${aud === a.k ? "on" : ""}" data-aud="${esc(a.k)}">${esc(a.l)}</button>`).join("")}</div>
       <div id="spErr"></div>
       <button id="spGo" class="btn-primary">${ic("sparkle")} Teilen</button>`);
     $("#sheetBody").querySelectorAll("[data-bg]").forEach((b) => (b.onclick = () => { bg = Number(b.dataset.bg); render(); }));
-    $("#spPhoto").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; photo = await compressImage(f, 1080, 850000); render(); };
-    $("#spNoPhoto")?.addEventListener("click", () => { photo = null; render(); });
+    $("#spSt").onclick = (e) => { const b = e.target.closest("[data-st]"); if (b) { sticker = b.dataset.st; render(); } };
+    $("#spAud").onclick = (e) => {
+      const b = e.target.closest("[data-aud]"); if (!b) return;
+      if (b.dataset.aud === "close" && !closeFriends().length) { openCloseFriends(); return; }
+      aud = b.dataset.aud; render();
+    };
+    $("#spPhoto").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; photo = await compressImage(f, 1080, 850000); video = null; render(); };
+    $("#spVideo").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      toast("Video wird vorbereitet (max. 30 Sekunden) …");
+      try { video = await processVideo(f, { start: 0, end: 30, filter: "none" }, (p) => setProgress(p)); } catch { video = f; }
+      setProgress(null);
+      if (video.size > 6 * 1048576) { toast("Das Video ist zu groß (max. 6 MB nach dem Verkleinern).", true); video = null; return; }
+      if (videoUrl) URL.revokeObjectURL(videoUrl);
+      videoUrl = URL.createObjectURL(video); photo = null; render();
+    };
+    $("#spNoPhoto")?.addEventListener("click", () => { photo = null; video = null; render(); });
     $("#spGo").onclick = async () => {
       const text = $("#spText").value.trim();
-      if (!text && !photo) { $("#spErr").innerHTML = '<div class="error">Schreib etwas oder wähle ein Foto.</div>'; return; }
+      if (!text && !photo && !video) { $("#spErr").innerHTML = '<div class="error">Schreib etwas oder wähle ein Foto oder Video.</div>'; return; }
+      const q = $("#spQ")?.value.trim() || "";
+      if (sticker && !q) { $("#spErr").innerHTML = '<div class="error">Bitte gib die Frage für den Sticker ein.</div>'; return; }
+      const a = auds.find((x) => x.k === aud) || auds[0];
       const btn = $("#spGo"); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
       try {
-        await addDoc(collection(db, "stories"), {
-          uid: S.uid, kind: photo ? "image" : "text", text, bg, image: photo || null, views: {},
+        const ref = doc(collection(db, "stories"));
+        let chunks = 0;
+        if (video) {
+          const count = Math.ceil(video.size / CHUNK);
+          for (let i = 0; i < count; i++) { await setDoc(doc(db, "stories", ref.id, "chunks", String(i).padStart(3, "0")), { uid: S.uid, d: await blobToBase64(video.slice(i * CHUNK, (i + 1) * CHUNK)), o: S.uid }); setProgress((i + 1) / count); }
+          setProgress(null); chunks = count;
+        }
+        const extra = sticker === "poll" ? { poll: { q, o: [$("#spO1").value.trim() || "Ja", $("#spO2").value.trim() || "Nein"] }, answers: {} } : sticker === "ask" ? { ask: { q } } : {};
+        await setDoc(ref, {
+          uid: S.uid, kind: video ? "video" : photo ? "image" : "text", text, bg, image: photo || null, chunks, mime: video?.type || null,
+          aud: a.allow ? "list" : "all", ...(a.allow ? { allow: a.allow.slice(0, 900) } : {}), views: {}, reacts: {}, ...extra,
           createdAt: serverTimestamp(), expiresAt: Timestamp.fromMillis(Date.now() + 24 * 3600e3),
         });
-        closeSheet(); toast("Moment geteilt ✨");
-      } catch (e) { btn.disabled = false; btn.innerHTML = `${ic("sparkle")} Teilen`; $("#spErr").innerHTML = `<div class="error">${esc(errText(e))}</div>`; }
+        archiveStory({ id: ref.id, at: Date.now(), kind: video ? "video" : photo ? "image" : "text", text, bg, image: photo, blob: video || null, mime: video?.type, ...extra });
+        if (videoUrl) URL.revokeObjectURL(videoUrl);
+        closeSheet(); toast(a.allow ? `Moment geteilt mit ${a.l.replace(/^\S+\s/, "")} ✨` : "Moment geteilt ✨");
+      } catch (e) { setProgress(null); btn.disabled = false; btn.innerHTML = `${ic("sparkle")} Teilen`; $("#spErr").innerHTML = `<div class="error">${esc(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : errText(e))}</div>`; }
     };
   };
   render();
@@ -4673,13 +4764,46 @@ function showStory() {
   $("#storyHead").innerHTML = `${avatarHtml(u?.photo, u?.name, "s")}<span><b>${esc(mine ? "Dein Moment" : u?.name || "…")}</b><span>${chatTime(toDate(s.createdAt))}${sameDay(toDate(s.createdAt) || new Date(), new Date()) ? "" : " " + hhmm(toDate(s.createdAt) || new Date())}</span></span>`;
   const stage = $("#storyStage");
   stage.style.background = s.kind === "image" ? "#000" : STORY_BGS[s.bg] || STORY_BGS[0];
-  stage.innerHTML = s.kind === "image"
+  SV.dur = 6000;
+  stage.innerHTML = (s.kind === "image"
     ? `<img src="${safeImg(s.image)}" alt="">${s.text ? `<div class="story-caption">${esc(s.text)}</div>` : ""}`
-    : `<div class="story-text">${esc(s.text)}</div>`;
+    : s.kind === "video" ? `<video id="svVid" playsinline autoplay ${mine ? "muted" : ""}></video><div class="spinner" id="svSpin"></div>${s.text ? `<div class="story-caption">${esc(s.text)}</div>` : ""}`
+    : `<div class="story-text">${esc(s.text)}</div>`) + `<div class="st-extras">${storyExtrasHtml(s, mine)}</div>${s.aud === "list" && mine ? `<span class="st-aud">🔒 ${(s.allow || []).length} Personen</span>` : ""}`;
+  if (s.kind === "video") {
+    SV.dur = 15000;
+    loadStoryVideo(s).then((url) => { const v = $("#svVid"); if (!v || SV.list[SV.i] !== s) return; v.src = url; $("#svSpin")?.remove(); v.onloadedmetadata = () => { if (isFinite(v.duration)) SV.dur = Math.min(31000, v.duration * 1000 + 300); }; }).catch(() => { $("#svSpin")?.remove(); });
+  }
+  stage.querySelector(".st-extras").onclick = async (e) => {
+    const pv = e.target.closest("[data-spv]");
+    if (pv && !mine) { await updateDoc(doc(db, "stories", s.id), { [`answers.${S.uid}`]: Number(pv.dataset.spv) }).catch((er) => toast(String(er?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : errText(er), true)); s.answers = { ...(s.answers || {}), [S.uid]: Number(pv.dataset.spv) }; stage.querySelector(".st-extras").innerHTML = storyExtrasHtml(s, mine); }
+    if (e.target.closest("#stAskGo")) {
+      const t = $("#stAskIn").value.trim(); if (!t) return;
+      try { const cid = await openDirectChat(SV.uid); await writeMessage(cid, { type: "text", text: `❓ Antwort auf deine Frage „${s.ask.q}“:\n${t}` }, t.slice(0, 100), null, { withReply: false }); toast("Antwort gesendet"); $("#stAskIn").value = ""; } catch (er) { toast(errText(er), true); }
+    }
+  };
+  stage.querySelector("#stAskIn")?.addEventListener("focus", () => (SV.paused = true));
+  stage.querySelector("#stAskIn")?.addEventListener("blur", () => (SV.paused = false));
   const views = Object.keys(s.views || {}).length;
+  const reacts = Object.values(s.reacts || {}).filter(Boolean);
   $("#storyFoot").innerHTML = mine
-    ? `<span class="story-views">${ic("eye")} ${views} ${views === 1 ? "Ansicht" : "Ansichten"}</span><button class="btn-ghost" id="storyDel" style="color:#fff">${ic("trash")} Löschen</button>`
-    : `<input id="storyReply" class="story-reply" placeholder="Antworten …" maxlength="300"><button class="send-btn" id="storySend">${ic("send")}</button>`;
+    ? `<button class="story-views" id="storyViews">${ic("eye")} ${views} ${views === 1 ? "Ansicht" : "Ansichten"}${reacts.length ? ` · ${[...new Set(reacts)].slice(0, 4).join("")} ${reacts.length}` : ""}</button><button class="btn-ghost" id="storyArch" style="color:#fff">${ic("history")}</button><button class="btn-ghost" id="storyDel" style="color:#fff">${ic("trash")} Löschen</button>`
+    : `<div class="st-reacts">${STORY_REACTS.map((e) => `<button data-sr="${e}" class="${s.reacts?.[S.uid] === e ? "on" : ""}">${e}</button>`).join("")}</div><input id="storyReply" class="story-reply" placeholder="Antworten …" maxlength="300"><button class="send-btn" id="storySend">${ic("send")}</button>`;
+  $("#storyArch")?.addEventListener("click", () => { closeStoryViewer(); openStoryArchive(); });
+  $("#storyViews")?.addEventListener("click", () => {
+    SV.paused = true;
+    const ids = [...new Set([...Object.keys(s.views || {}), ...Object.keys(s.reacts || {}), ...Object.keys(s.answers || {})])];
+    openSheet(`<h2>${ic("eye")} Gesehen von</h2><div class="menu-list">${ids.map((u) => `<div class="who-row">${avatarHtml(S.users.get(u)?.photo, nameOf(u), "s")}<span style="flex:1">${esc(nameOf(u))}</span><span>${s.reacts?.[u] || ""}${s.poll && s.answers?.[u] !== undefined ? ` · ${esc(s.poll.o[s.answers[u]] || "")}` : ""}</span></div>`).join("") || '<p class="muted">Noch niemand.</p>'}</div>`);
+    const obs = new MutationObserver(() => { if ($("#sheet").hidden) { obs.disconnect(); SV.paused = false; } });
+    obs.observe($("#sheet"), { attributes: true, attributeFilter: ["hidden"] });
+  });
+  $("#storyFoot").querySelector(".st-reacts")?.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-sr]"); if (!b) return;
+    const same = s.reacts?.[S.uid] === b.dataset.sr;
+    s.reacts = { ...(s.reacts || {}), [S.uid]: same ? null : b.dataset.sr };
+    $("#storyFoot").querySelectorAll("[data-sr]").forEach((x) => x.classList.toggle("on", !same && x === b));
+    if (!same) { const f = document.createElement("div"); f.className = "st-burst"; f.textContent = b.dataset.sr; $("#storyStage").appendChild(f); setTimeout(() => f.remove(), 1200); }
+    updateDoc(doc(db, "stories", s.id), { [`reacts.${S.uid}`]: same ? null : b.dataset.sr }).catch((er) => toast(String(er?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : errText(er), true));
+  });
   $("#storyDel")?.addEventListener("click", async () => { await deleteDoc(doc(db, "stories", s.id)).catch(() => {}); toast("Moment gelöscht"); closeStoryViewer(); });
   const reply = $("#storyReply");
   if (reply) {
@@ -4701,6 +4825,7 @@ function showStory() {
     const now = Date.now();
     if (!SV.paused) elapsed += now - last;
     last = now;
+    const sv = $("#svVid"); if (sv) { if (SV.paused && !sv.paused) sv.pause(); else if (!SV.paused && sv.paused && sv.src) sv.play().catch(() => {}); }
     const bar = $("#storyBars").children[SV.i]?.firstElementChild;
     if (bar) bar.style.width = Math.min(100, (elapsed / SV.dur) * 100) + "%";
     if (elapsed >= SV.dur) nextStory();
@@ -4964,7 +5089,7 @@ async function openOncePhoto(id) {
     const snap = await getDocs(collection(db, "chats", cid, "videos", id, "chunks"));
     let parts = snap.docs.sort((a, b) => a.id.localeCompare(b.id)).map((d) => base64ToBytes(d.data().data));
     if (!parts.length) throw new Error("weg");
-    if (m.encMedia) parts = [await decryptBytes(cid, parts)];
+    if (m.encMedia) parts = [await decryptBytes(cid, parts, typeof m.encMedia === "string" ? m.encMedia : undefined)];
     const url = URL.createObjectURL(new Blob(parts, { type: "image/jpeg" }));
     $("#viewerBody").innerHTML = `<div class="once-view"><img src="${url}" alt="" draggable="false"><p>${ic("once")} Wird nach dem Schließen gelöscht</p></div>`;
     S.viewerCleanup = () => URL.revokeObjectURL(url);
@@ -5984,7 +6109,8 @@ async function e2eInit() {
   renderChatList();
 }
 async function chatKey(c) {
-  if (!c || c.type === "group" || isNotes(c) || !E2E.priv || prefs().e2e === false) return null;
+  if (c?.type === "group") return c.e2e && c.gkid && E2E.priv && prefs().e2e !== false ? unwrapGroupKey(c, c.gkid) : null;
+  if (!c || isNotes(c) || !E2E.priv || prefs().e2e === false) return null;
   const pk = S.users.get(otherMember(c))?.pubKey;
   if (!pk?.x || !pk?.y) return null;
   return keyFor(c.id, pk);
@@ -5998,8 +6124,9 @@ async function keyFor(cid, pk) {
   return key;
 }
 /** Zum Entschlüsseln: auch wenn Senden-Verschlüsselung ausgeschaltet ist. */
-async function readKey(c) {
-  if (!c || c.type === "group" || !E2E.priv) return null;
+async function readKey(c, kid) {
+  if (c?.type === "group") return kid && E2E.priv ? unwrapGroupKey(c, kid) : null;
+  if (!c || !E2E.priv) return null;
   const pk = S.users.get(otherMember(c))?.pubKey;
   return pk?.x ? keyFor(c.id, pk) : null;
 }
@@ -6012,8 +6139,8 @@ async function decFields(key, enc) {
   const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64ToBytes(enc.iv) }, key, base64ToBytes(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
 }
-async function decryptBytes(cid, parts) {
-  const key = await readKey(S.chats.find((x) => x.id === cid));
+async function decryptBytes(cid, parts, kid) {
+  const key = await readKey(S.chats.find((x) => x.id === cid), kid);
   if (!key) throw new Error("Schlüssel fehlt");
   const all = new Uint8Array(await new Blob(parts).arrayBuffer());
   return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.subarray(0, 12) }, key, all.subarray(12)));
@@ -6038,14 +6165,21 @@ async function decryptPending() {
   decBusy = true;
   const c = S.activeChat;
   try {
-    const key = await readKey(c);
-    if (!key) {
+    const isG = c?.type === "group";
+    const key = isG ? null : await readKey(c);
+    if (!key && !isG) {
       if (!E2E.retry.has(c?.id)) { E2E.retry.add(c?.id); setTimeout(() => { decBusy = false; if (S.activeChat === c) { applyDecrypted(S.msgs); rerenderMessages(); } }, 2500); return; }
     }
     for (const m of S.msgs) {
       if (!m.enc || m.deleted) continue;
       const k = m.id + ":" + m.enc.iv;
       if (E2E.dec.has(k)) continue;
+      if (isG) {
+        const gk = await readKey(c, m.enc.kid);
+        if (!gk) { E2E.dec.set(k, { text: "🔒 Wartet auf den Gruppenschlüssel …" }); (E2E.tmp ||= new Set()).add(k); continue; }
+        try { E2E.dec.set(k, await decFields(gk, m.enc)); } catch { E2E.dec.set(k, { text: "🔒 Auf diesem Gerät nicht lesbar" }); }
+        continue;
+      }
       try { E2E.dec.set(k, key ? await decFields(key, m.enc) : { text: "🔒 Auf diesem Gerät nicht lesbar" }); }
       catch { E2E.dec.set(k, { text: "🔒 Auf diesem Gerät nicht lesbar (anderer Schlüssel)" }); }
     }
@@ -6063,7 +6197,7 @@ async function lastTextAsync(c) {
   if (!c.lastEnc) return c.lastMessage;
   const k = c.id + ":" + c.lastEnc.iv;
   if (E2E.last.has(k)) return E2E.last.get(k);
-  try { const key = await readKey(c); if (!key) return "🔒 Nachricht"; const v = (await decFields(key, c.lastEnc)).p; E2E.last.set(k, v); return v; }
+  try { const key = await readKey(c, c.lastEnc.kid); if (!key) return "🔒 Nachricht"; const v = (await decFields(key, c.lastEnc)).p; E2E.last.set(k, v); return v; }
   catch { E2E.last.set(k, "🔒 Nachricht"); return "🔒 Nachricht"; }
 }
 
@@ -6933,6 +7067,8 @@ const collections = () => LS.get("nexa-collections", []);
 
 /* ============================ Paket C: Design, Bedienung & Schutz ============================ */
 function startExtras() {
+  startDevices();
+  if (LS.get("nexa-recovered", false)) { LS.set("nexa-recovered", false); setTimeout(() => { toast("Bitte lege jetzt ein neues Passwort fest."); openPasswordSheet(); }, 1500); }
   window.addEventListener("online", updateNetBar);
   window.addEventListener("offline", updateNetBar);
   updateNetBar();
@@ -8857,6 +8993,7 @@ function openGroupSettings(c) {
     <p class="muted small" style="margin-top:4px">Ist die Gruppe voll, landen Neue über den Einladungslink auf der Warteliste.</p>
     <div class="label">Willkommensnachricht</div>
     <button class="group-desc tap" id="gsWelcome" style="width:100%;text-align:left"><p>${c.welcome ? esc(c.welcome) : '<span class="muted">Neue Mitglieder begrüßen …</span>'}</p></button>
+    <button class="set-row" id="gsE2e" style="border:0;padding:12px 4px"><span class="sic">${ic("lock")}</span><span class="stxt"><b>Ende-zu-Ende-Verschlüsselung</b><span>Nur Mitglieder können neue Nachrichten und Medien lesen</span></span><span class="switch ${c.e2e ? "on" : ""}"></span></button>
     <button class="set-row" id="gsConfirm" style="border:0;padding:12px 4px"><span class="sic">${ic("checkBox")}</span><span class="stxt"><b>Regeln bestätigen lassen</b><span>Neue können erst schreiben, wenn sie Beschreibung & Regeln akzeptiert haben</span></span><span class="switch ${c.rulesConfirm ? "on" : ""}"></span></button>
     ${(c.waitlist || []).length ? `<div class="label">Warteliste (${c.waitlist.length})</div>${c.waitlist.map((u) => `<div class="member"><span style="flex:1">${esc(nameOf(u))}</span><button class="btn-ghost small" data-wl-ok="${esc(u)}">Aufnehmen</button><button class="btn-ghost small" data-wl-no="${esc(u)}">Entfernen</button></div>`).join("")}` : ""}
     ${!c.community ? `<div class="label">Community</div><button class="btn-ghost full" id="gsCommunity">${ic("people")} ${c.communityId ? "Community-Verknüpfung lösen" : "Zu einer Community hinzufügen"}</button>` : ""}`);
@@ -8868,6 +9005,7 @@ function openGroupSettings(c) {
     const li = e.target.closest("[data-lim]");
     if (li) { const n = Number(li.dataset.lim); if (n && n < c.members.length) { toast(`Es sind schon ${c.members.length} Mitglieder.`, true); return; } c.maxMembers = n; document.querySelectorAll("#gsLim .chip").forEach((x) => x.classList.toggle("on", x === li)); upd({ maxMembers: n }, n ? `Limit: ${n} Mitglieder` : "Kein Limit"); return; }
     if (e.target.closest("#gsWelcome")) { const t = await askText({ title: "Willkommensnachricht", value: c.welcome || "", max: 400, placeholder: "Hallo und willkommen! Stell dich kurz vor 🙂" }); if (t !== null && t !== undefined) { c.welcome = t; upd({ welcome: t }, "Gespeichert"); openGroupSettings(c); } return; }
+    if (e.target.closest("#gsE2e")) { closeSheet(); await toggleGroupE2E(c); return; }
     if (e.target.closest("#gsConfirm")) { c.rulesConfirm = !c.rulesConfirm; upd({ rulesConfirm: c.rulesConfirm }, c.rulesConfirm ? "Neue Mitglieder müssen die Regeln bestätigen" : "Regeln-Bestätigung aus"); openGroupSettings(c); return; }
     const ok = e.target.closest("[data-wl-ok]"), no = e.target.closest("[data-wl-no]");
     if (ok) { const u = ok.dataset.wlOk; if (c.maxMembers && c.members.length >= c.maxMembers) { toast("Die Gruppe ist voll – erhöhe zuerst das Limit.", true); return; } await upd({ members: arrayUnion(u), waitlist: arrayRemove(u) }, `${nameOf(u)} aufgenommen`); closeSheet(); return; }
@@ -9595,6 +9733,454 @@ async function openVoiceRoom(c, ptt = false) {
     btn.addEventListener("contextmenu", (e) => e.preventDefault());
   }
   if ($("#gcall .gcall-head b")) $("#gcall .gcall-head b").textContent = `${ptt ? "📻 Walkie-Talkie" : "🎙️ Sprachraum"} · ${c.name || "Gruppe"}`;
+}
+
+/* ============================ Paket H: Momente, Konto & Privatsphäre ============================ */
+/* 78 Online-Status mit Ausnahmen */
+function presenceVisible(u) {
+  if (!u || u.hidePresence || S.me?.hidePresence) return false;
+  const list = u.presenceList || [];
+  if (u.presenceMode === "except" && list.includes(S.uid)) return false;
+  if (u.presenceMode === "only" && !list.includes(S.uid)) return false;
+  return true;
+}
+function directContacts() {
+  return S.chats.filter((c) => c.type === "direct" && !isRequest(c) && otherMember(c) && !S.users.get(otherMember(c))?.deleted).map((c) => otherMember(c));
+}
+function openPresenceRules() {
+  const me = S.me || {};
+  let mode = me.presenceMode || "all";
+  const picked = new Set(me.presenceList || []);
+  const render = () => {
+    openSheet(`<h2>${ic("eye")} Wer sieht, dass ich online bin?</h2>
+      <div class="chip-row" id="prMode">${[["all", "Alle"], ["except", "Alle außer …"], ["only", "Nur …"]].map(([k, l]) => `<button class="chip ${mode === k ? "on" : ""}" data-pm="${k}">${l}</button>`).join("")}</div>
+      ${mode === "all" ? '<p class="muted small">Alle Kontakte sehen „online“ und „zuletzt online“. Ganz verbergen kannst du es mit dem Schalter „Online-Status verbergen“.</p>' : `<div class="fwd-list">${directContacts().map((u) => `<button class="fwd-item ${picked.has(u) ? "on" : ""}" data-pu="${esc(u)}">${avatarHtml(S.users.get(u)?.photo, nameOf(u), "s")}<span>${esc(nameOf(u))}</span><span class="check">${ic("check")}</span></button>`).join("") || '<p class="muted">Noch keine Kontakte.</p>'}</div>`}
+      <p class="muted small">Wird von allen Nexa-Apps beachtet.</p>
+      <button class="btn-primary" id="prSave">${ic("check")} Speichern</button>`);
+    $("#sheetBody").onclick = async (e) => {
+      const m = e.target.closest("[data-pm]"); if (m) { mode = m.dataset.pm; render(); return; }
+      const u = e.target.closest("[data-pu]"); if (u) { picked.has(u.dataset.pu) ? picked.delete(u.dataset.pu) : picked.add(u.dataset.pu); u.classList.toggle("on"); return; }
+      if (e.target.closest("#prSave")) {
+        try { await updateDoc(doc(db, "users", S.uid), { presenceMode: mode, presenceList: mode === "all" ? [] : [...picked].slice(0, 500) }); S.me = { ...S.me, presenceMode: mode, presenceList: [...picked] }; closeSheet(); renderSettings(); toast("Gespeichert"); }
+        catch (er) { toast(errText(er), true); }
+      }
+    };
+  };
+  render();
+}
+
+/* 136 Kontakt-PIN zusätzlich zur ID */
+const pinDocId = async (id, pin) => `${id}~${(await sha256("nexa-pin:" + id + ":" + pin)).slice(0, 32)}`;
+async function lookupWithPin(id) {
+  const pin = await askText({ title: "Kontakt-PIN nötig", max: 8, placeholder: "PIN dieser Person", hint: "Diese Person hat eine Kontakt-PIN. Frag sie danach.", button: "Weiter" });
+  if (!pin) return { error: "Ohne PIN kannst du diese Person nicht finden." };
+  const s = await getDoc(doc(db, "publicIds", await pinDocId(id, pin.trim()))).catch(() => null);
+  if (!s?.exists()) return { error: "Die PIN stimmt nicht." };
+  return { uid: s.data().uid };
+}
+function openContactPin() {
+  const has = !!S.me?.contactPin;
+  openSheet(`<h2>${ic("fingerprint")} Kontakt-PIN</h2>
+    <p class="muted" style="margin-top:0">Wer dich neu über deine ID sucht, braucht zusätzlich diese PIN. Bestehende Chats bleiben, wie sie sind.</p>
+    <input id="cpPin" class="input" inputmode="numeric" maxlength="8" placeholder="4–8 Ziffern (6+ empfohlen)">
+    <button class="btn-primary" id="cpSave">${ic("check")} ${has ? "PIN ändern" : "PIN festlegen"}</button>
+    ${has ? `<button class="btn-ghost full" id="cpOff" style="color:var(--danger)">Kontakt-PIN entfernen</button>` : ""}`);
+  $("#cpSave").onclick = async () => {
+    const pin = $("#cpPin").value.trim();
+    if (!/^\d{4,8}$/.test(pin)) { toast("Bitte 4 bis 8 Ziffern.", true); return; }
+    await setContactPin(pin);
+  };
+  $("#cpOff")?.addEventListener("click", () => setContactPin(null));
+}
+async function setContactPin(pin) {
+  const id = S.me.publicId;
+  try {
+    if (S.me.contactPinDoc) await deleteDoc(doc(db, "publicIds", S.me.contactPinDoc)).catch(() => {});
+    let pinDoc = null;
+    if (pin) { pinDoc = await pinDocId(id, pin); await setDoc(doc(db, "publicIds", pinDoc), { uid: S.uid }); }
+    await setDoc(doc(db, "publicIds", id), pin ? { uid: S.uid, pin: true } : { uid: S.uid });
+    await updateDoc(doc(db, "users", S.uid), { contactPin: !!pin, contactPinDoc: pinDoc || null });
+    S.me = { ...S.me, contactPin: !!pin, contactPinDoc: pinDoc };
+    closeSheet(); renderSettings(); toast(pin ? "Kontakt-PIN festgelegt" : "Kontakt-PIN entfernt");
+  } catch (e) { toast(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : errText(e), true); }
+}
+
+/* 76 Neue ID anfordern */
+async function requestNewId() {
+  const last = LS.get("nexa-newid-at", 0);
+  if (Date.now() - last < 24 * 3600e3) { toast("Eine neue ID geht höchstens einmal am Tag.", true); return; }
+  const old = S.me.publicId;
+  const ok = await askConfirm({ title: "Neue Nexa-ID?", text: `Deine ID ${old} wird ungültig. Bestehende Chats bleiben erhalten, aber über die alte ID findet dich niemand mehr.${S.me.hasPassword ? ` Zum Anmelden auf anderen Geräten nutzt du weiter ${S.me.loginId || old} mit deinem Passwort.` : ""}${S.me.contactPin ? " Deine Kontakt-PIN wird dabei entfernt." : ""}`, button: "Neue ID" });
+  if (!ok) return;
+  try {
+    if (S.me.contactPinDoc) await deleteDoc(doc(db, "publicIds", S.me.contactPinDoc)).catch(() => {});
+    let id = null;
+    for (let i = 0; i < 8 && !id; i++) {
+      const cand = genId();
+      const done = await runTransaction(db, async (tx) => {
+        const ref = doc(db, "publicIds", cand);
+        if ((await tx.get(ref)).exists()) return false;
+        tx.set(ref, { uid: S.uid });
+        tx.update(doc(db, "users", S.uid), { publicId: cand, contactPin: false, contactPinDoc: null, ...(S.me.hasPassword && !S.me.loginId ? { loginId: old } : {}) });
+        return true;
+      });
+      if (done) id = cand;
+    }
+    if (!id) throw new Error("Keine freie ID gefunden");
+    await deleteDoc(doc(db, "publicIds", old)).catch(() => {});
+    LS.set("nexa-newid-at", Date.now());
+    toast(`Deine neue ID: ${id}`);
+    renderSettings();
+  } catch (e) { toast("Fehler: " + errText(e), true); }
+}
+
+/* 25 Wiederherstellungscode */
+const B32 = "ABCDEFGHJKMNPQRSTVWXYZ0123456789";
+function genRecoveryCode() { const r = crypto.getRandomValues(new Uint8Array(20)); return [...r].map((x) => B32[x % 32]).join("").match(/.{4}/g).join("-"); }
+async function codeKey(code, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code.replace(/-/g, "").toUpperCase()), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: base64ToBytes(salt), iterations: 150000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+const recDocId = async (code) => (await sha256("nexa-rec:" + code.replace(/-/g, "").toUpperCase())).slice(0, 40);
+async function openRecoverySetup() {
+  if (!S.me?.hasPassword) { toast("Lege zuerst ein Konto-Passwort fest.", true); openPasswordSheet(); return; }
+  const pw = await askText({ title: "Konto-Passwort bestätigen", max: 100, placeholder: "Dein Konto-Passwort", hint: "Wird nur verschlüsselt mit deinem Code gespeichert.", button: "Weiter" });
+  if (!pw) return;
+  const email = idEmail(S.me.loginId || S.me.publicId);
+  try { await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(email, pw)); }
+  catch { toast("Das Passwort stimmt nicht.", true); return; }
+  try {
+    if (S.me.recId) await deleteDoc(doc(db, "recovery", S.me.recId)).catch(() => {});
+    const code = genRecoveryCode(), salt = bytesToB64(crypto.getRandomValues(new Uint8Array(16)));
+    const key = await codeKey(code, salt), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify({ e: email, p: pw }))));
+    const rid = await recDocId(code);
+    await setDoc(doc(db, "recovery", rid), { uid: S.uid, salt, iv: bytesToB64(iv), ct: bytesToB64(ct), at: Date.now() });
+    await updateDoc(doc(db, "users", S.uid), { recId: rid });
+    S.me = { ...S.me, recId: rid };
+    openSheet(`<h2>${ic("key")} Dein Wiederherstellungscode</h2>
+      <p class="muted" style="margin-top:0">Damit kommst du wieder in dein Konto, wenn du dein Passwort vergisst. Schreib ihn auf und bewahre ihn sicher auf – er wird nur jetzt angezeigt.</p>
+      <div class="rec-code mono">${code}</div>
+      <button class="btn-primary" id="rcCopy">${ic("copy")} Kopieren</button><button class="btn-ghost full" data-close>Ich habe ihn notiert</button>`);
+    $("#rcCopy").onclick = () => navigator.clipboard?.writeText(code).then(() => toast("Kopiert"));
+  } catch (e) { toast(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : errText(e), true); }
+}
+function openRecoveryLogin() {
+  openSheet(`<h2>${ic("key")} Mit Wiederherstellungscode anmelden</h2>
+    <input id="rlCode" class="input mono" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="24" autocomplete="off">
+    <div id="rlErr"></div><button class="btn-primary" id="rlGo">Anmelden</button>`);
+  $("#rlGo").onclick = async () => {
+    const code = $("#rlCode").value.trim().toUpperCase();
+    const err = (t) => { $("#rlErr").innerHTML = `<div class="error">${esc(t)}</div>`; };
+    if (code.replace(/-/g, "").length !== 20) return err("Der Code hat 20 Zeichen.");
+    $("#rlGo").disabled = true;
+    try {
+      const s = await getDoc(doc(db, "recovery", await recDocId(code)));
+      if (!s.exists()) throw new Error("Code unbekannt");
+      const d = s.data(), key = await codeKey(code, d.salt);
+      const cred = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64ToBytes(d.iv) }, key, base64ToBytes(d.ct))));
+      await signInWithEmailAndPassword(auth, cred.e, cred.p);
+      LS.set("nexa-recovered", true);
+      try { sessionStorage.setItem("nexa-rec-pw", cred.p); } catch {}
+      closeSheet(); toast("Angemeldet! Bitte lege gleich ein neues Passwort und einen neuen Code fest.");
+    } catch { err("Der Code ist ungültig."); $("#rlGo").disabled = false; }
+  };
+}
+
+/* 26 Geräteübersicht & 141 Hinweis bei neuer Anmeldung */
+function deviceName() {
+  const ua = navigator.userAgent;
+  const os = /Android/i.test(ua) ? "Android" : /iPhone|iPad/i.test(ua) ? "iPhone/iPad" : /Windows/i.test(ua) ? "Windows" : /Mac OS/i.test(ua) ? "Mac" : /Linux/i.test(ua) ? "Linux" : "Gerät";
+  const app = NATIVE ? "Nexa-App" : /Edg\//.test(ua) ? "Edge" : /Firefox/.test(ua) ? "Firefox" : /Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "Browser";
+  return `${os} · ${app}`;
+}
+let devUnsub = null;
+async function startDevices() {
+  if (!S.uid || devUnsub) return;
+  let id = LS.get("nexa-device-id", "");
+  if (!id) { id = randomSalt().slice(0, 16); LS.set("nexa-device-id", id); }
+  const ref = doc(db, "users", S.uid, "devices", id);
+  const beat = () => setDoc(ref, { name: deviceName(), at: Date.now(), ...(LS.get("nexa-device-created", 0) ? {} : { created: Date.now() }) }, { merge: true }).then(() => { if (!LS.get("nexa-device-created", 0)) LS.set("nexa-device-created", Date.now()); }).catch(() => {});
+  beat(); setInterval(beat, 15 * 60e3);
+  devUnsub = onSnapshot(collection(db, "users", S.uid, "devices"), (snap) => {
+    S.devices = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const mine = S.devices.find((d) => d.id === id);
+    if (mine?.signOut) { toast("Dieses Gerät wurde abgemeldet."); setTimeout(async () => { try { NATIVE?.syncConfig?.("{}"); } catch {} LS.del?.("nexa-device-id"); await signOut(auth).catch(() => {}); location.reload(); }, 1200); return; }
+    const known = new Set(LS.get("nexa-known-devices", []));
+    const myCreated = LS.get("nexa-device-created", 0);
+    const fresh = S.devices.filter((d) => d.id !== id && !known.has(d.id) && (d.created || 0) > myCreated && Date.now() - (d.created || 0) < 7 * 86400e3);
+    S.devices.forEach((d) => known.add(d.id));
+    LS.set("nexa-known-devices", [...known]);
+    for (const d of fresh) {
+      notify({ title: "🔐 Neue Anmeldung", body: `${d.name} · ${chatTime(new Date(d.created))} ${hhmm(new Date(d.created))}. Warst du das?`, tag: "dev-" + d.id });
+      openSheet(`<h2>🔐 Neue Anmeldung</h2><p>Dein Konto wurde gerade auf <b>${esc(d.name)}</b> geöffnet (${chatTime(new Date(d.created))} ${hhmm(new Date(d.created))}).</p>
+        <button class="btn-primary" data-close>Das war ich</button><button class="btn-ghost full" id="ndOut" style="color:var(--danger)">Nein – dieses Gerät abmelden</button>
+        <p class="muted small">Ändere danach am besten dein Konto-Passwort.</p>`);
+      $("#ndOut").onclick = async () => { await updateDoc(doc(db, "users", S.uid, "devices", d.id), { signOut: true }).catch(() => {}); closeSheet(); toast("Das Gerät wird abgemeldet."); openPasswordSheet(); };
+    }
+    if (S.tab === "settings") renderSettings();
+  }, () => {});
+}
+function openDevices() {
+  const me = LS.get("nexa-device-id", "");
+  const list = [...(S.devices || [])].sort((a, b) => (b.at || 0) - (a.at || 0));
+  openSheet(`<h2>${ic("screen")} Geräte</h2>
+    <p class="muted" style="margin-top:0">Hier ist dein Konto angemeldet.</p>
+    <div class="menu-list">${list.map((d) => `<div class="dev-row"><span class="sic">${ic(d.name?.startsWith("Android") || d.name?.startsWith("iPhone") ? "person" : "screen")}</span><span class="stxt"><b>${esc(d.name || "Gerät")}${d.id === me ? " · dieses Gerät" : ""}</b><span>Zuletzt aktiv ${chatTime(new Date(d.at || 0))} ${hhmm(new Date(d.at || 0))}${d.signOut ? " · wird abgemeldet" : ""}</span></span>${d.id !== me && !d.signOut ? `<button class="btn-ghost small" data-devout="${esc(d.id)}">Abmelden</button>` : ""}</div>`).join("") || '<p class="muted">Keine Geräte gefunden.</p>'}</div>
+    ${!S.me?.hasPassword ? '<p class="muted small">Ohne Konto-Passwort ist Nexa nur auf diesem Gerät angemeldet.</p>' : ""}`);
+  $("#sheetBody").onclick = async (e) => {
+    const b = e.target.closest("[data-devout]"); if (!b) return;
+    if (!confirm("Dieses Gerät abmelden?")) return;
+    await updateDoc(doc(db, "users", S.uid, "devices", b.dataset.devout), { signOut: true }).catch((er) => toast(errText(er), true));
+    toast("Wird abgemeldet, sobald das Gerät online ist."); openDevices();
+  };
+}
+
+/* 24 Verschlüsselte Cloud-Sicherung (inklusive Schlüssel) */
+async function cloudBackupKey(pw, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: base64ToBytes(salt), iterations: 210000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function cloudBackupSave() {
+  const pw = await askText({ title: "Passwort für die Sicherung", max: 100, placeholder: "Mindestens 8 Zeichen", hint: "Ohne dieses Passwort kann niemand die Sicherung öffnen – auch Nexa nicht.", button: "Sichern" });
+  if (!pw) return;
+  if (pw.length < 8) { toast("Bitte mindestens 8 Zeichen.", true); return; }
+  toast("Sicherung wird verschlüsselt …");
+  try {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("nexa-") && !BACKUP_SKIP.has(k) && k !== "nexa-device-id" && k !== "nexa-device-created") data[k] = localStorage.getItem(k); }
+    const salt = bytesToB64(crypto.getRandomValues(new Uint8Array(16))), key = await cloudBackupKey(pw, salt), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify({ v: VERSION, data }))));
+    const b64 = bytesToB64(ct), size = 700000, n = Math.ceil(b64.length / size);
+    const old = await getDocs(collection(db, "backups", S.uid, "parts")).catch(() => null);
+    for (const d of old?.docs || []) await deleteDoc(d.ref).catch(() => {});
+    for (let i = 0; i < n; i++) await setDoc(doc(db, "backups", S.uid, "parts", String(i).padStart(3, "0")), { d: b64.slice(i * size, (i + 1) * size) });
+    await setDoc(doc(db, "backups", S.uid), { at: Date.now(), salt, iv: bytesToB64(iv), n, size: ct.length, device: deviceName() });
+    closeSheet(); toast(`Cloud-Sicherung gespeichert (${fmtSize(ct.length)})`);
+  } catch (e) { toast(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : "Sicherung fehlgeschlagen: " + errText(e), true); }
+}
+async function cloudBackupRestore() {
+  try {
+    const meta = await getDoc(doc(db, "backups", S.uid));
+    if (!meta.exists()) { toast("Es gibt noch keine Cloud-Sicherung.", true); return; }
+    const m = meta.data();
+    const pw = await askText({ title: "Sicherung einspielen", max: 100, placeholder: "Passwort der Sicherung", hint: `Vom ${new Date(m.at).toLocaleString("de-DE")} · ${m.device || ""}`, button: "Einspielen" });
+    if (!pw) return;
+    const parts = await getDocs(collection(db, "backups", S.uid, "parts"));
+    const b64 = parts.docs.sort((a, b) => a.id.localeCompare(b.id)).map((d) => d.data().d).join("");
+    const key = await cloudBackupKey(pw, m.salt);
+    let j;
+    try { j = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64ToBytes(m.iv) }, key, base64ToBytes(b64)))); }
+    catch { toast("Falsches Passwort.", true); return; }
+    Object.entries(j.data || {}).forEach(([k, v]) => { if (k.startsWith("nexa-") && !BACKUP_SKIP.has(k)) localStorage.setItem(k, String(v)); });
+    toast("Sicherung eingespielt – Nexa startet neu …"); setTimeout(() => location.reload(), 900);
+  } catch (e) { toast(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : errText(e), true); }
+}
+
+/* 54 Kompletter Datenexport als ZIP */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (u8) => { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function buildZip(files) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  let off = 0;
+  const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  for (const f of files) {
+    const name = enc.encode(f.name), data = typeof f.data === "string" ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const head = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)]);
+    parts.push(head, name, data);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), name);
+    off += head.length + name.length + data.length;
+  }
+  const cdSize = central.reduce((s, x) => s + x.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(off), ...u16(0)]);
+  return new Blob([...parts, ...central, end], { type: "application/zip" });
+}
+async function exportAllData() {
+  const withMedia = await askConfirm({ title: "Alle Daten exportieren", text: "Erstellt eine ZIP-Datei mit deinem Profil, allen Chats als Text, Fotos und deinen Einstellungen. Sollen auch Videos, Sprachnachrichten und Dateien hinein? (Kann groß werden.)", button: "Mit Medien", cancel: "Ohne Medien" });
+  toast("Export läuft … das kann etwas dauern.");
+  const files = [], safe = (s) => String(s || "").replace(/[^\wäöüÄÖÜß .-]/g, "_").slice(0, 40) || "Chat";
+  try {
+    files.push({ name: "profil.json", data: JSON.stringify({ ...S.me, pubKey: undefined }, null, 2) });
+    const local = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("nexa-") && !["nexa-lock", "nexa-e2e-key", "nexa-vault-meta"].includes(k)) local[k] = localStorage.getItem(k); }
+    files.push({ name: "einstellungen.json", data: JSON.stringify(local, null, 1) });
+    let n = 0;
+    for (const c of S.chats) {
+      n++; setProgress(n / S.chats.length);
+      const title = chatDisplay(c).title, dir = `chats/${String(n).padStart(3, "0")} ${safe(title)}/`;
+      const snap = await getDocs(query(collection(db, "chats", c.id, "messages"), orderBy("createdAt", "asc"), limit(10000))).catch(() => null);
+      if (!snap) continue;
+      const key = await readKey(c).catch(() => null);
+      const lines = [`Chat: ${title}`, `Exportiert am ${new Date().toLocaleString("de-DE")}`, ""];
+      for (const d of snap.docs) {
+        let m = { id: d.id, ...d.data() };
+        if (m.deleted) continue;
+        if (m.enc) { try { const k2 = c.type === "group" ? await readKey(c, m.enc.kid) : key; const v = k2 ? await decFields(k2, m.enc) : null; if (v) m = { ...m, ...(v.text !== undefined ? { text: v.text } : {}), ...(v.image ? { image: v.image } : {}) }; else m.text = "🔒 (nicht entschlüsselbar)"; } catch { m.text = "🔒 (nicht entschlüsselbar)"; } }
+        const t = toDate(m.createdAt) || new Date();
+        lines.push(`[${t.toLocaleString("de-DE")}] ${m.senderId === S.uid ? "Du" : nameOf(m.senderId)}: ${m.type === "text" ? m.text : msgPreview(m)}`);
+        if (m.type === "image" && safeImg(m.image)) { const b = base64ToBytes(m.image.split(",")[1] || ""); files.push({ name: `${dir}fotos/${d.id}.jpg`, data: b }); }
+        if (withMedia && m.chunks && !m.once && ["video", "audio", "file"].includes(m.type)) {
+          try {
+            const ps = await getDocs(collection(db, "chats", c.id, "videos", d.id, "chunks"));
+            let parts = ps.docs.sort((a, b) => a.id.localeCompare(b.id)).map((x) => base64ToBytes(x.data().data));
+            if (m.encMedia) parts = [await decryptBytes(c.id, parts, typeof m.encMedia === "string" ? m.encMedia : undefined)];
+            const ext = m.type === "file" ? (m.name || "datei").split(".").pop() : (m.mime || "").includes("mp4") ? "mp4" : "webm";
+            files.push({ name: `${dir}medien/${d.id}${m.type === "file" ? "-" + safe(m.name) : "." + ext}`, data: new Uint8Array(await new Blob(parts).arrayBuffer()) });
+          } catch {}
+        }
+      }
+      files.push({ name: `${dir}chat.txt`, data: lines.join("\n") });
+    }
+    setProgress(null);
+    files.push({ name: "LIESMICH.txt", data: `Nexa-Datenexport vom ${new Date().toLocaleString("de-DE")}\nNexa-ID: ${S.me?.publicId}\n\nEnthalten: Profil, alle Chats als Text${withMedia ? ", Fotos, Videos, Sprachnachrichten und Dateien" : " und Fotos"}, Einstellungen.\nNicht enthalten: dein Verschlüsselungsschlüssel und deine App-Sperre.` });
+    const zip = buildZip(files);
+    const d = new Date();
+    await saveBlobUrl(URL.createObjectURL(zip), `Nexa-Export-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.zip`, "application/zip");
+    toast(`Export fertig (${fmtSize(zip.size)})`);
+  } catch (e) { setProgress(null); toast("Export fehlgeschlagen: " + errText(e), true); }
+}
+
+/* 23 Verschlüsselte Gruppen */
+E2E.kidOf = new WeakMap();
+E2E.gk = new Map();
+async function unwrapGroupKey(c, kid) {
+  const ck = c.id + ":" + kid;
+  if (E2E.gk.has(ck)) return E2E.gk.get(ck);
+  const w = c.gkeys?.[kid]?.[S.uid];
+  if (!w || !E2E.priv) return null;
+  const pk = w.from === S.uid ? E2E.pubJwk : S.users.get(w.from)?.pubKey;
+  if (!pk?.x) { watchUser(w.from); return null; }
+  try {
+    const pair = await keyFor("gk", pk);
+    const raw = base64ToBytes((await decFields(pair, w)).k);
+    const key = await crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
+    E2E.kidOf.set(key, kid); E2E.gk.set(ck, key);
+    return key;
+  } catch { return null; }
+}
+async function wrapGroupKeyFor(key, uid) {
+  const pk = uid === S.uid ? E2E.pubJwk : S.users.get(uid)?.pubKey;
+  if (!pk?.x) return null;
+  const pair = await keyFor("gk", pk);
+  const raw = bytesToB64(new Uint8Array(await crypto.subtle.exportKey("raw", key)));
+  return { from: S.uid, ...(await encFields(pair, { k: raw })) };
+}
+async function newGroupKey(c) {
+  const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+  const kid = randomSalt().slice(0, 10);
+  const wraps = {};
+  for (const u of c.members) { const w = await wrapGroupKeyFor(key, u); if (w) wraps[u] = w; }
+  E2E.kidOf.set(key, kid); E2E.gk.set(c.id + ":" + kid, key);
+  return { kid, wraps };
+}
+let ensuringGK = false;
+async function ensureGroupKey(c) {
+  if (!c || c.type !== "group" || !c.e2e || !amAdmin(c) || !E2E.priv || ensuringGK) return;
+  ensuringGK = true;
+  try {
+    const cur = c.gkeys?.[c.gkid] || {};
+    const removed = Object.keys(cur).some((u) => !c.members.includes(u));
+    if (!c.gkid || removed) {
+      const { kid, wraps } = await newGroupKey(c);
+      await updateDoc(doc(db, "chats", c.id), { gkid: kid, [`gkeys.${kid}`]: wraps });
+      return;
+    }
+    const key = await unwrapGroupKey(c, c.gkid);
+    if (!key) return;
+    const upd = {};
+    for (const u of c.members) if (!cur[u]) { const w = await wrapGroupKeyFor(key, u); if (w) upd[`gkeys.${c.gkid}.${u}`] = w; }
+    if (Object.keys(upd).length) await updateDoc(doc(db, "chats", c.id), upd);
+  } catch {} finally { ensuringGK = false; }
+}
+async function toggleGroupE2E(c) {
+  if (!amAdmin(c)) return;
+  if (c.e2e) { await updateDoc(doc(db, "chats", c.id), { e2e: false }).catch((e) => toast(errText(e), true)); toast("Neue Nachrichten werden nicht mehr verschlüsselt."); return; }
+  if (!E2E.priv) { toast("Verschlüsselung ist auf diesem Gerät nicht verfügbar.", true); return; }
+  const missing = c.members.filter((u) => u !== S.uid && !S.users.get(u)?.pubKey?.x);
+  if (missing.length && !confirm(`${missing.length} Mitglied(er) nutzen eine ältere Nexa-Version und können verschlüsselte Nachrichten erst nach einem Update lesen. Trotzdem einschalten?`)) return;
+  try {
+    const { kid, wraps } = await newGroupKey(c);
+    await updateDoc(doc(db, "chats", c.id), { e2e: true, gkid: kid, [`gkeys.${kid}`]: wraps });
+    await writeMessage(c.id, { type: "system", text: "hat die Ende-zu-Ende-Verschlüsselung eingeschaltet 🔒" }, "🔒 Verschlüsselung an", null, { withReply: false }).catch(() => {});
+    toast("🔒 Gruppe ist jetzt Ende-zu-Ende-verschlüsselt");
+  } catch (e) { toast(errText(e), true); }
+}
+
+/* 22 / 125 / 126 / 127 – Momente mit Video, Reaktionen, Stickern, Zielgruppen und Archiv */
+const closeFriends = () => LS.get("nexa-close-friends", []);
+function openCloseFriends() {
+  const picked = new Set(closeFriends());
+  openSheet(`<h2>💚 Enge Freunde</h2><p class="muted" style="margin-top:0">Für Momente, die nur diese Personen sehen sollen.</p>
+    <div class="fwd-list">${directContacts().map((u) => `<button class="fwd-item ${picked.has(u) ? "on" : ""}" data-cf="${esc(u)}">${avatarHtml(S.users.get(u)?.photo, nameOf(u), "s")}<span>${esc(nameOf(u))}</span><span class="check">${ic("check")}</span></button>`).join("") || '<p class="muted">Noch keine Kontakte.</p>'}</div>
+    <button class="btn-primary" id="cfSave">${ic("check")} Speichern (${picked.size})</button>`);
+  $("#sheetBody").onclick = (e) => {
+    const b = e.target.closest("[data-cf]"); if (b) { picked.has(b.dataset.cf) ? picked.delete(b.dataset.cf) : picked.add(b.dataset.cf); b.classList.toggle("on"); $("#cfSave").innerHTML = `${ic("check")} Speichern (${picked.size})`; return; }
+    if (e.target.closest("#cfSave")) { LS.set("nexa-close-friends", [...picked]); closeSheet(); toast("Enge Freunde gespeichert"); }
+  };
+}
+function storyAudiences() {
+  const out = [{ k: "all", l: "Alle Kontakte", allow: null }];
+  if (closeFriends().length) out.push({ k: "close", l: `💚 Enge Freunde (${closeFriends().length})`, allow: closeFriends() });
+  else out.push({ k: "close", l: "💚 Enge Freunde …", allow: [] });
+  for (const f of LS.get("nexa-folders", [])) {
+    const uids = (f.chats || []).map((id) => S.chats.find((c) => c.id === id)).filter((c) => c?.type === "direct").map((c) => otherMember(c)).filter(Boolean);
+    if (uids.length) out.push({ k: "f:" + f.name, l: `📁 ${f.name}`, allow: uids });
+  }
+  for (const g of S.chats.filter((c) => c.type === "group" && !c.channel)) out.push({ k: "g:" + g.id, l: `👥 ${g.name || "Gruppe"}`, allow: g.members.filter((u) => u !== S.uid) });
+  return out;
+}
+function archiveDb() {
+  return new Promise((res, rej) => { const r = indexedDB.open("nexa-moments", 1); r.onupgradeneeded = () => r.result.createObjectStore("m", { keyPath: "id" }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+async function archiveStory(entry) {
+  try { const d = await archiveDb(); await new Promise((res) => { const tx = d.transaction("m", "readwrite"); tx.objectStore("m").put(entry); tx.oncomplete = res; tx.onerror = res; }); } catch {}
+}
+async function openStoryArchive() {
+  let list = [];
+  try { const d = await archiveDb(); list = await new Promise((res) => { const r = d.transaction("m").objectStore("m").getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); }); } catch {}
+  list.sort((a, b) => b.at - a.at);
+  openSheet(`<h2>${ic("history")} Momente-Archiv</h2><p class="muted" style="margin-top:0">Deine früheren Momente – nur auf diesem Gerät gespeichert.</p>
+    <div class="arch-grid">${list.map((s, i) => `<button class="arch-item" data-ar="${i}" style="${s.kind === "text" ? `background:${STORY_BGS[s.bg] || STORY_BGS[0]}` : ""}">${s.kind === "image" ? `<img src="${s.image}" alt="">` : s.kind === "video" ? `<span class="arch-v">${ic("play")}</span>` : `<span>${esc((s.text || "").slice(0, 60))}</span>`}<small>${new Date(s.at).toLocaleDateString("de-DE")}</small></button>`).join("") || '<p class="muted">Noch nichts archiviert.</p>'}</div>`);
+  $("#sheetBody").onclick = async (e) => {
+    const b = e.target.closest("[data-ar]"); if (!b) return;
+    const s = list[Number(b.dataset.ar)];
+    const act = await askConfirm({ title: "Moment aus dem Archiv", text: s.text || (s.kind === "video" ? "Video" : "Foto"), button: "Erneut teilen", cancel: "Löschen" });
+    if (act === true) { closeSheet(); repostStory(s); }
+    else if (act === false && confirm("Aus dem Archiv löschen?")) { const d = await archiveDb(); d.transaction("m", "readwrite").objectStore("m").delete(s.id); openStoryArchive(); }
+  };
+}
+async function repostStory(s) {
+  try {
+    const ref = doc(collection(db, "stories"));
+    let chunks = 0;
+    if (s.kind === "video" && s.blob) chunks = await uploadStoryVideo(ref.id, s.blob);
+    await setDoc(ref, { uid: S.uid, kind: s.kind, text: s.text || "", bg: s.bg || 0, image: s.kind === "image" ? s.image : null, chunks, mime: s.mime || null, aud: "all", views: {}, createdAt: serverTimestamp(), expiresAt: Timestamp.fromMillis(Date.now() + 24 * 3600e3) });
+    toast("Moment erneut geteilt ✨");
+  } catch (e) { toast(errText(e), true); }
+}
+async function uploadStoryVideo(sid, blob) {
+  const count = Math.ceil(blob.size / CHUNK);
+  for (let i = 0; i < count; i++) { await setDoc(doc(db, "stories", sid, "chunks", String(i).padStart(3, "0")), { uid: S.uid, d: await blobToBase64(blob.slice(i * CHUNK, (i + 1) * CHUNK)) }); setProgress((i + 1) / count); }
+  setProgress(null);
+  return count;
+}
+async function loadStoryVideo(s) {
+  const key = "story:" + s.id;
+  if (mediaCache.has(key)) return mediaCache.get(key);
+  const snap = await getDocs(collection(db, "stories", s.id, "chunks"));
+  const parts = snap.docs.sort((a, b) => a.id.localeCompare(b.id)).map((d) => base64ToBytes(d.data().d));
+  const url = URL.createObjectURL(new Blob(parts, { type: s.mime || "video/webm" }));
+  mediaCache.set(key, url);
+  return url;
+}
+const STORY_REACTS = ["❤️", "😂", "😮", "😢", "👏", "🔥"];
+function storyExtrasHtml(s, mine) {
+  let h = "";
+  if (s.poll?.q) {
+    const ans = s.answers || {}, counts = (s.poll.o || []).map((_, i) => Object.values(ans).filter((v) => v === i).length), tot = counts.reduce((a, b) => a + b, 0), my = ans[S.uid];
+    h += `<div class="st-poll"><b>${esc(s.poll.q)}</b>${(s.poll.o || []).map((o, i) => `<button data-spv="${i}" class="${my === i ? "on" : ""}"><span>${esc(o)}</span>${mine || my !== undefined ? `<i>${tot ? Math.round((counts[i] / tot) * 100) : 0} %</i>` : ""}</button>`).join("")}</div>`;
+  }
+  if (s.ask?.q) h += `<div class="st-ask"><b>${esc(s.ask.q)}</b>${mine ? '<span class="muted small">Antworten kommen als Nachricht bei dir an</span>' : '<input id="stAskIn" maxlength="200" placeholder="Deine Antwort …"><button id="stAskGo">Senden</button>'}</div>`;
+  return h;
 }
 
 /* ============================ Los geht's ============================ */

@@ -9,20 +9,46 @@ service cloud.firestore {
 
     // Profile: lesbar für angemeldete Nutzer, nur das eigene ist änderbar/löschbar
     match /users/{uid} {
-      allow read: if signedIn();
+      // einzeln abrufbar, aber nicht als Liste durchsuchbar (schützt IDs mit Kontakt-PIN)
+      allow get: if signedIn();
+      allow list: if false;
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 40
         && request.resource.data.get('about', '').size() <= 140;
       allow delete: if signedIn() && request.auth.uid == uid;
+
+      // Angemeldete Geräte: nur für dich selbst
+      match /devices/{deviceId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
     }
 
     // Nexa-IDs: einmal vergeben, nur vom Besitzer löschbar
+    // IDs mit Kontakt-PIN verraten ihr Konto nur dem Besitzer – andere brauchen den PIN-Eintrag
     match /publicIds/{publicId} {
-      allow read: if signedIn();
+      allow get: if signedIn() && (resource == null || resource.data.get('pin', false) != true
+        || resource.data.uid == request.auth.uid);
+      allow list: if false;
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
-      allow update: if false;
+    }
+
+    // Wiederherstellungscode: verschlüsselter Eintrag, abrufbar nur mit dem (gehashten) Code
+    match /recovery/{rid} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Verschlüsselte Cloud-Sicherung: nur für dich selbst
+    match /backups/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+      match /parts/{part} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
     }
 
     // Chats und Gruppen
@@ -163,13 +189,23 @@ service cloud.firestore {
     }
 
     // Momente (Status für 24 Stunden): eigene erstellen/löschen, andere dürfen nur "gesehen" eintragen
+    // Zielgruppe "list" (Enge Freunde, Ordner, Gruppe): nur für die eingetragenen Personen lesbar
+    function storyVisible(d) {
+      return d.uid == request.auth.uid || d.get('aud', 'all') == 'all' || request.auth.uid in d.get('allow', []);
+    }
     match /stories/{storyId} {
-      allow read: if signedIn();
+      allow read: if signedIn() && storyVisible(resource.data);
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
         && request.resource.data.get('text', '').size() <= 200;
-      allow update: if signedIn() && resource.data.uid != request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views']);
+      allow update: if signedIn() && resource.data.uid != request.auth.uid && storyVisible(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'answers', 'reacts']);
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      // Video-Teile eines Moments
+      match /chunks/{part} {
+        allow read: if signedIn() && storyVisible(get(/databases/$(database)/documents/stories/$(storyId)).data);
+        allow create: if signedIn() && request.resource.data.get('uid', '') == request.auth.uid;
+        allow delete: if signedIn() && resource.data.get('uid', '') == request.auth.uid;
+      }
     }
 
     // Anrufe (WebRTC-Signalisierung) – blockierte Kontakte können nicht anrufen
