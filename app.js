@@ -25,7 +25,7 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "10.4";
+const VERSION = "10.5";
 const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const SCAN_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const MAX_FILE_MB = 15;
@@ -893,7 +893,7 @@ function bindMain() {
   });
   bindStoryViewer();
   // Senden-Knopf gedrückt halten / Rechtsklick = später senden
-  onLongPress($("#composer"), "#sendBtn", () => openScheduleSheet());
+  onLongPress($("#composer"), "#sendBtn", () => openSendOptions());
   $("#backBtn").addEventListener("click", () => history.back());
   window.addEventListener("popstate", () => { if (S.activeId) closeChat(); });
 
@@ -936,8 +936,11 @@ function bindMain() {
   $("#fileInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) sendFile(f); });
   $("#pinBar").addEventListener("click", (e) => {
     if (e.target.closest("[data-unpin]")) { unpinMessage(); return; }
-    const id = S.activeChat?.pinned?.id;
-    if (id) { S.pendingJump = id; tryPendingJump(); }
+    const pins = chatPins(S.activeChat);
+    if (!pins.length) return;
+    const i = Math.min(S.pinIdx ?? pins.length - 1, pins.length - 1);
+    S.pendingJump = pins[i].id; tryPendingJump();
+    S.pinIdx = (i - 1 + pins.length) % pins.length; renderPinBar();
   });
   $("#replyClose").addEventListener("click", clearReplyEdit);
   $("#menuBtn").addEventListener("click", openChatMenu);
@@ -970,6 +973,20 @@ function bindMain() {
     const a = e.target.closest("[data-audio]");
     if (a && e.target.closest(".aspeed")) return cycleAudioRate();
     if (a && e.target.closest(".aplay")) return toggleAudio(a);
+    const gm = e.target.closest("[data-gmove]");
+    if (gm) return gameMove(gm.dataset.gmove, Number(gm.dataset.cell));
+    const gw = e.target.closest("[data-gword]");
+    if (gw) return askText({ title: "Dein Wort", max: 30, placeholder: "Wort" }).then((w) => w && gameMove(gw.dataset.gword, 0, w));
+    const gq = e.target.closest("[data-gquit]");
+    if (gq) { if (confirm("Wirklich aufgeben?")) gameMove(gq.dataset.gquit, 0, null, true); return; }
+    const bd = e.target.closest("[data-board]");
+    if (bd) return openBoard(bd.dataset.board);
+    const ak = e.target.closest("[data-ack]");
+    if (ak) return ackMessage(ak.dataset.ack);
+    const aks = e.target.closest("[data-acks]");
+    if (aks) return openAcks(aks.dataset.acks);
+    const tl = e.target.closest("[data-tally]");
+    if (tl) return openTally(tl.dataset.tally);
     const fc = e.target.closest("[data-file]");
     if (fc) { const m = S.msgs.find((x) => x.id === fc.dataset.file); if (m) (isPdf(m) ? openPdf(m) : isMusic(m) ? playMusic(m) : saveFileMessage(m)); return; }
     const un = e.target.closest("[data-unsched]");
@@ -1214,7 +1231,11 @@ function renderChatHead() {
   } else if (c?.type === "group" && c.channel && !amAdmin(c)) {
     bar.hidden = false; bar.innerHTML = `${ic("megaphone")} Kanal – nur Admins können schreiben. Reagieren geht trotzdem.`;
   } else bar.hidden = true;
-  const locked = gone || blocked || isRequest(c) || (c?.type === "group" && c.channel && !amAdmin(c));
+  if (!gone && !blocked && !isRequest(c) && reqLimited(c)) {
+    bar.hidden = false; bar.innerHTML = `${ic("shield")} Deine Anfrage ist unterwegs. Weitere Nachrichten kannst du senden, sobald ${esc(d.title)} sie annimmt.`;
+  }
+  S.reqLimitState = reqLimited(c);
+  const locked = gone || blocked || isRequest(c) || S.reqLimitState || (c?.type === "group" && c.channel && !amAdmin(c));
   if (locked) { if (!$("#recBar").hidden) stopRecording(true); clearReplyEdit(); }
   $("#composer").hidden = locked || !$("#recBar").hidden;
 }
@@ -1228,6 +1249,8 @@ function rerenderMessages() {
   const msgs = (S.msgs || []).filter((m) => !hidden.has(m.id) && !m.threadOf && !(m.expiresAt && ms(m.expiresAt) < now) && (!tagF || String(m.text || "").toLowerCase().includes(tagF)));
   setTimeout(updateMentionJump, 0);
   renderNoteTags();
+  if (S.activeChat?.req && reqLimited(S.activeChat) !== !!S.reqLimitState) setTimeout(renderChatHead, 0);
+  box.classList.toggle("nofwd", !!S.activeChat?.noForward);
   S.threadCounts = {};
   for (const m of S.msgs || []) if (m.threadOf && !m.deleted) S.threadCounts[m.threadOf] = (S.threadCounts[m.threadOf] || 0) + 1;
   cleanupExpired();
@@ -1275,9 +1298,9 @@ function rerenderMessages() {
     const hit = S.search.q && !m.deleted && m.type === "text" && m.text?.toLowerCase().includes(S.search.q.toLowerCase());
     html += `<div class="msg ${mine ? "mine" : "theirs"}${m.id === freshId ? " fresh" : ""}${hit ? " hit" : ""}${S.select?.has(m.id) ? " sel" : ""}" id="m-${esc(m.id)}" data-mid="${esc(m.id)}">
       ${showSender ? `<div class="sender">${esc(nameOf(m.senderId))}</div>` : ""}
-      <div class="bubble">${bubbleContent(m, d, mine)}</div>
+      <div class="bubble${m.important && !m.deleted ? " important" : ""}">${m.important && !m.deleted ? `<div class="imp-label">${ic("shieldAlert")} Wichtig</div>` : ""}${bubbleContent(m, d, mine)}${ackHtml(m, mine)}</div>
       ${S.threadCounts?.[m.id] ? `<button class="thread-chip" data-thread="${esc(m.id)}">${ic("thread")} ${S.threadCounts[m.id]} ${S.threadCounts[m.id] === 1 ? "Antwort" : "Antworten"}</button>` : ""}
-      ${reactionsHtml(m)}
+      ${reactionsHtml(m)}${voteTallyHtml(m)}
     </div>`;
   }
   const loader = S.hasMore ? `<div class="load-more">${S.loadingOlder ? '<span class="spinner small"></span>' : "Ältere Nachrichten werden beim Hochscrollen geladen"}</div>` : "";
@@ -1367,6 +1390,9 @@ function bubbleContent(m, d, mine) {
       <div class="play">${ic("play")}</div><span class="vlabel">${fmtDur(m.duration)}</span></div>${meta}`;
   }
   if (m.type === "dice") return `${quote}${diceHtml(m)}${meta}`;
+  if (m.type === "game") return `${quote}${gameHtml(m)}${meta}`;
+  if (m.type === "board") return `${quote}<button class="board-card" data-board="${esc(m.id)}">${boardSvg(m.strokes)}<span class="board-lbl">🖍️ ${esc(m.text || "Whiteboard")} · Antippen zum Mitzeichnen</span></button>${meta}`;
+  if (m.type === "countdown") return `${quote}${countdownHtml(m)}${meta}`;
   if (m.type === "event") return `${quote}${eventHtml(m)}${meta}`;
   if (m.type === "todo") return `${quote}${todoHtml(m)}${meta}`;
   if (m.type === "liveloc") return `${quote}${liveHtml(m, mine)}${meta}`;
@@ -1433,6 +1459,9 @@ function msgPreview(m) {
   if (m.type === "location") return "📍 Standort";
   if (m.type === "contact") return "👤 Kontakt: " + (m.name || "");
   if (m.type === "dice") return diceLabel(m);
+  if (m.type === "game") return "🎮 " + (GAME_NAMES[m.game] || "Spiel");
+  if (m.type === "board") return "🖍️ " + (m.text || "Whiteboard");
+  if (m.type === "countdown") return "⏳ " + (m.text || "Countdown");
   if (m.type === "event") return "📅 " + (m.title || "Termin");
   if (m.type === "todo") return "☑️ " + (m.title || "Liste");
   if (m.type === "liveloc") return "📍 Live-Standort";
@@ -1471,7 +1500,10 @@ function openMsgMenu(id) {
   if (!m.deleted && !m.once) actions.push(`<button data-act="forward">${ic("forward")} Weiterleiten</button>`);
   if (!m.deleted) actions.push(`<button data-act="star">${ic("star")} ${starredMap()[m.id] ? "Markierung entfernen" : "Markieren"}</button>`);
   if (canEdit) actions.push(`<button data-act="edit">${ic("edit")} Bearbeiten</button>`);
-  if (!m.deleted) actions.push(`<button data-act="pin">${ic("pin")} ${S.activeChat?.pinned?.id === m.id ? "Nicht mehr anheften" : "Im Chat anheften"}</button>`);
+  if (!m.deleted) actions.push(`<button data-act="pin">${ic("pin")} ${chatPins(S.activeChat).some((p) => p.id === m.id) ? "Nicht mehr anheften" : "Im Chat anheften"}</button>`);
+  if (!m.deleted && m.type !== "system" && !isNotes(S.activeChat)) actions.push(`<button data-act="remindother">${ic("alarm")} Jemanden daran erinnern</button>`);
+  if (!m.deleted && S.activeChat?.type === "group" && Object.values(m.reactions || {}).some((e) => e === "👍" || e === "👎")) actions.push(`<button data-act="tally">${ic("poll")} Zustimmung auswerten</button>`);
+  if (fwdBlocked(m)) for (let i = actions.length - 1; i >= 0; i--) if (/data-act="(forward|copy|quoteimg|mksticker|ocr)"/.test(actions[i])) actions.splice(i, 1);
   if (mine && !m.deleted && !isNotes(S.activeChat)) actions.push(`<button data-act="info">${ic("info")} Info – gelesen von</button>`);
   if (mine && !m.deleted) actions.push(`<button data-act="delall" class="danger">${ic("trash")} Für alle löschen</button>`);
   actions.push(`<button data-act="delme" class="danger">${ic("trash")} Für mich löschen</button>`);
@@ -1491,6 +1523,8 @@ function openMsgMenu(id) {
     if (act === "copy") navigator.clipboard?.writeText(m.text || "").then(() => toast("Kopiert"));
     if (act === "speak") speakMessage(m);
     if (act === "translate") translateMessage(m);
+    if (act === "remindother") openRemindOthers(m);
+    if (act === "tally") openTally(m.id);
     if (act === "quoteimg") quoteAsImage(m);
     if (act === "transcribe") transcribeMessage(m);
     if (act === "ocr") ocrImage(safeImg(m.image));
@@ -1573,6 +1607,11 @@ function updateComposerButtons() {
 
 /* ============================ Senden ============================ */
 async function writeMessage(cid, data, preview, msgRef = null, { withReply = true } = {}) {
+  if (S.nextOpts && cid === S.activeId) { data = { ...data, ...S.nextOpts }; S.nextOpts = null; }
+  const chat0 = S.chats.find((x) => x.id === cid);
+  const flags = {};
+  if (data.silent || chat0?.lastSilent) flags.lastSilent = !!data.silent;
+  if (data.important || chat0?.lastImportant) flags.lastImportant = !!data.important;
   const batch = writeBatch(db);
   const ref = msgRef || doc(collection(db, "chats", cid, "messages"));
   let replyTo = withReply && S.reply && S.activeId === cid
@@ -1602,7 +1641,7 @@ async function writeMessage(cid, data, preview, msgRef = null, { withReply = tru
   batch.update(doc(db, "chats", cid), {
     lastMessage: preview, lastSenderId: S.uid, lastMessageAt: serverTimestamp(), ...(key || S.chats.find((x) => x.id === cid)?.lastEnc ? { lastEnc } : {}),
     [`lastRead.${S.uid}`]: serverTimestamp(), [`typing.${S.uid}`]: null,
-    lastMentions: data.mentions || [],
+    lastMentions: data.mentions || [], ...flags,
   });
   if (replyTo) clearReplyEdit();
   S.queue = (S.queue || 0) + 1; updateNetBar();
@@ -1791,6 +1830,9 @@ function openAttachMenu() {
     <div class="attach-grid">
       <button id="pickImg"><span class="ic-box">${ic("image")}</span>Foto</button>
       <button id="pickVid"><span class="ic-box" style="background:rgba(60,200,216,.15);color:var(--accent)">${ic("movie")}</span>Video</button>
+      <button id="pickGame"><span class="ic-box" style="background:rgba(34,197,94,.14);color:#16a34a">${ic("dice")}</span>Spiele</button>
+      <button id="pickBoard"><span class="ic-box" style="background:rgba(236,72,153,.14);color:#db2777">${ic("brush")}</span>White&shy;board</button>
+      <button id="pickCd"><span class="ic-box" style="background:rgba(234,88,12,.14);color:#ea580c">${ic("timer")}</span>Countdown</button>
       <button id="pickCam"><span class="ic-box" style="background:rgba(14,165,233,.14);color:#0ea5e9">${ic("camera")}</span>Kamera</button>
       <button id="pickScan"><span class="ic-box" style="background:rgba(100,116,139,.18);color:#64748b">${ic("scan")}</span>Scannen</button>
       <button id="pickCollage"><span class="ic-box" style="background:rgba(249,115,22,.14);color:#f97316">${ic("collage")}</span>Collage</button>
@@ -1821,6 +1863,9 @@ function openAttachMenu() {
   $("#pickImg").onclick = () => { closeSheet(); $("#imgInput").click(); };
   $("#pickVid").onclick = () => { closeSheet(); $("#vidInput").click(); };
   $("#pickCam").onclick = () => { closeSheet(); openCamera(); };
+  $("#pickGame").onclick = () => openGamePicker();
+  $("#pickBoard").onclick = () => { closeSheet(); createBoard(); };
+  $("#pickCd").onclick = () => openCountdownCreator();
   $("#pickScan").onclick = () => { closeSheet(); openScanner(); };
   $("#pickCollage").onclick = () => { closeSheet(); openCollage(); };
   $("#pickAnim").onclick = () => { closeSheet(); openAnimMaker(); };
@@ -2034,11 +2079,14 @@ function openNewMenu() {
       <span><b>Neuer Chat</b><span>Kontakt über seine Nexa-ID finden</span></span></button>
     <button class="action-tile" id="newGroup"><span class="ic-box">${ic("group")}</span>
       <span><b>Neue Gruppe</b><span>Mehrere Personen in einem Chat</span></span></button>
+    <button class="action-tile" id="newBroadcast"><span class="ic-box">${ic("megaphone")}</span>
+      <span><b>An mehrere senden</b><span>Eine Nachricht einzeln an mehrere Kontakte</span></span></button>
     <button class="action-tile" id="newStory"><span class="ic-box">${ic("sparkle")}</span>
       <span><b>Moment teilen</b><span>Text oder Foto – verschwindet nach 24 Stunden</span></span></button>
     <button class="action-tile" id="newNotes"><span class="ic-box">${ic("bookmark")}</span>
       <span><b>Eigene Notizen</b><span>Ein Chat nur für dich – für Ideen, Links und Erinnerungen</span></span></button>`);
   $("#newStory").onclick = () => openStoryComposer();
+  $("#newBroadcast").onclick = () => openBroadcast();
   $("#newNotes").onclick = async () => {
     const id = `${S.uid}_${S.uid}`;
     try {
@@ -2160,6 +2208,7 @@ function openChatMenu() {
     <button data-act="wp">${ic("image")} Hintergrund für diesen Chat</button>
     <button data-act="bubble">${ic("palette")} Blasenfarbe für diesen Chat</button>
     <button data-act="slideshow">${ic("play")} Diashow aller Fotos</button>
+    ${!isNotes(c) ? `<button data-act="nofwd">${ic("block")} Weiterleiten-Schutz: ${c.noForward ? "an" : "aus"}</button>` : ""}
     <button data-act="lockchat">${ic("lock")} ${lockedChats().has(c.id) ? "Chat-Sperre aufheben" : "Chat sperren"}</button>
     <button data-act="folder">${ic("folder")} Zu Ordner hinzufügen</button>
     ${!notes ? `<button data-act="tone">${ic("music")} Benachrichtigungston${chatTones()[c.id] ? `: ${TONES[chatTones()[c.id]]?.name || "eigener"}` : ""}</button>` : ""}
@@ -2189,6 +2238,7 @@ function openChatMenu() {
     if (a.dataset.act === "wp") openChatWallpaper(c.id);
     if (a.dataset.act === "bubble") openBubbleColor(c.id);
     if (a.dataset.act === "slideshow") openGallery(null, { play: true });
+    if (a.dataset.act === "nofwd") toggleNoForward(c);
     if (a.dataset.act === "lockchat") toggleChatLock(c.id);
     if (a.dataset.act === "folder") openFolderPicker(c.id);
     if (a.dataset.act === "tone") openToneSheet(c);
@@ -2930,11 +2980,14 @@ async function toggleNotifications() {
 async function onIncomingMessage(c) {
   if (S.decoy) return;
   if (isRequest(c)) { renderChatList(); return; }
-  if (!focusAllows(c.id) && !mentionsMe(c)) { renderChatList(); return; }
+  if (c.lastSilent) { renderChatList(); return; }
+  const imp = !!c.lastImportant;
+  if (!imp && !focusAllows(c.id) && !mentionsMe(c)) { renderChatList(); return; }
   if (c.type !== "group" && !isNotes(c)) maybeAutoReply(c);
   if (c.lastEnc) c = { ...c, lastMessage: await lastTextAsync(c) };
-  if (isMuted(c.id) && !mentionsMe(c)) return;
-  if (dndActive()) { renderChatList(); return; }
+  if (!imp && isMuted(c.id) && !mentionsMe(c)) return;
+  if (!imp && dndActive()) { renderChatList(); return; }
+  if (imp) c = { ...c, lastMessage: "❗ " + (c.lastMessage || "") };
   if (c.type !== "group" && isBlocked(c.lastSenderId)) return;
   const visible = document.visibilityState === "visible";
   if (visible && S.activeId === c.id) return;
@@ -3732,6 +3785,7 @@ function findMentions(text) {
 
 /* ---------- Weiterleiten ---------- */
 function openForward(m) {
+  if (fwdBlocked(m)) { toast("Diese Nachricht darf nicht weitergeleitet werden.", true); return; }
   const targets = S.chats.filter((c) => {
     if (c.type === "group") return true;
     const u = S.users.get(otherMember(c));
@@ -4341,19 +4395,26 @@ function openScheduleSheet() {
     <h2>Später senden</h2>
     <div class="menu-preview">${esc(text)}</div>
     <div class="menu-list">${options.map(([l, d], i) => `<button data-when="${d.getTime()}">${ic("schedule")} ${l}<span class="muted small" style="margin-left:auto">${chatTime(d)}</span></button>`).join("")}</div>
+    <label class="label">Wiederholen</label>
+    <div class="chip-row" id="schedRep">${Object.entries(REPEATS).map(([k, l]) => `<button class="chip ${k ? "" : "on"}" data-rep="${k}">${l}</button>`).join("")}</div>
     <label class="label">Eigene Zeit</label>
     <div class="inline-row"><input id="schedAt" class="input" type="datetime-local" min="${local(now)}" value="${local(new Date(Date.now() + 2 * 3600e3))}"><button id="schedGo" class="square-btn">${ic("check")}</button></div>
     <p class="muted small">Die Nachricht wird gesendet, sobald die Zeit erreicht ist und Nexa auf diesem Gerät geöffnet ist oder im Hintergrund läuft.</p>`);
   const save = (ts) => {
     if (!ts || ts < Date.now() + 30000) { toast("Bitte eine Zeit in der Zukunft wählen.", true); return; }
-    LS.set("nexa-scheduled", [...scheduled(), { id: randomSalt().slice(0, 10), chatId: S.activeId, text, at: ts }]);
+    LS.set("nexa-scheduled", [...scheduled(), { id: randomSalt().slice(0, 10), chatId: S.activeId, text, at: ts, ...(rep ? { repeat: rep } : {}) }]);
     $("#msgInput").value = ""; $("#msgInput").dispatchEvent(new Event("input"));
     setDraft(S.activeId, "");
     closeSheet();
     toast(`Geplant für ${chatTime(new Date(ts))} ${sameDay(new Date(ts), new Date()) ? "" : hhmm(new Date(ts))}`.trim());
     rerenderMessages();
   };
-  $("#sheetBody").onclick = (e) => { const b = e.target.closest("[data-when]"); if (b) save(Number(b.dataset.when)); };
+  let rep = "";
+  $("#sheetBody").onclick = (e) => {
+    const r = e.target.closest("[data-rep]");
+    if (r) { rep = r.dataset.rep; document.querySelectorAll("#schedRep .chip").forEach((x) => x.classList.toggle("on", x === r)); return; }
+    const b = e.target.closest("[data-when]"); if (b) save(Number(b.dataset.when));
+  };
   $("#schedGo").onclick = () => save(new Date($("#schedAt").value).getTime());
 }
 async function processScheduled() {
@@ -4363,7 +4424,10 @@ async function processScheduled() {
   LS.set("nexa-scheduled", list.filter((x) => x.at > Date.now()));
   for (const x of due) {
     if (!S.chats.some((c) => c.id === x.chatId)) continue;
-    try { await writeMessage(x.chatId, { type: "text", text: x.text }, x.text.slice(0, 120), null, { withReply: false }); }
+    try {
+      await writeMessage(x.chatId, { type: "text", text: x.text, ...(x.mentions ? { mentions: x.mentions } : {}) }, x.text.slice(0, 120), null, { withReply: false });
+      if (x.repeat) { const n = nextRepeat(x.at, x.repeat); if (n) LS.set("nexa-scheduled", [...scheduled(), { ...x, at: n }]); }
+    }
     catch { LS.set("nexa-scheduled", [...scheduled(), x]); }
   }
   if (S.activeId) rerenderMessages();
@@ -4371,7 +4435,7 @@ async function processScheduled() {
 function scheduledNoteHtml() {
   const mine = scheduled().filter((x) => x.chatId === S.activeId).sort((a, b) => a.at - b.at);
   if (!mine.length) return "";
-  return mine.map((x) => `<div class="sched-note">${ic("schedule")}<span><b>Geplant · ${sameDay(new Date(x.at), new Date()) ? "heute" : dayLabel(new Date(x.at))} ${hhmm(new Date(x.at))}</b><br>${esc(x.text.slice(0, 90))}</span><button data-unsched="${esc(x.id)}" class="icon-btn">${ic("close")}</button></div>`).join("");
+  return mine.map((x) => `<div class="sched-note">${ic("schedule")}<span><b>${x.repeat ? `🔁 ${REPEATS[x.repeat]} · nächste` : "Geplant"} · ${sameDay(new Date(x.at), new Date()) ? "heute" : dayLabel(new Date(x.at))} ${hhmm(new Date(x.at))}</b><br>${esc(x.text.slice(0, 90))}</span><button data-unsched="${esc(x.id)}" class="icon-btn">${ic("close")}</button></div>`).join("");
 }
 
 /* ---------- Momente (Status, 24 Stunden) ---------- */
@@ -4627,24 +4691,34 @@ async function pinMessage(m) {
   const c = S.activeChat;
   if (!c) return;
   if (c.type === "group" && !amAdmin(c)) { toast("In Gruppen können nur Admins anheften.", true); return; }
-  const unpin = c.pinned?.id === m.id;
+  let pins = chatPins(c);
+  const unpin = pins.some((p) => p.id === m.id);
+  if (unpin) pins = pins.filter((p) => p.id !== m.id);
+  else { pins = [...pins, { id: m.id, text: msgPreview(m).slice(0, 120), senderId: m.senderId, by: S.uid }]; if (pins.length > 3) { pins = pins.slice(-3); toast("Höchstens 3 – die älteste wurde gelöst."); } }
   try {
-    await updateDoc(doc(db, "chats", c.id), { pinned: unpin ? null : { id: m.id, text: msgPreview(m).slice(0, 120), senderId: m.senderId, by: S.uid } });
-    toast(unpin ? "Nicht mehr angeheftet" : "Im Chat angeheftet 📌");
+    await updateDoc(doc(db, "chats", c.id), { pins, pinned: pins[pins.length - 1] || null });
+    S.pinIdx = Math.max(0, pins.length - 1);
+    if (!(pins.length === 3 && !unpin)) toast(unpin ? "Nicht mehr angeheftet" : `Im Chat angeheftet 📌 (${pins.length}/3)`);
   } catch (e) { toast("Fehler: " + errText(e), true); }
 }
 function unpinMessage() {
   const c = S.activeChat;
-  if (!c?.pinned) return;
+  const pins = chatPins(c);
+  if (!pins.length) return;
   if (c.type === "group" && !amAdmin(c)) { toast("In Gruppen können nur Admins lösen.", true); return; }
-  updateDoc(doc(db, "chats", c.id), { pinned: null }).catch((e) => toast(errText(e), true));
+  const cur = pins[Math.min(S.pinIdx ?? pins.length - 1, pins.length - 1)];
+  const rest = pins.filter((p) => p.id !== cur.id);
+  S.pinIdx = Math.max(0, rest.length - 1);
+  updateDoc(doc(db, "chats", c.id), { pins: rest, pinned: rest[rest.length - 1] || null }).catch((e) => toast(errText(e), true));
 }
 function renderPinBar() {
   const bar = $("#pinBar");
-  const p = S.activeChat?.pinned;
-  if (!p?.id) { bar.hidden = true; return; }
+  const pins = chatPins(S.activeChat);
+  if (!pins.length) { bar.hidden = true; return; }
+  const i = Math.min(S.pinIdx ?? pins.length - 1, pins.length - 1);
+  const p = pins[i];
   bar.hidden = false;
-  bar.innerHTML = `<span class="pin-ic">${ic("pin")}</span><span class="pin-txt"><b>Angeheftet · ${esc(nameOf(p.senderId))}</b><span>${esc(p.text)}</span></span><button class="icon-btn" data-unpin title="Lösen">${ic("close")}</button>`;
+  bar.innerHTML = `<span class="pin-ic">${ic("pin")}</span>${pins.length > 1 ? `<span class="pin-dots">${pins.map((_, j) => `<i class="${j === i ? "on" : ""}"></i>`).join("")}</span>` : ""}<span class="pin-txt"><b>Angeheftet${pins.length > 1 ? ` ${i + 1}/${pins.length}` : ""} · ${esc(nameOf(p.senderId))}</b><span>${esc(p.text)}</span></span><button class="icon-btn" data-unpin title="Lösen">${ic("close")}</button>`;
 }
 
 /* ---------- Chat exportieren ---------- */
@@ -7569,6 +7643,7 @@ function openGallery(startId, { play = false, src = "" } = {}) {
       <button class="icon-btn" id="galNext" title="Weiter" style="transform:scaleX(-1)">${ic("back")}</button>
     </div></div>`);
   S.viewerCleanup = () => { clearInterval(GAL.timer); GAL.timer = null; };
+  if (S.activeChat?.noForward) { $("#galSave")?.remove(); $("#galShare")?.remove(); $("#galOcr")?.remove(); }
   const show = async () => {
     const it = GAL.list[GAL.i]; if (!it) return;
     const im = $("#galImg"); if (!im) return;
@@ -8257,6 +8332,344 @@ function openAnimMaker() {
       catch (er) { sendFailed(er); } finally { setProgress(null); }
     };
   });
+}
+
+/* ============================ Paket E: Besondere Nachrichten ============================ */
+/* 31 / 94 / 95 / 139 – Sendeoptionen (lange auf Senden drücken) */
+function openSendOptions() {
+  const text = $("#msgInput").value.trim();
+  if (!S.activeId) return;
+  if (!text) { toast("Schreib zuerst eine Nachricht."); return; }
+  const o = S.sendOpts || {};
+  const t = (k, icn, l, d) => `<button class="set-row" data-so="${k}" style="border:0;padding:11px 4px"><span class="sic">${ic(icn)}</span><span class="stxt"><b>${l}</b><span>${d}</span></span><span class="switch ${o[k] ? "on" : ""}"></span></button>`;
+  openSheet(`<h2>Senden mit Optionen</h2><div class="menu-preview">${esc(text.slice(0, 200))}</div>
+    ${t("silent", "bellOff", "Lautlos senden", "Kommt an, ohne zu klingeln")}
+    ${t("important", "shieldAlert", "Als wichtig markieren", "Wird hervorgehoben und meldet sich auch bei stummen Chats")}
+    ${t("ackReq", "doneAll", "Bestätigung anfordern", "Empfänger tippen „Gelesen & verstanden“")}
+    ${t("noFwd", "block", "Weiterleiten verhindern", "Kein Weiterleiten, Kopieren oder Speichern")}
+    <button class="btn-primary" id="soSend">${ic("send")} Senden</button>
+    <div class="menu-list"><button id="soLater">${ic("schedule")} Später oder wiederkehrend senden</button></div>`);
+  $("#sheetBody").onclick = (e) => {
+    const r = e.target.closest("[data-so]");
+    if (r) { S.sendOpts = { ...(S.sendOpts || {}), [r.dataset.so]: !(S.sendOpts || {})[r.dataset.so] }; r.querySelector(".switch").classList.toggle("on", !!S.sendOpts[r.dataset.so]); return; }
+    if (e.target.closest("#soSend")) { closeSheet(); S.menuAt = 0; S.nextOpts = Object.fromEntries(Object.entries(S.sendOpts || {}).filter(([, v]) => v)); S.sendOpts = {}; sendText(); }
+    if (e.target.closest("#soLater")) { S.sendOpts = {}; openScheduleSheet(); }
+  };
+}
+const fwdBlocked = (m) => !!(m?.noFwd || S.activeChat?.noForward);
+function ackHtml(m, mine) {
+  if (!m.ackReq || m.deleted) return "";
+  const acks = m.acks || {};
+  const others = (S.activeChat?.members || []).filter((u) => u !== m.senderId);
+  const n = others.filter((u) => acks[u]).length;
+  if (mine) return `<button class="ack-row" data-acks="${esc(m.id)}">${ic("doneAll")} ${n}/${others.length} bestätigt</button>`;
+  if (acks[S.uid]) return `<div class="ack-row done">${ic("doneAll")} Du hast bestätigt</div>`;
+  return `<button class="ack-row ask" data-ack="${esc(m.id)}">${ic("check")} Gelesen & verstanden</button>`;
+}
+async function ackMessage(id) {
+  try { await updateDoc(doc(db, "chats", S.activeId, "messages", id), { [`acks.${S.uid}`]: Date.now() }); toast("Bestätigt ✓"); }
+  catch (e) { toast(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : "Fehler: " + errText(e), true); }
+}
+function openAcks(id) {
+  const m = S.msgs.find((x) => x.id === id); if (!m) return;
+  const others = (S.activeChat?.members || []).filter((u) => u !== m.senderId);
+  const acks = m.acks || {};
+  openSheet(`<h2>Bestätigungen</h2><div class="menu-list">${others.map((u) => `<div class="who-row">${avatarHtml(S.users.get(u)?.photo, nameOf(u), "s")}<span style="flex:1">${esc(nameOf(u))}</span>${acks[u] ? `<span class="muted small">✓ ${hhmm(new Date(acks[u]))}</span>` : '<span class="muted small">offen</span>'}</div>`).join("")}</div>`);
+}
+
+/* 134 👍-Reaktionen als Abstimmung */
+function voteTallyHtml(m) {
+  if (S.activeChat?.type !== "group" || m.deleted || m.type !== "text") return "";
+  const r = Object.values(m.reactions || {});
+  const up = r.filter((e) => e === "👍").length, down = r.filter((e) => e === "👎").length;
+  if (up + down < 2 && !/\?\s*$/.test(m.text || "")) return "";
+  if (!up && !down) return "";
+  const total = (S.activeChat.members || []).length - 1;
+  const open = Math.max(0, total - up - down);
+  const pct = total ? Math.round((up / total) * 100) : 0;
+  return `<button class="vote-tally" data-tally="${esc(m.id)}"><span class="vt-bar"><i style="width:${pct}%"></i></span><span>👍 ${up} · 👎 ${down} · offen ${open}</span></button>`;
+}
+function openTally(id) {
+  const m = S.msgs.find((x) => x.id === id); if (!m) return;
+  const members = (S.activeChat?.members || []).filter((u) => u !== m.senderId);
+  const r = m.reactions || {};
+  const grp = (f) => members.filter(f).map((u) => esc(nameOf(u))).join(", ") || "–";
+  openSheet(`<h2>Zustimmung</h2><div class="menu-preview">${esc(msgPreview(m))}</div>
+    <p><b>👍 Dafür:</b> ${grp((u) => r[u] === "👍")}</p><p><b>👎 Dagegen:</b> ${grp((u) => r[u] === "👎")}</p><p class="muted"><b>Noch offen:</b> ${grp((u) => r[u] !== "👍" && r[u] !== "👎")}</p>`);
+}
+
+/* 33 Bis zu 3 angeheftete Nachrichten */
+const chatPins = (c) => (Array.isArray(c?.pins) ? c.pins : c?.pinned?.id ? [c.pinned] : []).filter((p) => p?.id);
+
+/* 12 An mehrere senden */
+const broadcastLists = () => LS.get("nexa-broadcasts", []);
+function openBroadcast(preset = null) {
+  const people = S.chats.filter((c) => c.type === "direct" && !isRequest(c) && !isBlocked(otherMember(c)) && !S.users.get(otherMember(c))?.deleted);
+  if (!people.length) { toast("Du hast noch keine Einzelchats.", true); return; }
+  const picked = new Set(preset?.chats || []);
+  const lists = broadcastLists();
+  openSheet(`<h2>${ic("megaphone")} An mehrere senden</h2>
+    <p class="muted" style="margin-top:0">Jede Person bekommt die Nachricht einzeln – niemand sieht, an wen sie noch ging.</p>
+    ${lists.length ? `<div class="chip-row" id="bcLists">${lists.map((l, i) => `<button class="chip" data-bl="${i}">${esc(l.name)} (${l.chats.length})</button>`).join("")}</div>` : ""}
+    <div class="fwd-list" id="bcPeople">${people.map((c) => { const d = chatDisplay(c); return `<button class="fwd-item ${picked.has(c.id) ? "on" : ""}" data-bc="${c.id}">${avatarHtml(d.photo, d.title, "s")}<span>${esc(d.title)}</span><span class="check">${ic("check")}</span></button>`; }).join("")}</div>
+    <textarea id="bcText" class="input" rows="3" maxlength="4000" placeholder="Nachricht an alle Ausgewählten …"></textarea>
+    <button class="btn-primary" id="bcSend">${ic("send")} Senden</button>
+    <button class="btn-ghost full" id="bcSave">Auswahl als Liste speichern</button>`);
+  const sync = () => document.querySelectorAll("[data-bc]").forEach((b) => b.classList.toggle("on", picked.has(b.dataset.bc)));
+  $("#sheetBody").onclick = async (e) => {
+    const b = e.target.closest("[data-bc]");
+    if (b) { picked.has(b.dataset.bc) ? picked.delete(b.dataset.bc) : picked.add(b.dataset.bc); sync(); return; }
+    const l = e.target.closest("[data-bl]");
+    if (l) { picked.clear(); lists[Number(l.dataset.bl)].chats.forEach((x) => picked.add(x)); sync(); return; }
+    if (e.target.closest("#bcSave")) {
+      if (picked.size < 2) { toast("Wähle mindestens 2 Personen.", true); return; }
+      const text0 = $("#bcText").value;
+      const name = await askText({ title: "Name der Liste", max: 30, placeholder: "z. B. Familie" });
+      if (name) LS.set("nexa-broadcasts", [...broadcastLists(), { name, chats: [...picked] }].slice(-10));
+      openBroadcast({ chats: [...picked] }); if ($("#bcText")) $("#bcText").value = text0; return;
+    }
+    if (e.target.closest("#bcSend")) {
+      const text = $("#bcText").value.trim();
+      if (!text) { toast("Bitte eine Nachricht eingeben.", true); return; }
+      if (!picked.size) { toast("Bitte Empfänger auswählen.", true); return; }
+      closeSheet();
+      let ok = 0;
+      for (const cid of picked) { try { await writeMessage(cid, { type: "text", text: text.slice(0, 4000) }, text.slice(0, 120), null, { withReply: false }); ok++; } catch {} }
+      toast(`An ${ok} ${ok === 1 ? "Person" : "Personen"} gesendet`);
+    }
+  };
+}
+
+/* 21 Mini-Spiele */
+const GAME_NAMES = { ttt: "Tic-Tac-Toe", c4: "Vier gewinnt", words: "Wortkette" };
+function openGamePicker() {
+  openSheet(`<h2>${ic("dice")} Spiel starten</h2><div class="menu-list">
+    <button data-g="ttt">❌⭕ Tic-Tac-Toe</button><button data-g="c4">🔴🟡 Vier gewinnt</button><button data-g="words">🔤 Wortkette</button></div>
+    <p class="muted small">${S.activeChat?.type === "group" ? "In Gruppen spielt mit, wer als Erstes einen Zug macht." : "Ihr spielt abwechselnd direkt im Chat."}</p>`);
+  $("#sheetBody").onclick = async (e) => {
+    const b = e.target.closest("[data-g]"); if (!b) return;
+    closeSheet();
+    const g = b.dataset.g, c = S.activeChat;
+    const other = c?.type === "group" ? null : otherMember(c) || null;
+    const data = { type: "game", game: g, players: [S.uid, other], turn: g === "words" ? 1 : 0, winner: null };
+    if (g === "ttt") data.board = ".........";
+    if (g === "c4") data.board = ".".repeat(42);
+    if (g === "words") { const w = await askText({ title: "Erstes Wort", max: 30, placeholder: "z. B. Apfel" }); if (!w) return; data.words = [{ w: cleanWord(w), by: S.uid }]; }
+    S.stickBottom = true;
+    try { await writeMessage(S.activeId, data, `🎮 ${GAME_NAMES[g]}`); } catch (er) { sendFailed(er); }
+  };
+}
+const cleanWord = (w) => String(w || "").trim().split(/\s+/)[0].replace(/[^\p{L}-]/gu, "").slice(0, 30);
+const lastLetter = (w) => { const s = w.toLowerCase().replace(/[^\p{L}]/gu, ""); const l = s.slice(-1); return l === "ß" ? "s" : l; };
+function lines3(b) {
+  const L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  for (const [a, c, d] of L) if (b[a] !== "." && b[a] === b[c] && b[a] === b[d]) return b[a];
+  return b.includes(".") ? null : "draw";
+}
+function c4Winner(b) {
+  const at = (r, c) => (r >= 0 && r < 6 && c >= 0 && c < 7 ? b[r * 7 + c] : "");
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) {
+    const v = at(r, c); if (v === ".") continue;
+    for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) if ([1, 2, 3].every((k) => at(r + dr * k, c + dc * k) === v)) return v;
+  }
+  return b.includes(".") ? null : "draw";
+}
+function gameHtml(m) {
+  const p = m.players || [], me = p.indexOf(S.uid), turnUid = p[m.turn ?? 0];
+  const nm = (u) => (u ? (u === S.uid ? "Du" : nameOf(u)) : "Mitspieler");
+  let status;
+  if (m.winner === "draw") status = "Unentschieden 🤝";
+  else if (m.winner) status = m.winner === S.uid ? "Du hast gewonnen 🎉" : `${esc(nameOf(m.winner))} hat gewonnen`;
+  else if (!turnUid) status = "Wer spielt mit? Mach den ersten Zug!";
+  else status = turnUid === S.uid ? "<b>Du bist dran</b>" : `${esc(nm(turnUid))} ist dran`;
+  const head = `<div class="game-head">🎮 ${GAME_NAMES[m.game] || "Spiel"} <span class="muted small">${esc(nm(p[0]))} vs. ${esc(nm(p[1]))}</span></div>`;
+  if (m.game === "ttt") {
+    const b = m.board || ".........";
+    return `<div class="game-card">${head}<div class="ttt">${[...b].map((v, i) => `<button data-gmove="${esc(m.id)}" data-cell="${i}" ${v !== "." || m.winner ? "disabled" : ""}>${v === "X" ? "❌" : v === "O" ? "⭕" : ""}</button>`).join("")}</div><div class="game-status">${status}</div></div>`;
+  }
+  if (m.game === "c4") {
+    const b = m.board || ".".repeat(42);
+    return `<div class="game-card">${head}<div class="c4">${[...b].map((v, i) => `<button data-gmove="${esc(m.id)}" data-cell="${i % 7}" ${m.winner ? "disabled" : ""}><i class="${v === "R" ? "r" : v === "Y" ? "y" : ""}"></i></button>`).join("")}</div><div class="game-status">${status}</div></div>`;
+  }
+  const words = m.words || [];
+  const last = words[words.length - 1]?.w || "";
+  return `<div class="game-card">${head}<div class="wk">${words.slice(-8).map((x) => `<span class="wk-w ${x.by === S.uid ? "me" : ""}">${esc(x.w)}</span>`).join("→")}</div>
+    <div class="game-status">${m.winner ? status : `Nächstes Wort mit <b>${esc(lastLetter(last).toUpperCase())}</b> · ${words.length} Wörter`}</div>
+    ${m.winner ? "" : `<div class="inline-row"><button class="btn-ghost" data-gword="${esc(m.id)}" style="flex:2">Wort hinzufügen</button><button class="btn-ghost" data-gquit="${esc(m.id)}" style="flex:1">Aufgeben</button></div>`}</div>`;
+}
+async function gameMove(id, cell, word = null, quit = false) {
+  const ref = doc(db, "chats", S.activeId, "messages", id);
+  try {
+    const msg = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref); if (!snap.exists()) throw new Error("Spiel nicht gefunden");
+      const m = snap.data(); if (m.winner) throw new Error("Das Spiel ist schon vorbei");
+      const players = [...(m.players || [])];
+      let idx = players.indexOf(S.uid);
+      if (idx < 0) { const free = players.indexOf(null); if (free < 0) throw new Error("Du spielst hier nicht mit"); players[free] = S.uid; idx = free; }
+      const upd = { players };
+      if (quit) { upd.winner = players[1 - idx] || "draw"; tx.update(ref, upd); return "Aufgegeben"; }
+      if (m.game !== "words" && (m.turn ?? 0) !== idx) throw new Error("Du bist noch nicht dran");
+      if (m.game === "ttt") {
+        const b = [...m.board]; if (b[cell] !== ".") throw new Error("Feld ist schon belegt");
+        b[cell] = idx === 0 ? "X" : "O"; upd.board = b.join("");
+        const w = lines3(upd.board); upd.winner = w === "draw" ? "draw" : w ? S.uid : null;
+      } else if (m.game === "c4") {
+        const b = [...m.board]; let r = 5; while (r >= 0 && b[r * 7 + cell] !== ".") r--;
+        if (r < 0) throw new Error("Diese Spalte ist voll");
+        b[r * 7 + cell] = idx === 0 ? "R" : "Y"; upd.board = b.join("");
+        const w = c4Winner(upd.board); upd.winner = w === "draw" ? "draw" : w ? S.uid : null;
+      } else {
+        const words = m.words || [], last = words[words.length - 1];
+        if (players.length === 2 && players[1] && last?.by === S.uid) throw new Error("Warte auf das nächste Wort der anderen Person");
+        const w = cleanWord(word);
+        if (w.length < 2) throw new Error("Bitte ein richtiges Wort");
+        if (last && w[0].toLowerCase().replace("ä", "a").replace("ö", "o").replace("ü", "u") !== lastLetter(last.w).replace("ä", "a").replace("ö", "o").replace("ü", "u")) throw new Error(`Das Wort muss mit „${lastLetter(last.w).toUpperCase()}“ anfangen`);
+        if (words.some((x) => x.w.toLowerCase() === w.toLowerCase())) throw new Error("Das Wort gab es schon");
+        upd.words = [...words, { w, by: S.uid }].slice(-200);
+      }
+      upd.turn = 1 - idx;
+      tx.update(ref, upd);
+      return "";
+    });
+    if (typeof msg === "string" && msg) toast(msg);
+  } catch (e) { toast(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : e.message || errText(e), true); }
+}
+
+/* 42 Gemeinsames Whiteboard */
+function boardSvg(strokes = [], cls = "") {
+  return `<svg class="board-svg ${cls}" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet"><rect width="1000" height="700" fill="#fff"/>${strokes.slice(-400).map((s) => `<polyline points="${esc(String(s.p || "").replace(/;/g, " "))}" fill="none" stroke="${esc(s.c || "#111")}" stroke-width="${Number(s.w) || 6}" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</svg>`;
+}
+async function createBoard() {
+  const title = await askText({ title: "Whiteboard", max: 40, placeholder: "Titel (optional)", button: "Erstellen" });
+  if (title === null || title === undefined) return;
+  S.stickBottom = true;
+  try { await writeMessage(S.activeId, { type: "board", text: title || "Whiteboard", strokes: [] }, "🖍️ " + (title || "Whiteboard")); } catch (e) { sendFailed(e); }
+}
+function openBoard(id) {
+  const cid = S.activeId, ref = doc(db, "chats", cid, "messages", id);
+  const COLS = ["#111111", "#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#ffffff"];
+  let color = COLS[0], width = 6, strokes = [], mine = [];
+  openViewer(`<div class="ed board">
+    <div class="ed-top"><button class="icon-btn" id="bdUndo" title="Eigenen Strich zurück">${ic("undo")}</button><div class="ed-colors">${COLS.map((c, i) => `<button data-c="${c}" class="${i ? "" : "on"}" style="background:${c}"></button>`).join("")}</div><button class="chip" id="bdW">Dünn</button><button class="icon-btn" id="bdClear" title="Leeren">${ic("trash")}</button></div>
+    <div class="ed-stage"><canvas id="bdCv" width="1000" height="700"></canvas></div>
+    <p class="muted small center" style="color:#aaa;padding-bottom:12px">Alle im Chat sehen live, was gezeichnet wird.</p></div>`);
+  const cv = $("#bdCv"), x = cv.getContext("2d");
+  const draw = (extra = null) => {
+    x.fillStyle = "#fff"; x.fillRect(0, 0, 1000, 700); x.lineCap = x.lineJoin = "round";
+    for (const s of [...strokes, ...(extra ? [extra] : [])]) {
+      const pts = String(s.p || "").split(";").map((q) => q.split(",").map(Number));
+      x.strokeStyle = s.c; x.lineWidth = s.w; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); if (pts.length === 1) x.lineTo(pts[0][0] + 0.1, pts[0][1]); x.stroke();
+    }
+  };
+  const unsub = onSnapshot(ref, (s) => { strokes = s.data()?.strokes || []; draw(); }, () => {});
+  S.viewerCleanup = () => unsub();
+  let cur = null;
+  const pos = (e) => { const b = cv.getBoundingClientRect(); return [Math.round((e.clientX - b.left) * (1000 / b.width)), Math.round((e.clientY - b.top) * (700 / b.height))]; };
+  cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); cur = { c: color, w: width, pts: [pos(e)] }; });
+  cv.addEventListener("pointermove", (e) => {
+    if (!cur) return; const p = pos(e), l = cur.pts[cur.pts.length - 1];
+    if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 4) return;
+    cur.pts.push(p); draw({ c: cur.c, w: cur.w, p: cur.pts.map((q) => q.join(",")).join(";") });
+  });
+  cv.addEventListener("pointerup", async () => {
+    if (!cur) return;
+    const s = { c: cur.c, w: cur.w, p: cur.pts.slice(0, 400).map((q) => q.join(",")).join(";"), by: S.uid, k: randomSalt().slice(0, 6) };
+    cur = null;
+    if (strokes.length > 800) { toast("Das Whiteboard ist voll – bitte leeren.", true); return; }
+    strokes = [...strokes, s]; draw(); mine.push(s);
+    try { await updateDoc(ref, { strokes: arrayUnion(s) }); }
+    catch (e) { toast(String(e?.code || "").includes("permission") ? "Bitte die neuen Firestore-Regeln veröffentlichen." : errText(e), true); }
+  });
+  document.querySelector(".board .ed-colors").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; color = b.dataset.c; document.querySelectorAll(".board [data-c]").forEach((q) => q.classList.toggle("on", q === b)); if (color === "#ffffff") toast("Weiß = Radierer"); };
+  $("#bdW").onclick = () => { width = width === 6 ? 14 : width === 14 ? 3 : 6; $("#bdW").textContent = width === 6 ? "Dünn" : width === 14 ? "Dick" : "Fein"; };
+  $("#bdUndo").onclick = () => { const s = mine.pop(); if (s) updateDoc(ref, { strokes: arrayRemove(s) }).catch(() => {}); };
+  $("#bdClear").onclick = () => { if (confirm("Whiteboard für alle leeren?")) updateDoc(ref, { strokes: [] }).catch((e) => toast(errText(e), true)); };
+}
+
+/* 96 Countdown */
+function openCountdownCreator() {
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const d0 = new Date(Date.now() + 86400e3);
+  openSheet(`<h2>⏳ Countdown</h2>
+    <input id="cdT" class="input" maxlength="60" placeholder="Wofür? z. B. Urlaub, Geburtstag …">
+    <input id="cdAt" class="input" type="datetime-local" value="${d0.getFullYear()}-${pad2(d0.getMonth() + 1)}-${pad2(d0.getDate())}T${pad2(d0.getHours())}:00">
+    <button class="btn-primary" id="cdGo">Countdown senden</button>`);
+  $("#cdGo").onclick = async () => {
+    const t = $("#cdT").value.trim() || "Countdown", at = new Date($("#cdAt").value).getTime();
+    if (!at || at < Date.now() + 60000) { toast("Bitte einen Zeitpunkt in der Zukunft wählen.", true); return; }
+    closeSheet(); S.stickBottom = true;
+    try { await writeMessage(S.activeId, { type: "countdown", text: t, at }, "⏳ " + t); } catch (e) { sendFailed(e); }
+  };
+}
+function cdText(at) {
+  const s = Math.round((at - Date.now()) / 1000);
+  if (s <= 0) return "🎉 Jetzt ist es so weit!";
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), mi = Math.floor((s % 3600) / 60), se = s % 60;
+  return d ? `${d} T · ${h} Std · ${mi} Min` : `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}:${String(se).padStart(2, "0")}`;
+}
+function countdownHtml(m) {
+  const at = Number(m.at) || 0;
+  return `<div class="cd-card"><span class="cd-title">⏳ ${esc(m.text || "Countdown")}</span><span class="cd-val" data-cd="${at}">${cdText(at)}</span><span class="muted small">${new Date(at).toLocaleString("de-DE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></div>`;
+}
+setInterval(() => document.querySelectorAll("[data-cd]").forEach((el) => { el.textContent = cdText(Number(el.dataset.cd)); }), 1000);
+
+/* 100 Andere erinnern */
+function openRemindOthers(m) {
+  const c = S.activeChat; if (!c) return;
+  const others = (c.members || []).filter((u) => u !== S.uid);
+  const now = new Date();
+  const at = (h, add = 0) => { const d = new Date(now); d.setDate(d.getDate() + add); d.setHours(h, 0, 0, 0); return d.getTime(); };
+  const opts = [["Jetzt", 0], ["In 1 Stunde", Date.now() + 3600e3], ...(now.getHours() < 19 ? [["Heute um 19:00", at(19)]] : []), ["Morgen um 09:00", at(9, 1)]];
+  openSheet(`<h2>${ic("alarm")} Jemanden erinnern</h2><div class="menu-preview">${esc(msgPreview(m))}</div>
+    ${c.type === "group" ? `<div class="label">Wen?</div><div class="chip-row" id="roWho"><button class="chip on" data-who="">Alle</button>${others.map((u) => `<button class="chip" data-who="${esc(u)}">${esc(nameOf(u))}</button>`).join("")}</div>` : ""}
+    <div class="label">Wann?</div><div class="menu-list">${opts.map(([l, t]) => `<button data-at="${t}">${ic("schedule")} ${l}</button>`).join("")}</div>`);
+  let who = "";
+  $("#sheetBody").onclick = async (e) => {
+    const w = e.target.closest("[data-who]");
+    if (w) { who = w.dataset.who; document.querySelectorAll("#roWho .chip").forEach((x) => x.classList.toggle("on", x === w)); return; }
+    const b = e.target.closest("[data-at]"); if (!b) return;
+    closeSheet();
+    const name = who ? nameOf(who) : "";
+    const text = `🔔 Erinnerung${name ? ` @${name}` : ""}: „${msgPreview(m).slice(0, 200)}“`;
+    const ts = Number(b.dataset.at);
+    if (!ts) {
+      try { await writeMessage(c.id, { type: "text", text, ...(who ? { mentions: [who] } : {}) }, text.slice(0, 120), null, { withReply: false }); toast("Erinnerung gesendet"); } catch (er) { sendFailed(er); }
+    } else {
+      LS.set("nexa-scheduled", [...scheduled(), { id: randomSalt().slice(0, 10), chatId: c.id, text, at: ts, ...(who ? { mentions: [who] } : {}) }]);
+      toast(`Erinnerung geplant: ${chatTime(new Date(ts))} ${hhmm(new Date(ts))}`); rerenderMessages();
+    }
+  };
+}
+
+/* 34 Wiederkehrende Nachrichten */
+const REPEATS = { "": "Einmalig", daily: "Täglich", weekdays: "Werktags (Mo–Fr)", weekly: "Wöchentlich", monthly: "Monatlich" };
+function nextRepeat(ts, rep) {
+  const d = new Date(ts);
+  do {
+    if (rep === "daily") d.setDate(d.getDate() + 1);
+    else if (rep === "weekdays") { do d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6); }
+    else if (rep === "weekly") d.setDate(d.getDate() + 7);
+    else if (rep === "monthly") d.setMonth(d.getMonth() + 1);
+    else return 0;
+  } while (d.getTime() <= Date.now());
+  return d.getTime();
+}
+
+/* 53 Spam-Schutz: Anfragen erlauben nur eine Nachricht, bis angenommen wird */
+function reqLimited(c) {
+  if (!c || c.type !== "direct" || !c.req || c.createdBy !== S.uid) return false;
+  const other = otherMember(c);
+  if (c.accepted?.[other]) return false;
+  return (S.msgs || []).some((m) => m.senderId === S.uid && !m.deleted) || (S.chats.find((x) => x.id === c.id)?.lastSenderId === S.uid);
+}
+
+/* 139 Weiterleiten-Schutz für den ganzen Chat */
+async function toggleNoForward(c) {
+  if (c.type === "group" && !amAdmin(c)) { toast("In Gruppen können das nur Admins.", true); return; }
+  try {
+    await updateDoc(doc(db, "chats", c.id), { noForward: !c.noForward });
+    toast(!c.noForward ? "Weiterleiten-Schutz an – Nachrichten können nicht weitergeleitet, kopiert oder gespeichert werden (Screenshots bleiben möglich)." : "Weiterleiten-Schutz aus");
+  } catch (e) { toast(errText(e), true); }
 }
 
 /* ============================ Los geht's ============================ */

@@ -33,7 +33,7 @@ service cloud.firestore {
       // neue Nachricht melden oder selbst austreten.
       allow update: if signedIn() && request.auth.uid in resource.data.members && (
         resource.data.get('type', 'direct') != 'group' || isGroupAdmin() ||
-        onlyKeys(['lastMessage', 'lastSenderId', 'lastMessageAt', 'lastRead', 'typing', 'lastMentions']) ||
+        onlyKeys(['lastMessage', 'lastSenderId', 'lastMessageAt', 'lastRead', 'typing', 'lastMentions', 'lastSilent', 'lastImportant']) ||
         leavesSelf()
       );
       allow delete: if false;
@@ -89,7 +89,8 @@ service cloud.firestore {
             request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['text', 'edited', 'deleted', 'image', 'chunks', 'replyTo', 'reactions', 'mentions', 'votes',
                         'history', 'lat', 'lng', 'acc', 'until', 'updatedAt', 'rsvp', 'items', 'enc'])) ||
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'votes', 'viewed', 'rsvp', 'items'])
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'votes', 'viewed', 'rsvp', 'items',
+                        'board', 'turn', 'winner', 'players', 'words', 'strokes', 'acks'])
         );
         allow delete: if member() && resource.data.senderId == request.auth.uid;
       }

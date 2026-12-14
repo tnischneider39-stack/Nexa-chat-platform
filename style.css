@@ -1406,3 +1406,45 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 .cam-bottom { position: absolute; left: 0; right: 0; bottom: calc(26px + env(safe-area-inset-bottom)); display: flex; justify-content: space-around; align-items: center; }
 .cam-shot { width: 74px; height: 74px; border-radius: 50%; background: #fff; border: 5px solid rgba(255,255,255,.4); background-clip: padding-box; }
 .cam-shot:active { transform: scale(.92); }
+
+/* =====================================================================
+   Paket E – Besondere Nachrichten
+   ===================================================================== */
+.bubble.important { box-shadow: inset 3px 0 0 #ef4444; }
+.imp-label { display: flex; align-items: center; gap: 4px; padding: 6px 10px 0; font-size: 12px; font-weight: 700; color: #ef4444; }
+.imp-label svg { width: 14px; height: 14px; }
+.msg.mine .imp-label { color: #fecaca; }
+.ack-row { display: flex; align-items: center; gap: 6px; margin: 4px 8px 2px; padding: 7px 10px; border-radius: 10px; font-size: 13px; background: color-mix(in srgb, currentColor 9%, transparent); width: calc(100% - 16px); }
+.ack-row svg { width: 16px; height: 16px; }
+.ack-row.ask { background: var(--primary); color: #fff; justify-content: center; font-weight: 600; }
+.ack-row.done { opacity: .75; }
+.vote-tally { display: grid; gap: 4px; margin-top: 4px; padding: 6px 10px; border-radius: 12px; background: var(--surface-2); font-size: 12px; color: var(--muted); min-width: 170px; }
+.msg.mine .vote-tally { margin-left: auto; }
+.vt-bar { height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; } .vt-bar i { display: block; height: 100%; background: #22c55e; }
+.who-row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; }
+.pin-dots { display: flex; flex-direction: column; gap: 3px; margin-right: 2px; } .pin-dots i { width: 3px; height: 9px; border-radius: 2px; background: var(--border); } .pin-dots i.on { background: var(--primary); }
+#messages.nofwd .bubble { -webkit-user-select: none; user-select: none; }
+
+/* Spiele */
+.game-card { padding: 10px; min-width: 230px; display: grid; gap: 8px; }
+.game-head { font-weight: 700; display: grid; } .game-head .small { font-weight: 400; }
+.game-status { font-size: 13.5px; text-align: center; }
+.ttt { display: grid; grid-template-columns: repeat(3, 64px); gap: 5px; justify-content: center; }
+.ttt button { height: 64px; border-radius: 12px; background: color-mix(in srgb, currentColor 10%, transparent); font-size: 30px; }
+.ttt button:not(:disabled):active { transform: scale(.94); }
+.c4 { display: grid; grid-template-columns: repeat(7, 32px); gap: 3px; padding: 6px; border-radius: 12px; background: #1d4ed8; justify-content: center; }
+.c4 button { width: 32px; height: 32px; display: grid; place-items: center; }
+.c4 i { width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.92); } .c4 i.r { background: #ef4444; } .c4 i.y { background: #facc15; }
+.wk { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 13px; color: var(--muted); }
+.wk-w { padding: 3px 8px; border-radius: 8px; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; font-weight: 600; }
+.msg .bubble .wk-w { color: inherit; }
+
+/* Whiteboard & Countdown */
+.board-card { display: grid; gap: 6px; padding: 6px; width: min(280px, 70vw); text-align: left; }
+.board-svg { width: 100%; border-radius: 10px; display: block; }
+.board-lbl { font-size: 13px; padding: 0 4px 2px; }
+.board .ed-stage canvas { background: #fff; border-radius: 12px; }
+.board .chip { background: rgba(255,255,255,.12); color: #fff; border-color: transparent; flex-shrink: 0; }
+.cd-card { display: grid; gap: 4px; padding: 12px 14px; min-width: 210px; text-align: center; }
+.cd-title { font-weight: 700; }
+.cd-val { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
