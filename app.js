@@ -25,7 +25,7 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "10.2";
+const VERSION = "10.3";
 const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const SCAN_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const MAX_FILE_MB = 15;
@@ -121,6 +121,15 @@ const P = {
   checkBox: "M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
   bolt2: "M7 2v11h3v9l7-12h-4l4-8z",
   stopIc: "M6 6h12v12H6z",
+  list: "M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z",
+  vault: "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z",
+  language: "M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0014.07 6H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z",
+  swipe: "M18.89 6.46A10.1 10.1 0 0012 3.95c-2.63 0-5.04 1.02-6.89 2.51L3.5 4.85V10h5.15L6.53 7.88A7.95 7.95 0 0112 5.95c2.08 0 3.97.8 5.39 2.1l1.5-1.59zM20.5 14h-5.15l2.12 2.12A7.95 7.95 0 0112 18.05c-2.08 0-3.97-.8-5.39-2.1l-1.5 1.59A10.1 10.1 0 0012 20.05c2.63 0 5.04-1.02 6.89-2.51l1.61 1.61V14z",
+  a11y: "M12 2c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm9 7h-6v13h-2v-6h-2v6H9V9H3V7h18v2z",
+  storage: "M2 20h20v-4H2v4zm2-3h2v2H4v-2zM2 4v4h20V4H2zm4 3H4V5h2v2zm-4 7h20v-4H2v4zm2-3h2v2H4v-2z",
+  wifiOff: "M23.64 7c-.45-.34-4.93-4-11.64-4-1.5 0-2.89.19-4.15.48L18.18 13.8 23.64 7zm-6.6 8.22L3.27 1.44 2 2.72l2.05 2.06C1.91 5.76.59 6.82.36 7l11.63 14.49.01.01.01-.01 3.9-4.86 3.32 3.32 1.27-1.27-3.46-3.46z",
+  sparkle: "M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z",
+  shieldAlert: "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1 6h2v6h-2V7zm0 8h2v2h-2v-2z",
   today: "M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-2 .9-2 2v14a2 2 0 002 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z",
   contacts: "M20 0H4v2h16V0zM4 24h16v-2H4v2zM20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-8 2.75c1.24 0 2.25 1.01 2.25 2.25s-1.01 2.25-2.25 2.25S9.75 10.24 9.75 9 10.76 6.75 12 6.75zM17 17H7v-1.5c0-1.67 3.33-2.5 5-2.5s5 .83 5 2.5V17z",
   bookmark: "M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z",
@@ -296,7 +305,7 @@ const ACCENTS = {
   blue: ["#5b7cff", "#3cc8d8", "Blau"], violet: ["#8b5cf6", "#d16bff", "Violett"], teal: ["#14b8a6", "#22d3ee", "Türkis"],
   green: ["#22c55e", "#a3e635", "Grün"], orange: ["#f97316", "#facc15", "Orange"], pink: ["#ec4899", "#f472b6", "Rosa"],
 };
-const WALLPAPERS = { none: "Keiner", dots: "Punkte", grid: "Raster", glow: "Leuchten", waves: "Wellen" };
+const WALLPAPERS = { none: "Keiner", dots: "Punkte", grid: "Raster", glow: "Leuchten", waves: "Wellen", drift: "Farbverlauf (animiert)", stars: "Sterne (animiert)" };
 const FONT_SIZES = { s: ["14px", "Klein"], m: ["15px", "Normal"], l: ["17px", "Groß"] };
 function applyAppearance() {
   const p = prefs();
@@ -306,7 +315,16 @@ function applyAppearance() {
   root.dataset.theme = theme;
   root.dataset.wallpaper = p.wallpaper;
   root.dataset.style = p.style === "future" ? "future" : "calm";
-  const [a, b] = ACCENTS[p.accent] || ACCENTS.blue;
+  const [a, b] = p.accent === "custom" && p.customA ? [p.customA, p.customB || p.customA] : ACCENTS[p.accent] || ACCENTS.blue;
+  root.classList.toggle("compact", !!p.compact);
+  root.classList.toggle("lefty", !!p.lefty);
+  root.classList.toggle("a11y-cb", !!p.a11yCb);
+  root.classList.toggle("a11y-font", !!p.a11yFont);
+  root.classList.toggle("a11y-big", !!p.bigTargets);
+  root.classList.toggle("no-motion", !!p.noMotion);
+  root.classList.toggle("blur-media", !!p.blurMedia);
+  if (p.radius) { root.dataset.radius = "1"; root.style.setProperty("--bubble-radius", p.radius + "px"); } else delete root.dataset.radius;
+  root.dataset.font = p.font || "";
   root.style.setProperty("--primary", a);
   root.style.setProperty("--accent", b);
   const calm = p.style !== "future";
@@ -320,7 +338,7 @@ function loadImage(src) {
   return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 }
 /** Bild verkleinern und als JPEG-Data-URL zurückgeben. */
-async function compressImage(file, maxSide = 1280, maxChars = 900000, square = false) {
+async function compressImage(file, maxSide = dataSaving() ? 960 : 1280, maxChars = dataSaving() ? 450000 : 900000, square = false) {
   const url = URL.createObjectURL(file);
   try {
     const img = await loadImage(url);
@@ -589,6 +607,7 @@ function startApp() {
   setInterval(processScheduled, 20000);
   setInterval(processReminders, 15000);
   setTimeout(resumeLive, 4000);
+  setTimeout(startExtras, 600);
   if (prefs().startTab && prefs().startTab !== "chats") setTimeout(() => { if (!S.activeId) setTab(prefs().startTab); }, 300);
   setTimeout(() => e2eInit().catch(() => {}), 1500);
   setTimeout(processReminders, 3000);
@@ -606,7 +625,7 @@ function onVisibility() {
   const visible = document.visibilityState === "visible";
   setOnline(visible);
   if (!visible) { S.hiddenAt = Date.now(); sendTyping(false); return; }
-  if (lockCfg() && S.hiddenAt && Date.now() - S.hiddenAt > 30000) showLock();
+  if (lockCfg() && S.hiddenAt && Date.now() - S.hiddenAt >= Number(prefs().lockAfter ?? 30) * 1000) showLock();
   if (S.activeId) markRead();
 }
 
@@ -745,6 +764,7 @@ function renderChatList() {
 const mentionsMe = (c) => (c.lastMentions || []).includes(S.uid);
 
 function renderChatListNow() {
+  if (S.decoy) { $("#chatList").innerHTML = `<div class="empty-state"><p class="muted center" style="padding:60px 20px">Noch keine Chats.<br>Tippe auf „Neu“, um jemandem zu schreiben.</p></div>`; renderFilterChips(true); $("#storyRow") && ($("#storyRow").innerHTML = ""); return; }
   const list = $("#chatList");
   if (!list || !S.started) return;
   updateBadges();
@@ -928,6 +948,7 @@ function bindMain() {
     const jump = e.target.closest("[data-jump]");
     if (jump) return jumpTo(jump.dataset.jump);
     const img = e.target.closest("[data-img]");
+    if (img && prefs().blurMedia && !img.classList.contains("revealed")) { img.classList.add("revealed"); return; }
     if (img) return openViewer(`<img src="${safeImg(img.getAttribute("src"))}" alt="">`);
     const v = e.target.closest("[data-video]");
     if (v) return playVideo(v.dataset.video, Number(v.dataset.chunks), v.dataset.mime, !!v.dataset.round);
@@ -1036,6 +1057,7 @@ function openChatWhenReady(id) {
 
 function openChat(id, push = true) {
   if (S.activeId === id) return;
+  if (S.decoy) return;
   if (lockedChats().has(id) && !S.chatUnlocked.has(id) && lockCfg()) {
     S.afterUnlock = () => { S.chatUnlocked.add(id); openChat(id, push); };
     showLock();
@@ -1095,6 +1117,7 @@ function subscribeMessages() {
     if (S.activeId !== id) return;
     S.msgs = snap.docs.map((d) => ({ id: d.id, pending: d.metadata.hasPendingWrites, ...d.data({ serverTimestamps: "estimate" }) })).reverse();
     applyDecrypted(S.msgs);
+    checkEffects(S.msgs);
     S.hasMore = snap.docs.length >= S.msgLimit;
     rerenderMessages();
     S.loadingOlder = false;
@@ -1545,7 +1568,8 @@ async function writeMessage(cid, data, preview, msgRef = null, { withReply = tru
     lastMentions: data.mentions || [],
   });
   if (replyTo) clearReplyEdit();
-  await batch.commit();
+  S.queue = (S.queue || 0) + 1; updateNetBar();
+  try { await batch.commit(); } finally { S.queue = Math.max(0, S.queue - 1); updateNetBar(); }
 }
 
 function sendFailed(e) {
@@ -1640,6 +1664,9 @@ async function uploadChunks(cid, msgId, blob) {
 
 async function sendVideo(file, skipAsk = false) {
   if (!S.activeId) return;
+  if (!skipAsk && dataSaving() && file.size > 2 * 1048576 && window.MediaRecorder && HTMLCanvasElement.prototype.captureStream) {
+    try { toast("Datensparmodus: Video wird verkleinert …"); const small = await compressVideo(file, (p) => setProgress(p * 0.5)); setProgress(null); return sendVideo(small.size < file.size ? small : file, true); } catch { setProgress(null); }
+  }
   if (!skipAsk && file.size > 4 * 1048576 && window.MediaRecorder && HTMLCanvasElement.prototype.captureStream) {
     openSheet(`<h2>Video senden</h2><p class="muted" style="margin-top:0">${fmtSize(file.size)} – verkleinert kommt es schneller an und spart Speicher.</p>
       <div class="menu-list"><button data-v="small">${ic("videocam")} Verkleinern (empfohlen)</button>
@@ -2067,6 +2094,7 @@ function openChatMenu() {
     <button data-act="cnote2">${ic("note")} ${chatNotes()[c.id] ? "Notiz zum Chat bearbeiten" : "Notiz zum Chat"}</button>
     ${bookmarks()[c.id] ? `<button data-act="gobm">${ic("bookmark")} Zum Lesezeichen springen</button>` : ""}
     <button data-act="wp">${ic("image")} Hintergrund für diesen Chat</button>
+    <button data-act="bubble">${ic("palette")} Blasenfarbe für diesen Chat</button>
     <button data-act="lockchat">${ic("lock")} ${lockedChats().has(c.id) ? "Chat-Sperre aufheben" : "Chat sperren"}</button>
     <button data-act="folder">${ic("folder")} Zu Ordner hinzufügen</button>
     ${!notes ? `<button data-act="tone">${ic("music")} Benachrichtigungston${chatTones()[c.id] ? `: ${TONES[chatTones()[c.id]]?.name || "eigener"}` : ""}</button>` : ""}
@@ -2094,6 +2122,7 @@ function openChatMenu() {
     if (a.dataset.act === "cnote2") editChatNote(c);
     if (a.dataset.act === "gobm") { S.pendingJump = bookmarks()[c.id]; tryPendingJump(); }
     if (a.dataset.act === "wp") openChatWallpaper(c.id);
+    if (a.dataset.act === "bubble") openBubbleColor(c.id);
     if (a.dataset.act === "lockchat") toggleChatLock(c.id);
     if (a.dataset.act === "folder") openFolderPicker(c.id);
     if (a.dataset.act === "tone") openToneSheet(c);
@@ -2317,6 +2346,7 @@ async function leaveGroup(c) {
 
 /* ============================ Einstellungen ============================ */
 function renderSettings() {
+  if (S.decoy) { $("#settingsBody").innerHTML = `<div class="set-title">Erscheinungsbild</div><div class="set-group"><button class="set-row" data-set="theme"><span class="stxt"><b>Design</b></span></button></div><p class="muted small center" style="padding:20px">Nexa ${VERSION}</p>`; $("#settingsBody").onclick = (e) => { if (e.target.closest("[data-set=theme]")) pickOption("Design", { dark: "Dunkel", light: "Hell", system: "Wie Gerät" }, "theme"); }; return; }
   const me = S.me;
   if (!me) return;
   const p = prefs();
@@ -2341,6 +2371,12 @@ function renderSettings() {
 
     <div class="set-title">Erscheinungsbild</div>
     <div class="set-group">
+      ${row("design", "sparkle", "Eigenes Design", p.accent === "custom" ? "Aktiv" : "Farben, Rundung & Schrift selbst wählen")}
+      ${row("compact", "list", "Kompakte Ansicht", "", sw(!!p.compact))}
+      ${row("lefty", "swipe", "Linkshänder-Modus", "", sw(!!p.lefty))}
+      ${row("effects", "sparkle", "Effekte", "Konfetti, Herzen, Schnee bei passenden Nachrichten", sw(p.effects !== false))}
+      ${row("a11y", "a11y", "Barrierefreiheit", [p.a11yCb && "Farbenblind", p.a11yFont && "Leseschrift", p.bigTargets && "Große Tasten", p.noMotion && "Wenig Bewegung"].filter(Boolean).join(", ") || "Aus")}
+      ${row("lang", "language", "Sprache", LANGS[p.lang || "de"])}
       ${row("style", "palette", "Stil", p.style === "future" ? "Future – leuchtend, Polarlicht" : "Ruhig – gedämpft und unaufdringlich")}
       ${row("theme", "palette", "Design", { dark: "Dunkel", light: "Hell", system: "Wie Gerät" }[p.theme])}
       ${row("accent", "brush", "Akzentfarbe", (ACCENTS[p.accent] || ACCENTS.blue)[2], `<span class="swatch" style="background:var(--grad)"></span>${ic("chevron")}`)}
@@ -2351,6 +2387,11 @@ function renderSettings() {
     <div class="set-title">Nachrichten</div>
     <div class="set-group">
       ${row("starred", "star", "Markierte Nachrichten", `${Object.keys(starredMap()).length} markiert`)}
+      ${row("swipes", "swipe", "Wischgesten in der Chatliste", `← ${SWIPE_ACTS[p.swipeL || "archive"]} · → ${SWIPE_ACTS[p.swipeR || "read"]}`)}
+      ${row("datasaver", "wifiOff", "Datensparmodus", { off: "Aus", auto: "Automatisch im Mobilfunk", on: "Immer an" }[p.dataSaver || "off"])}
+      ${row("blurmedia", "eyeOff", "Bilder verschwommen anzeigen", "Erst beim Antippen scharf", sw(!!p.blurMedia))}
+      ${row("storage", "storage", "Speicher aufräumen", "Zwischenspeicher & eigene alte Medien")}
+      ${row("tour", "info", "Rundgang & Was ist neu", `Version ${VERSION}`)}
       ${row("contacts", "contacts", "Kontakte", `${allContacts().length} Kontakte · ${favs().size} Favoriten`)}
       ${row("focus", "focus", "Fokus-Profile", activeFocus() ? `Aktiv: ${activeFocus().name}` : focusProfiles().length ? `${focusProfiles().length} Profile` : "Nur ausgewählte Chats benachrichtigen")}
       ${row("autoarch", "archive", "Automatisch archivieren", Number(p.autoArchive) ? `Nach ${p.autoArchive} Tagen ohne Nachricht` : "Aus")}
@@ -2371,6 +2412,10 @@ function renderSettings() {
     <div class="set-group">
       ${row("password", "key", "Konto-Passwort", me.hasPassword ? "Aktiv – Anmeldung mit ID + Passwort möglich" : "Nicht festgelegt – Konto ist an dieses Gerät gebunden")}
       ${row("lock", "lock", "App-Sperre", lock ? (lock.type === "pin" ? `PIN (${lock.len} Ziffern)` : "Passwort") : "Aus")}
+      ${lock ? row("lockafter", "schedule", "Automatisch sperren", { 0: "Sofort", 30: "Nach 30 Sekunden", 60: "Nach 1 Minute", 300: "Nach 5 Minuten", 900: "Nach 15 Minuten" }[String(p.lockAfter ?? 30)] || "Nach 30 Sekunden") : ""}
+      ${lock ? row("decoy", "shieldAlert", "Täusch-PIN", lock.decoyHash ? "Eingerichtet – öffnet ein leeres Nexa" : "Zweiter Code, der ein leeres Nexa öffnet") : ""}
+      ${row("panic", "shieldAlert", "Notfall-Sperre", p.panic === false ? "Aus" : "3× auf den Titel oben tippen")}
+      ${row("vault", "vault", "Tresor", LS.get("nexa-vault-meta", null) ? "Mit eigenem Passwort geschützt" : "Notizen & Fotos hinter einem eigenen Passwort")}
       ${lock ? row("bio", "fingerprint", "Mit Fingerabdruck entsperren", S.bioAvail ? (lock.bio ? "An – PIN/Passwort bleibt als Ersatz" : "Aus") : "Auf diesem Gerät nicht verfügbar", sw(!!lock.bio && S.bioAvail)) : ""}
     </div>
 
@@ -2455,6 +2500,24 @@ async function onSettingsClick(e) {
   if (k === "starred") openStarred();
   if (k === "snippets") openSnippets();
   if (k === "dblreact") pickDblReact();
+  if (k === "lockafter") pickOption("Automatisch sperren", { 0: "Sofort", 30: "Nach 30 Sekunden", 60: "Nach 1 Minute", 300: "Nach 5 Minuten", 900: "Nach 15 Minuten" }, "lockAfter");
+  if (k === "decoy") setupDecoy();
+  if (k === "panic") { setPref("panic", prefs().panic === false); renderSettings(); }
+  if (k === "vault") openVault();
+  if (k === "design") openDesigner();
+  if (k === "compact") { setPref("compact", !prefs().compact); applyAppearance(); renderSettings(); }
+  if (k === "lefty") { setPref("lefty", !prefs().lefty); applyAppearance(); renderSettings(); }
+  if (k === "effects") { setPref("effects", prefs().effects === false); renderSettings(); }
+  if (k === "a11y") openA11y();
+  if (k === "lang") {
+    openSheet(`<h2>${ic("language")} Sprache</h2><div class="menu-list">${Object.entries(LANGS).map(([c, l]) => `<button data-lg="${c}">${ic((prefs().lang || "de") === c ? "radioOn" : "radioOff")} ${l}</button>`).join("")}</div><p class="muted small">Übersetzt sind die wichtigsten Bildschirme. Nachrichten bleiben, wie sie geschrieben wurden.</p>`);
+    $("#sheetBody").onclick = (e) => { const b = e.target.closest("[data-lg]"); if (!b) return; setPref("lang", b.dataset.lg); location.reload(); };
+  }
+  if (k === "swipes") openSwipeSheet();
+  if (k === "datasaver") pickOption("Datensparmodus", { off: "Aus", auto: "Automatisch im Mobilfunk", on: "Immer an" }, "dataSaver");
+  if (k === "blurmedia") { setPref("blurMedia", !prefs().blurMedia); applyAppearance(); renderSettings(); }
+  if (k === "storage") openStorage();
+  if (k === "tour") openTourMenu();
   if (k === "contacts") openContacts();
   if (k === "focus") openFocusSheet();
   if (k === "autoarch") pickOption("Automatisch archivieren", { 0: "Aus", 30: "Nach 30 Tagen", 60: "Nach 60 Tagen", 90: "Nach 90 Tagen" }, "autoArchive");
@@ -2594,7 +2657,8 @@ function showLock() {
       else if (entry.length < cfg.len) entry += k;
       dots();
       if (entry.length === cfg.len) {
-        if (await checkCode(cfg, entry)) unlock();
+        if (await checkCode(cfg, entry)) { S.decoy = false; unlock(); }
+        else if (await isDecoy(cfg, entry)) enterDecoy();
         else { entry = ""; lockFail(); dots(); }
       }
     };
@@ -2603,7 +2667,8 @@ function showLock() {
       <button id="lockGo" class="btn-primary">Entsperren</button>`;
     const go = async () => {
       if (Date.now() < lockUntil) return lockWait();
-      if (await checkCode(cfg, $("#lockPw").value)) unlock();
+      if (await checkCode(cfg, $("#lockPw").value)) { S.decoy = false; unlock(); }
+      else if (await isDecoy(cfg, $("#lockPw").value)) enterDecoy();
       else { $("#lockPw").value = ""; lockFail(); }
     };
     $("#lockGo").onclick = go;
@@ -2627,6 +2692,8 @@ function showLock() {
 }
 function unlock() {
   lockTries = 0; $("#lock").hidden = true; $("#lockBody").innerHTML = "";
+  document.documentElement.classList.remove("panic");
+  renderChatList(); if (S.tab === "settings") renderSettings();
   const cb = S.afterUnlock; S.afterUnlock = null; cb?.();
 }
 function lockFail() {
@@ -2791,6 +2858,7 @@ async function toggleNotifications() {
 }
 
 async function onIncomingMessage(c) {
+  if (S.decoy) return;
   if (isRequest(c)) { renderChatList(); return; }
   if (!focusAllows(c.id) && !mentionsMe(c)) { renderChatList(); return; }
   if (c.type !== "group" && !isNotes(c)) maybeAutoReply(c);
@@ -4477,7 +4545,7 @@ function locationHtml(m) {
   const px = (xf - x) * 256, py = (yf - y) * 256;
   const url = `https://www.openstreetmap.org/?mlat=${m.lat}&mlon=${m.lng}#map=17/${m.lat}/${m.lng}`;
   return `<a class="map-card" href="${url}" target="_blank" rel="noopener noreferrer">
-    <span class="map-tile" style="background-image:url('https://tile.openstreetmap.org/${z}/${x}/${y}.png');background-position:${128 - px}px ${100 - py}px"></span>
+    ${dataSaving() ? '<span class="map-tile saver"></span>' : `<span class="map-tile" style="background-image:url('https://tile.openstreetmap.org/${z}/${x}/${y}.png');background-position:${128 - px}px ${100 - py}px"></span>`}
     <span class="map-pin">${ic("place")}</span>
     <span class="map-attr">© OpenStreetMap</span>
     <span class="map-label">${ic("place")} Standort${m.acc ? ` · ±${m.acc} m` : ""}</span>
@@ -5256,6 +5324,8 @@ async function searchAllMessages(q) {
 const chatWps = () => LS.get("nexa-chat-wp", {});
 function applyChatWallpaper(id) {
   const box = $("#messages");
+  const bc = id ? LS.get("nexa-bubble", {})[id] : "";
+  if (bc) { box.style.setProperty("--primary", bc); box.style.setProperty("--bubble", bc); } else { box.style.removeProperty("--primary"); box.style.removeProperty("--bubble"); }
   const w = id ? chatWps()[id] : null;
   box.removeAttribute("data-wp");
   box.style.backgroundImage = ""; box.style.backgroundSize = ""; box.style.backgroundPosition = "";
@@ -6590,6 +6660,559 @@ async function renderToday() {
 
 /* 99 Sammlungen für markierte Nachrichten */
 const collections = () => LS.get("nexa-collections", []);
+
+/* ============================ Paket C: Design, Bedienung & Schutz ============================ */
+function startExtras() {
+  window.addEventListener("online", updateNetBar);
+  window.addEventListener("offline", updateNetBar);
+  updateNetBar();
+  setupI18n();
+  setupPanic();
+  setupIdleLock();
+  setupSwipes();
+  setupVoiceCommand();
+  if (!LS.get("nexa-tour-done", false)) setTimeout(() => startTour(), 800);
+  else if (LS.get("nexa-seen-version", "") !== VERSION) setTimeout(() => showWhatsNew(true), 1200);
+}
+
+/* 4 Datensparmodus */
+function dataSaving() {
+  const m = prefs().dataSaver || "off";
+  if (m === "on") return true;
+  if (m === "auto") { const c = navigator.connection; return !!(c && (c.saveData || c.type === "cellular" || /2g|3g/.test(c.effectiveType || ""))); }
+  return false;
+}
+
+/* 150 Offline-Warteschlange */
+function updateNetBar() {
+  let bar = document.getElementById("netBar");
+  const off = !navigator.onLine, q = S.queue || 0;
+  if (!off && !(q && !navigator.onLine)) { bar?.remove(); return; }
+  if (!bar) { bar = document.createElement("div"); bar.id = "netBar"; bar.className = "net-bar"; document.body.appendChild(bar); }
+  bar.innerHTML = `${ic("wifiOff")}<span>Offline${q ? ` – ${q} ${q === 1 ? "Nachricht wartet" : "Nachrichten warten"} auf Internet` : " – Nachrichten werden gesendet, sobald du wieder online bist"}</span>`;
+}
+
+/* 27 Notfall-Sperre */
+function setupPanic() {
+  let taps = [];
+  $("#tabTitle").addEventListener("click", () => {
+    if (prefs().panic === false) return;
+    taps = [...taps.filter((t) => Date.now() - t < 800), Date.now()];
+    if (taps.length >= 3) { taps = []; panicLock(); }
+  });
+}
+function panicLock() {
+  document.documentElement.classList.add("panic");
+  closeSheet?.(); closeViewer?.();
+  if (S.activeId) history.back();
+  try { NATIVE?.cancelNotification?.("all"); } catch {}
+  if (lockCfg()) { showLock(); return; }
+  const cover = document.createElement("div");
+  cover.className = "panic-cover";
+  cover.innerHTML = `<div class="logo">nexa</div><p class="muted small">Zum Fortfahren 1 Sekunde gedrückt halten</p>`;
+  document.body.appendChild(cover);
+  let t;
+  cover.addEventListener("pointerdown", () => { t = setTimeout(() => { cover.remove(); document.documentElement.classList.remove("panic"); }, 1000); });
+  cover.addEventListener("pointerup", () => clearTimeout(t));
+}
+
+/* 87 Automatische Sperre bei Inaktivität */
+function setupIdleLock() {
+  let last = Date.now();
+  ["pointerdown", "keydown", "scroll"].forEach((ev) => document.addEventListener(ev, () => { last = Date.now(); }, { passive: true, capture: true }));
+  setInterval(() => {
+    const after = Number(prefs().lockAfter ?? 30);
+    if (!lockCfg() || after < 60 || !$("#lock").hidden || C.active || G.on) return;
+    if (Date.now() - last > after * 1000) { last = Date.now(); showLock(); }
+  }, 10000);
+}
+
+/* 51 Täusch-PIN */
+async function isDecoy(cfg, code) { return !!cfg.decoyHash && (await sha256(cfg.salt + "decoy:" + code)) === cfg.decoyHash; }
+function enterDecoy() {
+  S.decoy = true;
+  lockTries = 0; $("#lock").hidden = true; $("#lockBody").innerHTML = "";
+  S.afterUnlock = null;
+  document.documentElement.classList.remove("panic");
+  setTab("chats"); renderChatListNow();
+  $("#badgeChats").hidden = true; $("#badgeCalls").hidden = true;
+}
+function setupDecoy() {
+  const cfg = lockCfg(); if (!cfg) return;
+  const isPin = cfg.type === "pin";
+  openSheet(`<h2>${ic("shieldAlert")} Täusch-PIN</h2>
+    <p class="muted" style="margin-top:0">Wirst du gezwungen, Nexa zu entsperren, gib diesen Code ein: Nexa öffnet sich dann ohne deine Chats. Beim nächsten Sperren ist alles wieder normal.</p>
+    <input id="dcA" class="input" type="password" ${isPin ? `inputmode="numeric" maxlength="${cfg.len}" placeholder="${cfg.len}-stellige Täusch-PIN"` : 'placeholder="Täusch-Passwort"'}>
+    <input id="dcB" class="input" type="password" ${isPin ? `inputmode="numeric" maxlength="${cfg.len}"` : ""} placeholder="Wiederholen">
+    <button id="dcSave" class="btn-primary">Speichern</button>
+    ${cfg.decoyHash ? '<button id="dcDel" class="btn-ghost full">Täusch-PIN entfernen</button>' : ""}`);
+  $("#dcSave").onclick = async () => {
+    const a = $("#dcA").value, b = $("#dcB").value;
+    if (isPin && !new RegExp(`^\\d{${cfg.len}}$`).test(a)) { toast(`Bitte genau ${cfg.len} Ziffern`, true); return; }
+    if (!isPin && a.length < 4) { toast("Mindestens 4 Zeichen", true); return; }
+    if (a !== b) { toast("Die Eingaben stimmen nicht überein", true); return; }
+    if (await checkCode(cfg, a)) { toast("Darf nicht dein echter Code sein", true); return; }
+    LS.set("nexa-lock", { ...cfg, decoyHash: await sha256(cfg.salt + "decoy:" + a) });
+    closeSheet(); renderSettings(); toast("Täusch-PIN eingerichtet");
+  };
+  $("#dcDel")?.addEventListener("click", () => { const c2 = lockCfg(); delete c2.decoyHash; LS.set("nexa-lock", c2); closeSheet(); renderSettings(); });
+}
+
+/* 140 Tresor (AES-GCM, Schlüssel aus Passwort, Daten in IndexedDB) */
+const VAULT = { key: null };
+function vaultDb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("nexa-vault", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("items", { keyPath: "id" });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function vaultTx(mode, fn) {
+  const db2 = await vaultDb();
+  return new Promise((res, rej) => { const tx = db2.transaction("items", mode); const out = fn(tx.objectStore("items")); tx.oncomplete = () => res(out?.result ?? out); tx.onerror = () => rej(tx.error); });
+}
+async function vaultKey(pw, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: base64ToBytes(salt), iterations: 210000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function vEnc(data) { const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv: bytesToB64(iv), ct: new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, VAULT.key, data)) }; }
+async function vDec(o) { return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64ToBytes(o.iv) }, VAULT.key, o.ct)); }
+function openVault() {
+  const meta = LS.get("nexa-vault-meta", null);
+  openSheet(`<h2>${ic("vault")} Tresor</h2>
+    <p class="muted" style="margin-top:0">${meta ? "Gib dein Tresor-Passwort ein." : "Lege ein eigenes Passwort fest. Ohne dieses Passwort kommt niemand an den Inhalt – auch du nicht, wenn du es vergisst."}</p>
+    <input id="vPw" class="input" type="password" placeholder="Tresor-Passwort" autocomplete="off">
+    ${meta ? "" : '<input id="vPw2" class="input" type="password" placeholder="Wiederholen" autocomplete="off">'}
+    <button id="vGo" class="btn-primary">${meta ? "Öffnen" : "Tresor anlegen"}</button>`);
+  setTimeout(() => $("#vPw")?.focus(), 100);
+  const go = async () => {
+    const pw = $("#vPw").value;
+    try {
+      if (!meta) {
+        if (pw.length < 6) { toast("Mindestens 6 Zeichen", true); return; }
+        if (pw !== $("#vPw2").value) { toast("Die Passwörter stimmen nicht überein", true); return; }
+        const salt = bytesToB64(crypto.getRandomValues(new Uint8Array(16)));
+        VAULT.key = await vaultKey(pw, salt);
+        const chk = await vEnc(new TextEncoder().encode("nexa-vault"));
+        LS.set("nexa-vault-meta", { salt, iv: chk.iv, ct: bytesToB64(chk.ct) });
+      } else {
+        VAULT.key = await vaultKey(pw, meta.salt);
+        await vDec({ iv: meta.iv, ct: base64ToBytes(meta.ct) });
+      }
+      renderVault();
+    } catch { VAULT.key = null; toast("Falsches Passwort", true); }
+  };
+  $("#vGo").onclick = go;
+  $("#vPw").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+}
+async function renderVault() {
+  const items = (await vaultTx("readonly", (st) => st.getAll())) || [];
+  items.sort((a, b) => b.at - a.at);
+  const shown = [];
+  for (const it of items) {
+    try { const d = await vDec(it); shown.push({ ...it, data: it.type === "note" ? new TextDecoder().decode(d) : URL.createObjectURL(new Blob([d], { type: "image/jpeg" })) }); } catch {}
+  }
+  openSheet(`<h2>${ic("vault")} Tresor <span class="muted small">· offen</span></h2>
+    <div class="inline-row"><button id="vNote" class="btn-ghost" style="flex:1">${ic("note")} Notiz</button><button id="vPhoto" class="btn-ghost" style="flex:1">${ic("image")} Foto</button></div>
+    <div class="vault-list">${shown.map((it) => it.type === "note"
+      ? `<div class="vault-item"><p>${esc(it.data)}</p><span class="muted small">${chatTime(new Date(it.at))}</span><button data-vdel="${it.id}">${ic("trash")}</button></div>`
+      : `<div class="vault-item photo"><img src="${it.data}" data-vimg alt=""><button data-vdel="${it.id}">${ic("trash")}</button></div>`).join("") || '<p class="muted center">Der Tresor ist leer.</p>'}</div>
+    <p class="muted small">Alles wird verschlüsselt nur auf diesem Gerät gespeichert. Beim Schließen sperrt sich der Tresor.</p>`);
+  const obs = new MutationObserver(() => { if ($("#sheet").hidden) { obs.disconnect(); VAULT.key = null; shown.forEach((x) => x.type !== "note" && URL.revokeObjectURL(x.data)); } });
+  obs.observe($("#sheet"), { attributes: true, attributeFilter: ["hidden"] });
+  $("#vNote").onclick = async () => {
+    const t = await askText({ title: "Neue Tresor-Notiz", max: 2000, placeholder: "Geheime Notiz …" });
+    if (!t) return renderVaultAgain();
+    const e = await vEnc(new TextEncoder().encode(t));
+    await vaultTx("readwrite", (st) => st.put({ id: randomSalt().slice(0, 12), type: "note", at: Date.now(), ...e }));
+    renderVaultAgain();
+  };
+  $("#vPhoto").onclick = () => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return;
+      const dataUrl = await compressImage(f, 1600, 1500000);
+      const bytes = base64ToBytes(dataUrl.split(",")[1]);
+      const e = await vEnc(bytes);
+      await vaultTx("readwrite", (st) => st.put({ id: randomSalt().slice(0, 12), type: "photo", at: Date.now(), ...e }));
+      toast("Foto im Tresor gespeichert – du kannst das Original jetzt aus der Galerie löschen.");
+      renderVault();
+    };
+    inp.click();
+  };
+  $("#sheetBody").onclick = async (e) => {
+    const d = e.target.closest("[data-vdel]");
+    if (d) { if (!confirm("Endgültig aus dem Tresor löschen?")) return; await vaultTx("readwrite", (st) => st.delete(d.dataset.vdel)); renderVault(); return; }
+    const im = e.target.closest("[data-vimg]");
+    if (im) openViewer(`<img src="${im.src}" alt="">`);
+  };
+  function renderVaultAgain() { if (VAULT.key) renderVault(); }
+}
+
+/* 28 Eigenes Design + 144 Farben aus Profilbild */
+const FONTS = { "": "Standard", system: "System", serif: "Serifen", rounded: "Rund", mono: "Monospace" };
+function openDesigner() {
+  const p = prefs();
+  const a = p.customA || (ACCENTS[p.accent] || ACCENTS.mist)[0], b = p.customB || (ACCENTS[p.accent] || ACCENTS.mist)[1];
+  const saved = LS.get("nexa-designs", []);
+  openSheet(`<h2>${ic("sparkle")} Eigenes Design</h2>
+    <div class="design-preview" id="dsPrev"><div class="dp-in">Hallo! 👋</div><div class="dp-out">So sieht dein Design aus</div></div>
+    <div class="inline-row"><label class="color-pick"><span>Hauptfarbe</span><input type="color" id="dsA" value="${a}"></label><label class="color-pick"><span>Zweitfarbe</span><input type="color" id="dsB" value="${b}"></label></div>
+    <label class="label">Rundung der Blasen</label><input type="range" id="dsR" min="4" max="26" value="${p.radius || 18}">
+    <label class="label">Schrift</label><div class="chip-row" id="dsF">${Object.entries(FONTS).map(([k, l]) => `<button class="chip ${(p.font || "") === k ? "on" : ""}" data-f="${k}">${l}</button>`).join("")}</div>
+    <button class="btn-ghost full" id="dsPhoto">${ic("image")} Farben aus meinem Profilbild</button>
+    <button class="btn-primary" id="dsSave">Anwenden</button>
+    <button class="btn-ghost full" id="dsKeep">Als Vorlage speichern</button>
+    ${saved.length ? `<div class="label">Gespeicherte Designs</div><div class="menu-list">${saved.map((d, i) => `<button data-dsl="${i}"><span class="ds-dot" style="background:${esc(d.a)}"></span><span class="ds-dot" style="background:${esc(d.b)}"></span> <span style="flex:1">${esc(d.name)}</span><span data-dsdel="${i}">${ic("trash")}</span></button>`).join("")}</div>` : ""}
+    ${p.accent === "custom" ? '<button class="btn-ghost full" id="dsReset">Zurück zum Standard-Design</button>' : ""}`);
+  let font = p.font || "";
+  const prev = () => { const el = $("#dsPrev"); if (!el) return; el.style.setProperty("--dsA", $("#dsA").value); el.style.setProperty("--dsR", $("#dsR").value + "px"); el.dataset.font = font; };
+  ["dsA", "dsB", "dsR"].forEach((id) => $("#" + id).addEventListener("input", prev)); prev();
+  $("#dsF").onclick = (e) => { const c = e.target.closest("[data-f]"); if (!c) return; font = c.dataset.f; document.querySelectorAll("#dsF .chip").forEach((x) => x.classList.toggle("on", x === c)); prev(); };
+  const apply = (o) => { setPref("customA", o.a); setPref("customB", o.b); setPref("accent", "custom"); setPref("radius", Number(o.r)); setPref("font", o.f); applyAppearance(); };
+  $("#dsSave").onclick = () => { apply({ a: $("#dsA").value, b: $("#dsB").value, r: $("#dsR").value, f: font }); closeSheet(); renderSettings(); toast("Design angewendet"); };
+  $("#dsKeep").onclick = async () => {
+    const name = await askText({ title: "Name des Designs", max: 20, placeholder: "z. B. Sommer" }); if (!name) return openDesigner();
+    LS.set("nexa-designs", [...LS.get("nexa-designs", []), { name, a: $("#dsA")?.value || a, b: $("#dsB")?.value || b, r: $("#dsR")?.value || 18, f: font }].slice(-12)); openDesigner();
+  };
+  $("#dsPhoto").onclick = async () => {
+    if (!S.me?.photo) { toast("Du hast noch kein Profilbild.", true); return; }
+    const [c1, c2] = await colorsFromImage(S.me.photo);
+    $("#dsA").value = c1; $("#dsB").value = c2; prev(); toast("Farben übernommen – tippe auf „Anwenden“");
+  };
+  $("#dsReset")?.addEventListener("click", () => { setPref("accent", "mist"); setPref("radius", 0); setPref("font", ""); applyAppearance(); closeSheet(); renderSettings(); });
+  $("#sheetBody").addEventListener("click", (e) => {
+    const del = e.target.closest("[data-dsdel]");
+    if (del) { e.stopPropagation(); const arr = LS.get("nexa-designs", []); arr.splice(Number(del.dataset.dsdel), 1); LS.set("nexa-designs", arr); openDesigner(); return; }
+    const l = e.target.closest("[data-dsl]");
+    if (l) { const d = LS.get("nexa-designs", [])[Number(l.dataset.dsl)]; apply(d); closeSheet(); renderSettings(); toast(`Design „${d.name}“ angewendet`); }
+  });
+}
+async function colorsFromImage(src) {
+  const img = await loadImage(src);
+  const c = document.createElement("canvas"); c.width = c.height = 40;
+  const x = c.getContext("2d"); x.drawImage(img, 0, 0, 40, 40);
+  const d = x.getImageData(0, 0, 40, 40).data;
+  const buckets = {};
+  for (let i = 0; i < d.length; i += 4) {
+    const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510, sat = mx === mn ? 0 : (mx - mn) / (255 - Math.abs(mx + mn - 255));
+    if (sat < 0.25 || l < 0.18 || l > 0.85) continue;
+    const key = [r >> 5, g >> 5, b >> 5].join();
+    (buckets[key] ||= { n: 0, r: 0, g: 0, b: 0 }); const bk = buckets[key]; bk.n++; bk.r += r; bk.g += g; bk.b += b;
+  }
+  const top = Object.values(buckets).sort((a, b) => b.n - a.n);
+  const hex = (o) => "#" + [o.r / o.n, o.g / o.n, o.b / o.n].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+  if (!top.length) return ["#7c8db5", "#8fb0c2"];
+  return [hex(top[0]), hex(top[1] || top[0])];
+}
+
+/* 85 Blasenfarbe pro Chat */
+function openBubbleColor(id) {
+  const cols = ["", "#7c8db5", "#7fa58f", "#b59a7c", "#9a8fc4", "#d97a8c", "#5aa6c8", "#e0a040", "#6b8e23", "#8e6bbf", "#c0504d", "#3b82f6", "#22a06b", "#ef7d57"];
+  const cur = LS.get("nexa-bubble", {})[id] || "";
+  openSheet(`<h2>${ic("palette")} Blasenfarbe</h2><div class="swatches">${cols.map((c) => `<button data-bc="${c}" class="${cur === c ? "on" : ""}" style="background:${c || "var(--surface-2)"}">${c ? "" : "Std."}</button>`).join("")}</div>`);
+  $("#sheetBody").onclick = (e) => {
+    const b = e.target.closest("[data-bc]"); if (!b) return;
+    const m = LS.get("nexa-bubble", {}); if (b.dataset.bc) m[id] = b.dataset.bc; else delete m[id];
+    LS.set("nexa-bubble", m); applyChatWallpaper(id); closeSheet();
+  };
+}
+
+/* 86 Effekte */
+S.effected = new Set();
+function checkEffects(list) {
+  if (prefs().effects === false || prefs().noMotion) return;
+  for (const m of list.slice(-3)) {
+    if (S.effected.has(m.id) || ms(m.createdAt) < Date.now() - 8000 || m.type !== "text") continue;
+    S.effected.add(m.id);
+    const t = String(m.text || "").toLowerCase();
+    const kind = /glückwunsch|gratuliere|happy birthday|alles gute|herzlichen glück|🎉|🥳/.test(t) ? "confetti"
+      : /liebe dich|hab dich lieb|ich lieb dich|❤️❤️|😍😍/.test(t) ? "hearts"
+      : /frohe weihnacht|merry christmas|schnee|❄️/.test(t) ? "snow"
+      : /frohes neues|guten rutsch|happy new year|🎆/.test(t) ? "confetti" : "";
+    if (kind) runEffect(kind);
+  }
+}
+function runEffect(kind) {
+  const cv = document.createElement("canvas");
+  cv.className = "fx-canvas"; cv.width = innerWidth; cv.height = innerHeight;
+  document.body.appendChild(cv);
+  const x = cv.getContext("2d");
+  const N = kind === "snow" ? 90 : 120;
+  const cols = ["#f87171", "#fbbf24", "#34d399", "#60a5fa", "#a78bfa", "#f472b6"];
+  const parts = Array.from({ length: N }, () => ({
+    x: Math.random() * cv.width, y: kind === "confetti" ? -20 - Math.random() * cv.height * 0.5 : kind === "hearts" ? cv.height + Math.random() * 200 : -Math.random() * cv.height,
+    vx: (Math.random() - 0.5) * (kind === "snow" ? 0.6 : 2.5), vy: kind === "hearts" ? -(1.5 + Math.random() * 2.5) : 1 + Math.random() * (kind === "snow" ? 1.5 : 3.5),
+    r: kind === "snow" ? 1.5 + Math.random() * 3 : 5 + Math.random() * 6, rot: Math.random() * 6, c: cols[(Math.random() * cols.length) | 0],
+  }));
+  const start = performance.now();
+  const step = (now) => {
+    const t = now - start;
+    x.clearRect(0, 0, cv.width, cv.height);
+    x.globalAlpha = t > 2400 ? Math.max(0, 1 - (t - 2400) / 600) : 1;
+    for (const p of parts) {
+      p.x += p.vx; p.y += p.vy; p.rot += 0.08;
+      if (kind === "confetti") { x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); }
+      else if (kind === "hearts") { x.font = `${p.r * 2.4}px serif`; x.fillText("❤️", p.x, p.y); }
+      else { x.fillStyle = "rgba(255,255,255,.9)"; x.beginPath(); x.arc(p.x + Math.sin(p.y / 30) * 8, p.y, p.r, 0, 7); x.fill(); }
+    }
+    if (t < 3000) requestAnimationFrame(step); else cv.remove();
+  };
+  requestAnimationFrame(step);
+}
+
+/* 89 Barrierefreiheit */
+function openA11y() {
+  const p = prefs();
+  const r = (k, t, d) => `<button class="set-row" data-a="${k}" style="border:0;padding:12px 4px"><span class="stxt"><b>${t}</b><span>${d}</span></span><span class="switch ${p[k] ? "on" : ""}"></span></button>`;
+  openSheet(`<h2>${ic("a11y")} Barrierefreiheit</h2>
+    ${r("a11yCb", "Farbenblind-freundlich", "Blau/Orange statt Rot/Grün für Status und Häkchen")}
+    ${r("a11yFont", "Gut lesbare Schrift", "Größerer Zeichenabstand und Zeilenabstand")}
+    ${r("bigTargets", "Größere Tippflächen", "Knöpfe und Listeneinträge werden größer")}
+    ${r("noMotion", "Weniger Bewegung", "Animationen und Effekte aus")}
+    <p class="muted small">Schriftgröße änderst du unter Erscheinungsbild. Bilder bekommen eine Beschreibung, die Bildschirmleser vorlesen.</p>`);
+  $("#sheetBody").onclick = (e) => { const b = e.target.closest("[data-a]"); if (!b) return; setPref(b.dataset.a, !prefs()[b.dataset.a]); applyAppearance(); openA11y(); renderSettings(); };
+}
+
+/* 56 Wischgesten */
+const SWIPE_ACTS = { archive: "Archivieren", read: "Gelesen/Ungelesen", mute: "Stumm", pin: "Anheften", none: "Nichts" };
+function openSwipeSheet() {
+  const p = prefs();
+  openSheet(`<h2>${ic("swipe")} Wischgesten</h2>
+    <div class="label">Nach links wischen</div><div class="chip-row" id="swL">${Object.entries(SWIPE_ACTS).map(([k, l]) => `<button class="chip ${(p.swipeL || "archive") === k ? "on" : ""}" data-k="${k}">${l}</button>`).join("")}</div>
+    <div class="label">Nach rechts wischen</div><div class="chip-row" id="swR">${Object.entries(SWIPE_ACTS).map(([k, l]) => `<button class="chip ${(p.swipeR || "read") === k ? "on" : ""}" data-k="${k}">${l}</button>`).join("")}</div>`);
+  $("#swL").onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) { setPref("swipeL", b.dataset.k); openSwipeSheet(); renderSettings(); } };
+  $("#swR").onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) { setPref("swipeR", b.dataset.k); openSwipeSheet(); renderSettings(); } };
+}
+function setupSwipes() {
+  const list = $("#chatList");
+  let st = null;
+  list.addEventListener("pointerdown", (e) => {
+    const it = e.target.closest("[data-chat]");
+    if (!it || e.pointerType === "mouse") return;
+    st = { it, x: e.clientX, y: e.clientY, dx: 0, locked: false };
+  });
+  list.addEventListener("pointermove", (e) => {
+    if (!st) return;
+    const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (!st.locked) { if (Math.abs(dy) > 10) { st = null; return; } if (Math.abs(dx) > 14) st.locked = true; else return; }
+    st.dx = Math.max(-120, Math.min(120, dx));
+    st.it.style.transform = `translateX(${st.dx}px)`;
+    st.it.dataset.swipe = st.dx < 0 ? "l" : "r";
+    st.it.classList.toggle("swipe-ready", Math.abs(st.dx) > 80);
+  });
+  const end = () => {
+    if (!st) return;
+    const { it, dx } = st; st = null;
+    it.style.transform = ""; it.classList.remove("swipe-ready");
+    if (Math.abs(dx) < 80) return;
+    S.menuAt = Date.now();
+    const act = dx < 0 ? prefs().swipeL || "archive" : prefs().swipeR || "read";
+    const id = it.dataset.chat, c = S.chats.find((x) => x.id === id);
+    if (!c || act === "none") return;
+    if (act === "archive") toggleArchive(id);
+    if (act === "pin") togglePin(id);
+    if (act === "mute") muteFlow(id, renderChatListNow);
+    if (act === "read") {
+      if (isUnread(c)) { setUnreadMark(id, false); updateDoc(doc(db, "chats", id), { [`lastRead.${S.uid}`]: serverTimestamp() }).catch(() => {}); toast("Als gelesen markiert"); }
+      else { setUnreadMark(id, true); toast("Als ungelesen markiert"); }
+      renderChatListNow();
+    }
+  };
+  list.addEventListener("pointerup", end);
+  list.addEventListener("pointercancel", end);
+}
+
+/* 58 Sprachsteuerung */
+function setupVoiceCommand() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR || document.getElementById("voiceCmdBtn")) return;
+  const btn = document.createElement("button");
+  btn.id = "voiceCmdBtn"; btn.className = "icon-btn glass-btn"; btn.title = "Sprachbefehl"; btn.innerHTML = ic("mic");
+  $("#paletteBtn").after(btn);
+  btn.onclick = () => {
+    const r = new SR(); r.lang = "de-DE"; r.interimResults = false; r.maxAlternatives = 1;
+    toast("🎙️ Sprich jetzt – z. B. „Schreibe Lena: Bin gleich da“");
+    btn.classList.add("on");
+    r.onresult = (e) => handleVoice(e.results[0][0].transcript);
+    r.onerror = () => toast("Nicht verstanden – bitte nochmal.", true);
+    r.onend = () => btn.classList.remove("on");
+    try { r.start(); } catch {}
+  };
+}
+function findChatByName(name) {
+  const n = name.trim().toLowerCase();
+  return S.chats.find((c) => chatDisplay(c).title.toLowerCase() === n) || S.chats.find((c) => chatDisplay(c).title.toLowerCase().startsWith(n)) || S.chats.find((c) => chatDisplay(c).title.toLowerCase().includes(n));
+}
+function handleVoice(t) {
+  const text = t.trim();
+  let m = text.match(/^(?:schreibe?|sende|schick(?:e)?)\s+(?:an\s+)?(.+?)[,:]?\s+(?:dass\s+)?(.+)$/i);
+  if (m) {
+    const c = findChatByName(m[1]) || findChatByName(m[1].split(" ")[0]);
+    if (!c) { toast(`Keinen Chat „${m[1]}“ gefunden`, true); return; }
+    const msg = m[2].charAt(0).toUpperCase() + m[2].slice(1);
+    openSheet(`<h2>An ${esc(chatDisplay(c).title)} senden?</h2><div class="menu-preview">${esc(msg)}</div><button class="btn-primary" id="vcSend">${ic("send")} Senden</button><button class="btn-ghost full" data-close>Abbrechen</button>`);
+    $("#vcSend").onclick = async () => { closeSheet(); try { await writeMessage(c.id, { type: "text", text: msg }, msg.slice(0, 120), null, { withReply: false }); toast("Gesendet ✓"); } catch (e) { sendFailed(e); } };
+    return;
+  }
+  m = text.match(/^(?:öffne|zeige?)\s+(?:den chat (?:mit|von)\s+)?(.+)$/i);
+  if (m) { const c = findChatByName(m[1]); if (c) { setTab("chats"); openChat(c.id); } else toast(`Keinen Chat „${m[1]}“ gefunden`, true); return; }
+  m = text.match(/^(?:rufe?|ruf)\s+(.+?)\s+an$/i);
+  if (m) { const c = findChatByName(m[1]); if (c) { setTab("chats"); openChat(c.id); setTimeout(() => callActiveChat(false), 600); } else toast(`Keinen Chat „${m[1]}“ gefunden`, true); return; }
+  toast(`„${text}“ – Befehle: „Schreibe Name: Text“, „Öffne Name“, „Rufe Name an“`);
+}
+
+/* 149 Speicher aufräumen */
+async function openStorage() {
+  let est = "";
+  try { const e = await navigator.storage?.estimate?.(); if (e) est = `${fmtSize(e.usage || 0)} belegt auf diesem Gerät`; } catch {}
+  openSheet(`<h2>${ic("storage")} Speicher</h2>
+    <p class="muted" style="margin-top:0">${est || "Speicherbelegung unbekannt"}</p>
+    <button class="btn-ghost full" id="stCache">${ic("refresh")} Zwischenspeicher leeren</button>
+    <div class="label">Eigene Medien vom Server löschen</div>
+    <p class="muted small" style="margin-top:0">Löscht Videos, Sprachnachrichten und Dateien, die du selbst gesendet hast und die älter sind als:</p>
+    <div class="chip-row" id="stAge">${[[30, "30 Tage"], [90, "90 Tage"], [180, "6 Monate"], [365, "1 Jahr"]].map(([d, l], i) => `<button class="chip ${i === 1 ? "on" : ""}" data-d="${d}">${l}</button>`).join("")}</div>
+    <button class="btn-ghost full" id="stClean" style="color:var(--danger)">${ic("trash")} Alte eigene Medien löschen</button>
+    <p class="muted small">So bleibt Nexa im kostenlosen Speicher von Firebase. Für die anderen erscheint dort „Nachricht gelöscht“.</p>`);
+  let days = 90;
+  $("#stAge").onclick = (e) => { const b = e.target.closest("[data-d]"); if (!b) return; days = Number(b.dataset.d); document.querySelectorAll("#stAge .chip").forEach((x) => x.classList.toggle("on", x === b)); };
+  $("#stCache").onclick = async () => {
+    try { for (const k of await caches.keys()) if (!k.startsWith("nexa-v")) await caches.delete(k); } catch {}
+    mediaCache?.clear?.(); msgCache = { at: 0, docs: [] };
+    toast("Zwischenspeicher geleert");
+  };
+  $("#stClean").onclick = async () => {
+    if (!confirm(`Alle eigenen Videos, Sprachnachrichten und Dateien älter als ${days} Tage endgültig löschen?`)) return;
+    const cutoff = Date.now() - days * 86400e3;
+    let n = 0, bytes = 0;
+    toast("Räume auf …");
+    for (const c of S.chats) {
+      try {
+        const snap = await getDocs(query(collection(db, "chats", c.id, "messages"), where("senderId", "==", S.uid), where("type", "in", ["video", "audio", "file"])));
+        for (const d of snap.docs) {
+          const m = d.data();
+          if (!m.chunks || ms(m.createdAt) > cutoff || m.deleted) continue;
+          const parts = await getDocs(collection(db, "chats", c.id, "videos", d.id, "chunks"));
+          await Promise.all(parts.docs.map((x) => deleteDoc(x.ref).catch(() => {})));
+          await updateDoc(d.ref, { deleted: true, chunks: 0 }).catch(() => {});
+          n++; bytes += m.size || 0;
+        }
+      } catch {}
+    }
+    toast(n ? `${n} Medien gelöscht (${fmtSize(bytes)} frei)` : "Nichts zum Aufräumen gefunden");
+  };
+}
+
+/* 90 Rundgang & Was ist neu */
+const WHATS_NEW = [
+  ["Heute", "Neuer Bereich unten: Termine, offene Fragen, Listen, Erinnerungen und deine Woche"],
+  ["Schreiben", "Formatierungsleiste, Spoiler ||Text||, Code-Blöcke, Senden rückgängig, Textersetzung"],
+  ["Erkennen", "Termine, Adressen und Einmal-Codes in Nachrichten werden antippbar"],
+  ["Ordnung", "Kontakte & Favoriten, Fokus-Profile, Sammlungen, Lesezeichen, Notiz pro Chat"],
+  ["Design", "Eigene Designs, Blasenfarbe pro Chat, kompakte Ansicht, Effekte"],
+  ["Schutz", "Tresor, Täusch-PIN, Notfall-Sperre (3× auf den Titel), automatische Sperre"],
+];
+function showWhatsNew(auto = false) {
+  LS.set("nexa-seen-version", VERSION);
+  openSheet(`<h2>${ic("sparkle")} Neu in Nexa ${VERSION}</h2>
+    <div class="menu-list">${WHATS_NEW.map(([t, d]) => `<div class="wn-row"><b>${t}</b><span class="muted small">${d}</span></div>`).join("")}</div>
+    <button class="btn-primary" data-close>${auto ? "Los geht’s" : "Schließen"}</button>`);
+}
+function openTourMenu() {
+  openSheet(`<h2>Hilfe</h2><div class="menu-list"><button id="tmTour">${ic("info")} Rundgang starten</button><button id="tmNew">${ic("sparkle")} Was ist neu?</button></div>`);
+  $("#tmTour").onclick = () => { closeSheet(); startTour(); };
+  $("#tmNew").onclick = () => showWhatsNew();
+}
+function startTour() {
+  const steps = [
+    ["👋", "Willkommen bei Nexa", "Dein anonymer Messenger: Niemand braucht deine Nummer oder E-Mail – nur deine Nexa-ID."],
+    ["🔑", "Deine ID", "Teile deine ID oder deinen QR-Code (Einstellungen), damit andere dich finden. Mit „Neu“ startest du Chats und Gruppen."],
+    ["✍️", "Schreiben", "Halte eine Nachricht gedrückt für Antworten, Reaktionen, Markieren und mehr. „+“ öffnet Fotos, Termine, Listen, Standort …"],
+    ["📅", "Heute", "Unten unter „Heute“ siehst du Termine, offene Fragen und Listen aus allen Chats auf einen Blick."],
+    ["🔒", "Sicherheit", "Einzelchats sind Ende-zu-Ende-verschlüsselt. Lege in den Einstellungen eine App-Sperre fest und mach eine Sicherung."],
+  ];
+  let i = 0;
+  const el = document.createElement("div");
+  el.className = "tour";
+  document.body.appendChild(el);
+  const draw = () => {
+    const [e, t, d] = steps[i];
+    el.innerHTML = `<div class="tour-card"><div class="tour-emo">${e}</div><h2>${t}</h2><p class="muted">${d}</p>
+      <div class="tour-dots">${steps.map((_, j) => `<i class="${j === i ? "on" : ""}"></i>`).join("")}</div>
+      <div class="inline-row"><button class="btn-ghost" data-t="skip" style="flex:1">Überspringen</button><button class="btn-primary" data-t="next" style="flex:1;margin:0">${i === steps.length - 1 ? "Fertig" : "Weiter"}</button></div></div>`;
+  };
+  draw();
+  el.onclick = (e) => {
+    const b = e.target.closest("[data-t]"); if (!b) return;
+    if (b.dataset.t === "next" && i < steps.length - 1) { i++; draw(); return; }
+    el.remove(); LS.set("nexa-tour-done", true); LS.set("nexa-seen-version", VERSION);
+  };
+}
+
+/* 59 Mehrsprachige App (Englisch, Türkisch, Spanisch für die wichtigsten Bildschirme) */
+const LANGS = { de: "Deutsch", en: "English", tr: "Türkçe", es: "Español" };
+const I18N = {
+  "Chats": ["Chats", "Sohbetler", "Chats"], "Heute": ["Today", "Bugün", "Hoy"], "Anrufe": ["Calls", "Aramalar", "Llamadas"], "Einstellungen": ["Settings", "Ayarlar", "Ajustes"],
+  "Chats durchsuchen": ["Search chats", "Sohbetlerde ara", "Buscar chats"], "Nachricht": ["Message", "Mesaj", "Mensaje"], "Neu": ["New", "Yeni", "Nuevo"],
+  "Alle": ["All", "Tümü", "Todos"], "Ungelesen": ["Unread", "Okunmamış", "No leídos"], "Gruppen": ["Groups", "Gruplar", "Grupos"], "Angeheftet": ["Pinned", "Sabitlenmiş", "Fijados"],
+  "Neue Nachrichten": ["New messages", "Yeni mesajlar", "Mensajes nuevos"], "Antworten": ["Reply", "Yanıtla", "Responder"], "Kopieren": ["Copy", "Kopyala", "Copiar"],
+  "Weiterleiten": ["Forward", "İlet", "Reenviar"], "Markieren": ["Star", "Yıldızla", "Destacar"], "Bearbeiten": ["Edit", "Düzenle", "Editar"], "Löschen": ["Delete", "Sil", "Eliminar"],
+  "Für alle löschen": ["Delete for everyone", "Herkesten sil", "Eliminar para todos"], "Für mich löschen": ["Delete for me", "Benden sil", "Eliminar para mí"],
+  "Abbrechen": ["Cancel", "İptal", "Cancelar"], "Speichern": ["Save", "Kaydet", "Guardar"], "Senden": ["Send", "Gönder", "Enviar"], "Schließen": ["Close", "Kapat", "Cerrar"],
+  "Weiter": ["Next", "İleri", "Siguiente"], "Fertig": ["Done", "Bitti", "Listo"], "Überspringen": ["Skip", "Atla", "Omitir"],
+  "Erscheinungsbild": ["Appearance", "Görünüm", "Apariencia"], "Nachrichten": ["Messages", "Mesajlar", "Mensajes"], "Sicherheit": ["Security", "Güvenlik", "Seguridad"],
+  "Privatsphäre": ["Privacy", "Gizlilik", "Privacidad"], "Benachrichtigungen": ["Notifications", "Bildirimler", "Notificaciones"], "Konto": ["Account", "Hesap", "Cuenta"],
+  "Stil": ["Style", "Stil", "Estilo"], "Design": ["Theme", "Tema", "Tema"], "Akzentfarbe": ["Accent colour", "Vurgu rengi", "Color de acento"], "Chat-Hintergrund": ["Chat wallpaper", "Sohbet arka planı", "Fondo del chat"],
+  "Schriftgröße": ["Font size", "Yazı boyutu", "Tamaño de letra"], "Markierte Nachrichten": ["Starred messages", "Yıldızlı mesajlar", "Mensajes destacados"], "Archivierte Chats": ["Archived chats", "Arşivlenmiş sohbetler", "Chats archivados"],
+  "Textbausteine": ["Quick texts", "Hazır metinler", "Textos rápidos"], "Kontakte": ["Contacts", "Kişiler", "Contactos"], "Lesebestätigungen": ["Read receipts", "Okundu bilgisi", "Confirmaciones de lectura"],
+  "Online-Status verbergen": ["Hide online status", "Çevrimiçi durumunu gizle", "Ocultar estado en línea"], "App-Sperre": ["App lock", "Uygulama kilidi", "Bloqueo de la app"],
+  "Konto löschen": ["Delete account", "Hesabı sil", "Eliminar cuenta"], "Abmelden": ["Log out", "Çıkış yap", "Cerrar sesión"], "online": ["online", "çevrimiçi", "en línea"],
+  "Foto": ["Photo", "Fotoğraf", "Foto"], "Video": ["Video", "Video", "Vídeo"], "Datei": ["File", "Dosya", "Archivo"], "Standort": ["Location", "Konum", "Ubicación"], "Kontakt": ["Contact", "Kişi", "Contacto"],
+  "Umfrage": ["Poll", "Anket", "Encuesta"], "Termin": ["Event", "Etkinlik", "Evento"], "Liste": ["List", "Liste", "Lista"], "Würfeln": ["Dice", "Zar", "Dados"], "Kamera": ["Camera", "Kamera", "Cámara"],
+  "Später senden": ["Send later", "Sonra gönder", "Enviar más tarde"], "Stummschalten": ["Mute", "Sessize al", "Silenciar"], "Archivieren": ["Archive", "Arşivle", "Archivar"], "Anheften": ["Pin", "Sabitle", "Fijar"],
+  "Blockieren": ["Block", "Engelle", "Bloquear"], "Freigeben": ["Unblock", "Engeli kaldır", "Desbloquear"], "Neuer Chat": ["New chat", "Yeni sohbet", "Nuevo chat"], "Neue Gruppe": ["New group", "Yeni grup", "Nuevo grupo"],
+  "Eigene Notizen": ["My notes", "Notlarım", "Mis notas"], "Gestern": ["Yesterday", "Dün", "Ayer"], "Erinnere mich": ["Remind me", "Hatırlat", "Recordarme"], "Vorlesen": ["Read aloud", "Sesli oku", "Leer en voz alta"],
+  "Auswählen": ["Select", "Seç", "Seleccionar"], "Im Chat anheften": ["Pin in chat", "Sohbete sabitle", "Fijar en el chat"], "Nachrichtenanfragen": ["Message requests", "Mesaj istekleri", "Solicitudes de mensajes"],
+  "Annehmen": ["Accept", "Kabul et", "Aceptar"], "Termine": ["Events", "Etkinlikler", "Eventos"], "Offene Listen": ["Open lists", "Açık listeler", "Listas abiertas"], "Erinnerungen": ["Reminders", "Hatırlatıcılar", "Recordatorios"],
+  "Deine Woche": ["Your week", "Haftan", "Tu semana"], "Ungelesen ": ["Unread", "Okunmamış", "No leídos"], "Tresor": ["Vault", "Kasa", "Caja fuerte"], "Sprache": ["Language", "Dil", "Idioma"],
+  "Kompakte Ansicht": ["Compact view", "Kompakt görünüm", "Vista compacta"], "Linkshänder-Modus": ["Left-handed mode", "Solak modu", "Modo zurdo"], "Effekte": ["Effects", "Efektler", "Efectos"],
+  "Barrierefreiheit": ["Accessibility", "Erişilebilirlik", "Accesibilidad"], "Datensparmodus": ["Data saver", "Veri tasarrufu", "Ahorro de datos"], "Speicher aufräumen": ["Clean up storage", "Depolamayı temizle", "Liberar espacio"],
+  "Notfall-Sperre": ["Panic lock", "Acil kilit", "Bloqueo de pánico"], "Täusch-PIN": ["Decoy PIN", "Sahte PIN", "PIN señuelo"], "Entsperren": ["Unlock", "Kilidi aç", "Desbloquear"],
+  "Gib deine PIN ein": ["Enter your PIN", "PIN kodunu gir", "Introduce tu PIN"], "Gib dein App-Passwort ein": ["Enter your app password", "Uygulama şifreni gir", "Introduce tu contraseña"],
+  "Vergessen?": ["Forgot?", "Unuttun mu?", "¿Olvidado?"], "Statistik": ["Statistics", "İstatistik", "Estadísticas"], "Medien": ["Media", "Medya", "Multimedia"], "Chat exportieren": ["Export chat", "Sohbeti dışa aktar", "Exportar chat"],
+  "Gehe zu Datum": ["Go to date", "Tarihe git", "Ir a la fecha"], "Links & Dateien": ["Links & files", "Bağlantılar ve dosyalar", "Enlaces y archivos"], "Mitglieder": ["Members", "Üyeler", "Miembros"],
+  "Gruppe verlassen": ["Leave group", "Gruptan çık", "Salir del grupo"], "Sprachnachricht": ["Voice message", "Sesli mesaj", "Mensaje de voz"], "Videonachricht": ["Video message", "Görüntülü mesaj", "Mensaje de vídeo"],
+  "Gesendet": ["Sent", "Gönderildi", "Enviado"], "Rückgängig": ["Undo", "Geri al", "Deshacer"], "Kontakte suchen …": ["Search contacts …", "Kişi ara …", "Buscar contactos …"], "Kontakt suchen …": ["Search contacts …", "Kişi ara …", "Buscar contactos …"],
+  "Alles gelesen ✓": ["All read ✓", "Hepsi okundu ✓", "Todo leído ✓"], "Keine anstehenden Termine.": ["No upcoming events.", "Yaklaşan etkinlik yok.", "No hay eventos próximos."],
+  "Keine offenen Listen.": ["No open lists.", "Açık liste yok.", "No hay listas abiertas."], "Keine Erinnerungen.": ["No reminders.", "Hatırlatıcı yok.", "No hay recordatorios."],
+  "Erwähnt": ["Mentioned", "Bahsedilen", "Mencionado"], "Favoriten": ["Favourites", "Favoriler", "Favoritos"], "Du": ["You", "Sen", "Tú"], "Erwähnungen": ["Mentions", "Bahsetmeler", "Menciones"],
+  "Mehr anzeigen": ["Show more", "Daha fazla", "Mostrar más"], "Weniger anzeigen": ["Show less", "Daha az", "Mostrar menos"], "Kopiert": ["Copied", "Kopyalandı", "Copiado"],
+};
+function setupI18n() {
+  const lang = prefs().lang || "de";
+  if (lang === "de") return;
+  const idx = { en: 0, tr: 1, es: 2 }[lang];
+  const one = (k) => I18N[k]?.[idx] ?? null;
+  const tr = (s) => {
+    const k = s.trim(); if (!k) return null;
+    const v = one(k); if (v) return s.replace(k, v);
+    if (k.includes(" · ")) { const parts = k.split(" · "); const out = parts.map((x) => one(x.replace(/^[@★📁] /, "")) ? x.replace(x.replace(/^[@★📁] /, ""), one(x.replace(/^[@★📁] /, ""))) : x); return out.join(" · ") !== k ? s.replace(k, out.join(" · ")) : null; }
+    return null;
+  };
+  const walk = (root) => {
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement?.closest(".bubble, .text, input, textarea, .preview, .title, .hit-text, .today-row span") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    const nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
+    for (const n of nodes) { const t = tr(n.nodeValue); if (t !== null && t !== n.nodeValue) n.nodeValue = t; }
+    root.querySelectorAll?.("[placeholder],[title]").forEach((el) => {
+      for (const a of ["placeholder", "title"]) { const v = el.getAttribute(a); if (v) { const t = tr(v); if (t !== null && t !== v) el.setAttribute(a, t); } }
+    });
+  };
+  let queued = false;
+  const run = () => { queued = false; walk(document.body); };
+  new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } }).observe(document.body, { childList: true, subtree: true });
+  run();
+}
 
 /* ============================ Los geht's ============================ */
 init();

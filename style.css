@@ -1194,3 +1194,98 @@ a.risky { text-decoration: underline wavy #ef4444; }
 .col-move { padding: 6px; color: var(--muted); }
 .col-move svg { width: 18px; height: 18px; }
 .bottom-nav button span:last-child { font-size: 11.5px; }
+
+/* =====================================================================
+   Paket C – Design, Bedienung & Schutz
+   ===================================================================== */
+/* Eigenes Design */
+:root[data-radius] .bubble { border-radius: var(--bubble-radius) !important; }
+:root[data-font="system"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+:root[data-font="serif"] body { font-family: Georgia, "Times New Roman", serif; }
+:root[data-font="rounded"] body { font-family: "Nunito", "Varela Round", ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+:root[data-font="mono"] body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.design-preview { display: grid; gap: 6px; padding: 14px; border-radius: 16px; background: var(--bg); margin-bottom: 12px; }
+.design-preview .dp-in, .design-preview .dp-out { max-width: 75%; padding: 9px 13px; border-radius: var(--dsR, 18px); font-size: 14.5px; }
+.design-preview .dp-in { background: var(--surface-2); }
+.design-preview .dp-out { justify-self: end; background: var(--dsA, var(--primary)); color: #fff; }
+.design-preview[data-font="serif"] { font-family: Georgia, serif; } .design-preview[data-font="mono"] { font-family: ui-monospace, monospace; } .design-preview[data-font="rounded"] { font-family: ui-rounded, "Nunito", system-ui; } .design-preview[data-font="system"] { font-family: system-ui; }
+.color-pick { flex: 1; display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.color-pick input { width: 100%; height: 42px; border: 0; border-radius: 12px; background: none; padding: 0; }
+input[type=range] { width: 100%; accent-color: var(--primary); }
+.ds-dot { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
+.swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+.swatches button { aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; font-size: 11px; color: var(--muted); }
+.swatches button.on { border-color: var(--text); }
+
+/* Kompakt, Linkshänder */
+:root.compact .chat-item { padding-top: 6px; padding-bottom: 6px; }
+:root.compact .chat-item .avatar { width: 40px; height: 40px; font-size: 14px; }
+:root.compact .msg { margin-top: 1px; margin-bottom: 1px; }
+:root.compact .bubble { font-size: calc(var(--base-size) - 1px); }
+:root.compact .bubble .text { padding-top: 5px; padding-bottom: 3px; }
+:root.lefty .fab { right: auto; left: 18px; }
+:root.lefty .composer { flex-direction: row-reverse; }
+:root.lefty .mention-jump { right: auto; left: 16px; }
+
+/* Barrierefreiheit */
+:root.a11y-cb { --success: #3b82f6; --danger: #f59e0b; }
+:root.a11y-cb .tick.read, :root.a11y-cb .ticks.read { color: #f59e0b !important; }
+:root.a11y-cb .avatar .dot, :root.a11y-cb .online-dot { background: #3b82f6 !important; }
+:root.a11y-font body { letter-spacing: .02em; word-spacing: .06em; line-height: 1.6; font-family: Verdana, "Atkinson Hyperlegible", system-ui, sans-serif; }
+:root.a11y-big button, :root.a11y-big .set-row, :root.a11y-big .chat-item { min-height: 48px; }
+:root.a11y-big .icon-btn { width: 48px; height: 48px; }
+:root.no-motion *, :root.no-motion *::before, :root.no-motion *::after { animation: none !important; transition: none !important; }
+
+/* Bilder verschwommen */
+:root.blur-media .bubble img[data-img]:not(.revealed) { filter: blur(22px) saturate(.6); transform: scale(1.02); cursor: pointer; }
+:root.blur-media .bubble:has(img[data-img]:not(.revealed))::after { content: "Antippen zum Anzeigen"; position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; font-size: 12.5px; pointer-events: none; }
+.bubble { position: relative; }
+
+/* Notfall */
+:root.panic .preview, :root.panic .banner, :root.panic .story-row { visibility: hidden; }
+.panic-cover { position: fixed; inset: 0; z-index: 999; background: var(--bg); display: grid; place-items: center; align-content: center; gap: 10px; }
+.panic-cover .logo { font-size: 42px; }
+
+/* Datensparmodus */
+.map-tile.saver { background: repeating-linear-gradient(45deg, #2a3242 0 12px, #262e3d 12px 24px); }
+
+/* Offline */
+.net-bar { position: fixed; top: calc(6px + var(--safe-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: #3a2f12; color: #fde68a; font-size: 13px; box-shadow: 0 6px 18px rgba(0,0,0,.3); max-width: 92vw; }
+.net-bar svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* Tresor */
+.vault-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.vault-item { position: relative; padding: 10px 12px 26px; border-radius: 14px; background: var(--surface-2); grid-column: 1 / -1; }
+.vault-item p { margin: 0; white-space: pre-wrap; }
+.vault-item.photo { grid-column: auto; padding: 0; overflow: hidden; aspect-ratio: 1; }
+.vault-item.photo img { width: 100%; height: 100%; object-fit: cover; }
+.vault-item button { position: absolute; right: 6px; bottom: 4px; padding: 4px; color: var(--muted); background: rgba(0,0,0,.25); border-radius: 8px; }
+.vault-item button svg { width: 16px; height: 16px; }
+.vault-item .muted { position: absolute; left: 12px; bottom: 6px; }
+
+/* Effekte */
+.fx-canvas { position: fixed; inset: 0; z-index: 85; pointer-events: none; }
+
+/* Wischgesten */
+.chat-item[data-chat] { transition: transform .18s ease; position: relative; }
+.chat-item.swipe-ready { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+
+/* Sprachbefehl */
+#voiceCmdBtn.on { background: #ef4444; color: #fff; }
+
+/* Rundgang & Was ist neu */
+.tour { position: fixed; inset: 0; z-index: 120; background: rgba(5,6,10,.72); display: grid; place-items: center; padding: 20px; }
+.tour-card { width: min(380px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 26px 22px 18px; text-align: center; }
+.tour-emo { font-size: 52px; }
+.tour-card h2 { margin: 8px 0 6px; }
+.tour-dots { display: flex; justify-content: center; gap: 6px; margin: 14px 0; }
+.tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--border); }
+.tour-dots i.on { background: var(--primary); width: 20px; border-radius: 4px; }
+.wn-row { display: grid; gap: 2px; padding: 9px 2px; border-bottom: 1px solid var(--border); }
+
+/* Animierte Hintergründe */
+:root[data-wallpaper="drift"] .messages, #messages[data-wp="drift"] { background: linear-gradient(120deg, color-mix(in srgb, var(--primary) 14%, var(--bg)), var(--bg) 40%, color-mix(in srgb, var(--accent) 12%, var(--bg)) 70%, var(--bg)); background-size: 300% 300%; animation: wpDrift 28s ease-in-out infinite; }
+:root[data-wallpaper="stars"] .messages, #messages[data-wp="stars"] { background-color: var(--bg); background-image: radial-gradient(1.2px 1.2px at 20px 30px, rgba(255,255,255,.5), transparent), radial-gradient(1px 1px at 90px 120px, rgba(255,255,255,.35), transparent), radial-gradient(1.5px 1.5px at 160px 60px, rgba(255,255,255,.45), transparent), radial-gradient(1px 1px at 230px 170px, rgba(255,255,255,.3), transparent); background-size: 260px 220px; animation: wpStars 60s linear infinite; }
+:root[data-theme="light"][data-wallpaper="stars"] .messages, :root[data-theme="light"] #messages[data-wp="stars"] { background-image: radial-gradient(1.5px 1.5px at 20px 30px, rgba(80,90,120,.25), transparent), radial-gradient(1.5px 1.5px at 160px 60px, rgba(80,90,120,.2), transparent); }
+@keyframes wpDrift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes wpStars { from { background-position: 0 0; } to { background-position: 0 -440px; } }
