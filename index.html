@@ -188,6 +188,8 @@
       <div id="callAvatar" class="pulse-wrap"></div>
       <div id="callName" class="call-name"></div>
       <div id="callStatus" class="call-status"></div>
+      <span id="callQuality" class="call-quality" hidden></span>
+      <div id="callHoldNote" class="call-hold-note" hidden>⏸ Die andere Person hat den Anruf gehalten</div>
     </div>
     <div class="call-controls">
       <button id="muteBtn" class="cbtn" data-icon="mic" title="Stumm"></button>
@@ -196,6 +198,13 @@
       <button id="screenBtn" class="cbtn" data-icon="screen" title="Bildschirm teilen" hidden></button>
       <button id="pipBtn" class="cbtn" data-icon="pip" title="Bild-in-Bild"></button>
       <button id="hangupBtn" class="cbtn hang" data-icon="hangup" title="Auflegen"></button>
+    </div>
+    <div class="call-extra">
+      <button id="holdBtn" class="cbtn small" data-icon="holdIc" title="Halten"></button>
+      <button id="ccBtn" class="cbtn small" data-icon="cc" title="Untertitel"></button>
+      <button id="reactBtn" class="cbtn small" data-icon="emoji" title="Reaktion"></button>
+      <button id="blurBtn" class="cbtn small" data-icon="blurIc" title="Hintergrund unscharf" hidden></button>
+      <button id="callMoreBtn" class="cbtn small" data-icon="more" title="Mehr"></button>
     </div>
   </div>
 
@@ -206,6 +215,7 @@
     <div id="inType" class="call-status"></div>
     <div class="incoming-actions">
       <div><button id="declineBtn" class="round red" data-icon="hangup"></button><span>Ablehnen</span></div>
+      <div><button id="declineMsgBtn" class="round gray" data-icon="chat"></button><span>Nachricht</span></div>
       <div><button id="acceptBtn" class="round green" data-icon="call"></button><span>Annehmen</span></div>
     </div>
   </div>
