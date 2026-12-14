@@ -25,7 +25,7 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "10.8";
+const VERSION = "11.0";
 const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const SCAN_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const MAX_FILE_MB = 15;
@@ -427,6 +427,11 @@ function init() {
   window.nexaOpenChat = (id) => openChatWhenReady(id);
   const addParam = new URLSearchParams(location.search).get("add");
   if (addParam) { S.pendingAdd = normalizeId(addParam); history.replaceState(null, "", location.pathname); }
+  const sp0 = new URLSearchParams(location.search);
+  if (sp0.has("sx") || sp0.has("su") || sp0.has("st")) {
+    S.pendingShare = { text: [sp0.get("st"), sp0.get("sx"), sp0.get("su")].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join("\n") };
+    history.replaceState(null, "", location.pathname);
+  }
   const joinParam = new URLSearchParams(location.search).get("join");
   if (joinParam && /^[A-Za-z0-9]{6,24}$/.test(joinParam)) { S.pendingJoin = joinParam; history.replaceState(null, "", location.pathname); }
   // Offline-Hinweis
@@ -627,6 +632,8 @@ function startApp() {
   setTimeout(startExtras, 600);
   if (prefs().startTab && prefs().startTab !== "chats") setTimeout(() => { if (!S.activeId) setTab(prefs().startTab); }, 300);
   setTimeout(() => e2eInit().catch(() => {}), 1500);
+  setTimeout(() => window.nexaCheckShare(), 2200);
+  setTimeout(checkAppUpdate, 6000);
   setTimeout(processReminders, 3000);
   try { if (prefs().secure) NATIVE?.setSecure?.(true); } catch {}
   setTimeout(processScheduled, 4000);
@@ -1121,6 +1128,7 @@ function openChat(id, push = true) {
   if (unreadMarks().has(id)) setUnreadMark(id, false);
   watchGroupCall(id);
   applyChatWallpaper(id);
+  applySecureFor(id);
   exitSelect();
   // Ab hier ist ungelesen → Trennlinie „Neue Nachrichten“
   S.unreadFrom = S.activeChat && isUnread(S.activeChat) ? ms(S.activeChat.lastRead?.[S.uid]) || 1 : 0;
@@ -1167,6 +1175,7 @@ function subscribeMessages() {
     if (S.activeId !== id) return;
     S.msgs = snap.docs.map((d) => ({ id: d.id, pending: d.metadata.hasPendingWrites, ...d.data({ serverTimestamps: "estimate" }) })).reverse();
     applyDecrypted(S.msgs);
+    autoSaveGallery(S.msgs);
     checkEffects(S.msgs);
     S.hasMore = snap.docs.length >= S.msgLimit;
     rerenderMessages();
@@ -1200,6 +1209,7 @@ function closeChatSubs() {
 }
 function closeChat() {
   exitSelect();
+  applySecureFor(null);
   if (S.activeId && !S.edit) setDraft(S.activeId, $("#msgInput").value);
   closeSearch(true);
   closeChatSubs();
@@ -2293,6 +2303,8 @@ function openChatMenu() {
     ${!isNotes(c) ? `<button data-act="nofwd">${ic("block")} Weiterleiten-Schutz: ${c.noForward ? "an" : "aus"}</button>` : ""}
     <button data-act="lockchat">${ic("lock")} ${lockedChats().has(c.id) ? "Chat-Sperre aufheben" : "Chat sperren"}</button>
     <button data-act="folder">${ic("folder")} Zu Ordner hinzufügen</button>
+    ${NATIVE?.pinShortcut && !notes ? `<button data-act="pinsc">${ic("add")} Zum Startbildschirm hinzufügen</button>` : ""}
+    ${NATIVE?.setSecure ? `<button data-act="chatsecure">${ic("shield")} ${secureChats().has(c.id) ? "Screenshot-Schutz aus" : "Screenshot-Schutz für diesen Chat"}</button>` : ""}
     ${!notes ? `<button data-act="tone">${ic("music")} Benachrichtigungston${chatTones()[c.id] ? `: ${TONES[chatTones()[c.id]]?.name || "eigener"}` : ""}</button>` : ""}
     ${!group && !notes && !gone ? `<button data-act="safety">${ic("verified")} Verschlüsselung & Sicherheitscode</button>` : ""}
     ${group ? `<button data-act="gcall">${ic("groupCall")} Gruppenanruf starten</button>` : ""}
@@ -2329,6 +2341,8 @@ function openChatMenu() {
     if (a.dataset.act === "lockchat") toggleChatLock(c.id);
     if (a.dataset.act === "folder") openFolderPicker(c.id);
     if (a.dataset.act === "tone") openToneSheet(c);
+    if (a.dataset.act === "pinsc") { try { toast(NATIVE.pinShortcut(c.id, chatDisplay(c).title) ? "Bestätige die Verknüpfung auf deinem Handy" : "Dein Startbildschirm unterstützt das leider nicht", false); } catch {} }
+    if (a.dataset.act === "chatsecure") { const set = secureChats(); set.has(c.id) ? set.delete(c.id) : set.add(c.id); LS.set("nexa-secure-chats", [...set]); applySecureFor(c.id); toast(set.has(c.id) ? "🛡️ In diesem Chat sind keine Screenshots möglich" : "Screenshot-Schutz für diesen Chat aus"); }
     if (a.dataset.act === "safety") openSafetyCode(peer);
     if (a.dataset.act === "gcall") startGroupCall(c, false);
     if (a.dataset.act === "pin") togglePin(c.id);
@@ -2628,6 +2642,8 @@ function renderSettings() {
       ${row("backup", "save", "Sicherung & Wiederherstellung", "Einstellungen, Notizen, Sticker … als Datei sichern")}
       ${row("cloudbackup", "upload", "Verschlüsselte Cloud-Sicherung", "Inklusive Schlüssel – mit eigenem Passwort")}
       ${row("exportall", "exportIc", "Alle Daten exportieren", "Profil, Chats und Medien als ZIP")}
+      ${NATIVE?.setAppIcon ? row("appicon", "palette", "App-Symbol", APP_ICONS[NATIVE.appIcon?.() || "default"]) : ""}
+      ${NATIVE?.saveToGallery ? row("gallery", "image", "Fotos automatisch in Galerie speichern", "Empfangene Fotos landen in „Bilder/Nexa“", sw(!!prefs().gallery)) : ""}
       ${row("devices", "screen", "Geräte", `${(S.devices || []).length || 1} angemeldet`)}
       ${row("recovery", "key", "Wiederherstellungscode", me.recId ? "Eingerichtet" : "Konto ohne E-Mail zurückholen")}
       ${row("newid", "refresh", "Neue ID anfordern", me.loginId && me.loginId !== me.publicId ? `Anmelden weiter mit ${me.loginId}` : "Alte ID wird ungültig")}
@@ -2660,6 +2676,8 @@ function renderSettings() {
         ? row("bgmode", "schedule", "Wenn Nexa geschlossen ist", BG_MODES[p.bgMode] || BG_MODES.live)
         : row("bginfo", "info", "Wenn Nexa geschlossen ist", "Im Browser nur, solange Nexa offen ist – in der Android-App immer")}
       ${NATIVE?.batteryOptimized?.() && p.bgMode !== "off" ? row("battery", "bolt", "Akku-Optimierung ausschalten", "Empfohlen, sonst kommen Nachrichten im Standby verzögert") : ""}
+      ${row("notifpreview", "eyeOff", "Vorschau in Benachrichtigungen", NOTIF_PREVIEW[prefs().notifPreview || "full"])}
+      ${NATIVE?.pinShortcut ? row("bubbles", "chat", "Schwebende Chat-Blasen", "Einzelchats als Blase über anderen Apps (Android 11+)", sw(!!prefs().bubbles)) : ""}
       ${NATIVE?.openNotificationSettings ? row("notifsys", "settings", "Ton & Anzeige im System", "Klingelton, Vibration, Sperrbildschirm") : ""}
     </div>
 
@@ -2729,6 +2747,10 @@ async function onSettingsClick(e) {
   if (k === "cloudbackup") openSheet(`<h2>${ic("upload")} Cloud-Sicherung</h2><p class="muted" style="margin-top:0">Sichert deine Einstellungen, Notizen und deinen Verschlüsselungsschlüssel – verschlüsselt mit einem Passwort, das nur du kennst. So kannst du auf einem neuen Gerät (Anmeldung mit ID + Passwort) auch alte verschlüsselte Nachrichten lesen.</p><button class="btn-primary" id="cbSave">${ic("upload")} Jetzt sichern</button><button class="btn-ghost full" id="cbLoad">${ic("download")} Sicherung einspielen</button>`), $("#cbSave").onclick = cloudBackupSave, $("#cbLoad").onclick = cloudBackupRestore;
   if (k === "exportall") exportAllData();
   if (k === "devices") openDevices();
+  if (k === "notifpreview") pickOption("Vorschau in Benachrichtigungen", NOTIF_PREVIEW, "notifPreview");
+  if (k === "bubbles") { setPref("bubbles", !prefs().bubbles); renderSettings(); toast(prefs().bubbles ? "Chat-Blasen an – Android fragt evtl. nach der Erlaubnis" : "Chat-Blasen aus"); }
+  if (k === "appicon") openAppIconSheet();
+  if (k === "gallery") { const on = !prefs().gallery; setPref("gallery", on); if (on) LS.set("nexa-gallery-since", Date.now()); renderSettings(); toast(on ? "Neue Fotos werden in „Bilder/Nexa“ gespeichert" : "Automatisches Speichern aus"); }
   if (k === "recovery") openRecoverySetup();
   if (k === "newid") requestNewId();
   if (k === "presrules") openPresenceRules();
@@ -3146,6 +3168,8 @@ async function onIncomingMessage(c) {
 
 async function notify({ title, body, tag = "", chatId = "", call = false }) {
   if (!prefs().notify) return;
+  const pv = prefs().notifPreview || "full";
+  if (!call && pv !== "full") { body = "Neue Nachricht"; if (pv === "none") title = "Nexa"; }
   if (dndActive() && !(call && prefs().dndCalls !== false)) return;
   if (NATIVE) { try { NATIVE.notify(title, body, tag, chatId, call); } catch {} return; }
   if (!("Notification" in window) || Notification.permission !== "granted") return;
@@ -3185,6 +3209,7 @@ function syncNative(now = false) {
       NATIVE.syncConfig(JSON.stringify({
         uid: S.uid, apiKey: CFG.apiKey, projectId: CFG.projectId, refreshToken: auth.currentUser.refreshToken,
         notify: !!p.notify, mode: p.bgMode || "live", muted: [...mutedSet(), ...S.chats.filter((c) => isRequest(c) || declinedSet().has(c.id) || !focusAllows(c.id)).map((c) => c.id)], blocked: S.me?.blocked || [],
+        preview: p.notifPreview || "full", bubbles: !!p.bubbles,
         silent: Object.entries(chatTones()).filter(([, t]) => t === "silent").map(([id]) => id), locked: [...lockedChats()],
         away: awayActive() ? { text: p.away.text, until: p.away.until || 0 } : null,
         nicks: nicks(), dnd: { on: !!p.dnd, from: p.dndFrom, to: p.dndTo },
@@ -10181,6 +10206,104 @@ function storyExtrasHtml(s, mine) {
   }
   if (s.ask?.q) h += `<div class="st-ask"><b>${esc(s.ask.q)}</b>${mine ? '<span class="muted small">Antworten kommen als Nachricht bei dir an</span>' : '<input id="stAskIn" maxlength="200" placeholder="Deine Antwort …"><button id="stAskGo">Senden</button>'}</div>`;
   return h;
+}
+
+/* ============================ Paket I: Android & Benachrichtigungen ============================ */
+/* 88 Vorschau in Benachrichtigungen */
+const NOTIF_PREVIEW = { full: "Name und Text anzeigen", name: "Nur Name – „Neue Nachricht“", none: "Nichts – nur „Nexa: Neue Nachricht“" };
+
+/* 135 Screenshot-Schutz pro Chat */
+const secureChats = () => new Set(LS.get("nexa-secure-chats", []));
+function applySecureFor(chatId) {
+  if (!NATIVE?.setSecure) return;
+  try { NATIVE.setSecure(!!prefs().secure || (!!chatId && secureChats().has(chatId))); } catch {}
+}
+
+/* 29 App-Symbol */
+const APP_ICONS = { default: "Standard (dunkel)", light: "Hell", discreet: "Unauffällig („Notizen“)" };
+function openAppIconSheet() {
+  const cur = NATIVE.appIcon?.() || "default";
+  openSheet(`<h2>${ic("palette")} App-Symbol</h2>
+    <p class="muted" style="margin-top:0">Das unauffällige Symbol erscheint auf dem Startbildschirm als „Notizen“. Der Wechsel kann ein paar Sekunden dauern; vorhandene Verknüpfungen auf dem Startbildschirm müssen eventuell neu angelegt werden.</p>
+    <div class="menu-list">${Object.entries(APP_ICONS).map(([k, l]) => `<button data-icon-k="${k}">${ic(k === cur ? "checkBox" : "palette")} ${l}</button>`).join("")}</div>`);
+  $("#sheetBody").onclick = (e) => {
+    const b = e.target.closest("[data-icon-k]"); if (!b) return;
+    try { NATIVE.setAppIcon(b.dataset.iconK); } catch {}
+    closeSheet(); renderSettings(); toast(`App-Symbol: ${APP_ICONS[b.dataset.iconK]}`);
+  };
+}
+
+/* 70 Fotos automatisch in der Galerie speichern */
+function autoSaveGallery(list) {
+  if (!prefs().gallery || !NATIVE?.saveToGallery) return;
+  const since = LS.get("nexa-gallery-since", Date.now());
+  const saved = new Set(LS.get("nexa-gallery-saved", []));
+  let changed = false;
+  for (const m of list) {
+    if (m.type !== "image" || m.senderId === S.uid || m.once || m.sticker || m.deleted || saved.has(m.id)) continue;
+    if (ms(m.createdAt) < since) continue;
+    const img = safeImg(m.image);
+    const mt = img && img.match(/^data:(image\/[\w.+-]+);base64,(.+)$/);
+    if (!mt) continue;
+    const d = toDate(m.createdAt) || new Date();
+    const ext = mt[1].split("/")[1].replace("jpeg", "jpg");
+    try { if (NATIVE.saveToGallery(`Nexa-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${m.id.slice(0, 6)}.${ext}`, mt[1], mt[2])) { saved.add(m.id); changed = true; } } catch {}
+  }
+  if (changed) LS.set("nexa-gallery-saved", [...saved].slice(-800));
+}
+
+/* 55 Teilen aus anderen Apps */
+window.nexaCheckShare = () => {
+  let obj = S.pendingShare || null;
+  S.pendingShare = null;
+  if (!obj && NATIVE?.takeShared) { try { const raw = NATIVE.takeShared(); if (raw) obj = JSON.parse(raw); } catch {} }
+  if (!obj || !S.uid) return;
+  if (obj.error) { toast(obj.error, true); return; }
+  handleShared(obj);
+};
+function handleShared(obj) {
+  const list = S.chats.filter((c) => !isRequest(c) && !declinedSet().has(c.id)).sort((a, b) => ms(b.lastMessageAt) - ms(a.lastMessageAt)).slice(0, 40);
+  const what = obj.data ? (obj.mime?.startsWith("image/") ? "📷 Foto" : obj.mime?.startsWith("video/") ? "🎬 Video" : "📎 " + (obj.name || "Datei")) : "💬 " + String(obj.text || "").slice(0, 80);
+  openSheet(`<h2>${ic("share")} Teilen mit …</h2><div class="menu-preview">${esc(what)}</div>
+    <div class="fwd-list">${list.map((c) => { const d = chatDisplay(c); return `<button class="fwd-item" data-share-to="${esc(c.id)}">${avatarHtml(d.photo, d.title, "s", { group: d.group })}<span>${esc(d.title)}</span></button>`; }).join("")}</div>`);
+  $("#sheetBody").onclick = (e) => {
+    const b = e.target.closest("[data-share-to]"); if (!b) return;
+    closeSheet(); setTab?.("chats"); openChat(b.dataset.shareTo);
+    setTimeout(() => {
+      if (obj.data) {
+        const bytes = base64ToBytes(obj.data);
+        const file = new File([bytes], obj.name || "Datei", { type: obj.mime || "application/octet-stream" });
+        if (file.type.startsWith("image/")) openImageEditor(file);
+        else if (file.type.startsWith("video/")) sendVideo(file);
+        else sendFile(file);
+        if (obj.text) { $("#msgInput").value = obj.text; $("#msgInput").dispatchEvent(new Event("input")); }
+      } else if (obj.text) {
+        const inp = $("#msgInput"); inp.value = obj.text; inp.focus(); inp.dispatchEvent(new Event("input"));
+      }
+    }, 500);
+  };
+}
+
+/* 148 Update-Hinweis in der Android-App */
+async function checkAppUpdate() {
+  if (!NATIVE?.appBuild || !/\.github\.io$/.test(location.hostname)) return;
+  const owner = location.hostname.split(".")[0], repo = location.pathname.split("/")[1];
+  if (!repo) return;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`, { cache: "no-store" });
+    if (!r.ok) return;
+    const j = await r.json();
+    const latest = Number((String(j.name || "").match(/Build (\d+)/) || [])[1] || 0);
+    const mine = Number(NATIVE.appBuild() || 0);
+    if (!latest || !mine || latest <= mine || LS.get("nexa-update-later", 0) === latest) return;
+    const url = `https://github.com/${owner}/${repo}/releases/latest/download/Nexa.apk`;
+    openSheet(`<div class="center-col"><h2>${ic("download")} Neue App-Version</h2>
+      <p class="muted" style="margin-top:0">Für Nexa gibt es eine neue Android-App (Build ${latest}, du hast ${mine}). Herunterladen, öffnen und installieren – deine Chats bleiben erhalten.</p>
+      <button class="btn-primary" id="updGo">${ic("download")} Herunterladen</button>
+      <button class="btn-ghost full" id="updLater">Später</button></div>`);
+    $("#updGo").onclick = () => { closeSheet(); NATIVE.openExternal?.(url); };
+    $("#updLater").onclick = () => { LS.set("nexa-update-later", latest); closeSheet(); };
+  } catch {}
 }
 
 /* ============================ Los geht's ============================ */
