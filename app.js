@@ -25,7 +25,7 @@ const ICE = {
     ...(TURN ? [TURN] : []),
   ],
 };
-const VERSION = "10.0";
+const VERSION = "10.1";
 const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const SCAN_LIB = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const MAX_FILE_MB = 15;
@@ -121,6 +121,9 @@ const P = {
   checkBox: "M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
   bolt2: "M7 2v11h3v9l7-12h-4l4-8z",
   stopIc: "M6 6h12v12H6z",
+  favorite: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
+  formatIc: "M5 17v2h14v-2H5zm4.5-4.2h5l.9 2.2h2.1L12.75 4h-1.5L6.5 15h2.1l.9-2.2zM12 5.98L13.87 11h-3.74L12 5.98z",
+  atIc: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10h5v-2h-5c-4.34 0-8-3.66-8-8s3.66-8 8-8 8 3.66 8 8v1.43c0 .79-.71 1.57-1.5 1.57s-1.5-.78-1.5-1.57V12c0-2.76-2.24-5-5-5s-5 2.24-5 5 2.24 5 5 5c1.38 0 2.64-.56 3.54-1.47.65.89 1.77 1.47 2.96 1.47 1.97 0 3.5-1.6 3.5-3.57V12c0-5.52-4.48-10-10-10zm0 13c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z",
   people: "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z",
   screen: "M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.11-.9-2-2-2H4c-1.11 0-2 .89-2 2v10c0 1.1.89 2 2 2H0v2h24v-2h-4zm-7-3.53v-2.19c-2.78 0-4.61.85-6 2.72.56-2.67 2.11-5.33 6-5.87V7l4 3.73-4 3.74z",
   music: "M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z",
@@ -856,22 +859,28 @@ function bindMain() {
   window.addEventListener("popstate", () => { if (S.activeId) closeChat(); });
 
   const input = $("#msgInput");
-  input.addEventListener("input", () => {
+  input.addEventListener("input", (e) => {
     input.style.height = "auto";
     input.style.height = Math.min(input.scrollHeight, 140) + "px";
     updateComposerButtons();
     if (input.value.trim()) sendTyping(true);
     if (S.activeId && !S.edit) { clearTimeout(S.draftTimer); S.draftTimer = setTimeout(() => setDraft(S.activeId, input.value), 400); }
+    autoReplace(input, e);
     updateMentionBox();
     updateSnippetBox();
+    updateEmojiSuggest();
     $("#smartBar").hidden = !!input.value.trim() || !S.smart?.length;
   });
   input.addEventListener("blur", () => sendTyping(false));
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); sendText(); }
+    const es = prefs().enterSend || "auto";
+    if (e.key === "Enter" && !e.shiftKey && (es === "on" || (es === "auto" && window.matchMedia("(pointer: fine)").matches))) { e.preventDefault(); sendText(); }
     if (e.key === "Escape") clearReplyEdit();
   });
   $("#sendBtn").addEventListener("click", sendText);
+  setupFormatBar(input);
+  input.setAttribute("spellcheck", prefs().spell === false ? "false" : "true");
+  input.setAttribute("lang", "de");
   $("#micBtn").addEventListener("click", startRecording);
   $("#recCancel").addEventListener("click", () => stopRecording(true));
   $("#recSend").addEventListener("click", () => stopRecording(false));
@@ -942,11 +951,26 @@ function bindMain() {
     if (ta) return addTodoItem(ta.closest("[data-mid]").dataset.mid);
     const ls = e.target.closest("[data-livestop]");
     if (ls) return stopLive(ls.dataset.livestop);
+    const sp = e.target.closest("[data-spoiler]");
+    if (sp && !sp.classList.contains("open")) { sp.classList.add("open"); return; }
+    const cc = e.target.closest("[data-copycode]");
+    if (cc) { navigator.clipboard?.writeText(cc.closest(".codeblk").querySelector("code").innerText).then(() => toast("Code kopiert")); return; }
+    const otp = e.target.closest("[data-otp]");
+    if (otp) { navigator.clipboard?.writeText(otp.dataset.otp).then(() => toast(`${otp.dataset.otp} kopiert`)); return; }
+    const sd = e.target.closest("[data-when]");
+    if (sd) { const m = S.msgs.find((x) => x.id === sd.closest("[data-mid]")?.dataset.mid); openEventCreator({ at: Number(sd.dataset.when), title: smartTitle(m?.text || "") }); return; }
+    const more = e.target.closest("[data-more]");
+    if (more) { S.expanded ||= new Set(); S.expanded.has(more.dataset.more) ? S.expanded.delete(more.dataset.more) : S.expanded.add(more.dataset.more); rerenderMessages(); return; }
+    const link = e.target.closest("a[href]");
+    if (link && /^https?:/i.test(link.getAttribute("href"))) {
+      const why = linkRisk(link.href);
+      if (why) { e.preventDefault(); warnLink(link.href, why); return; }
+    }
     // Doppeltippen auf eine Nachricht = ❤️
     const bubble = e.target.closest(".bubble");
     if (bubble && !e.target.closest("a, button, [data-img], [data-video]")) {
       const mid = bubble.closest("[data-mid]").dataset.mid;
-      if (S.lastTap?.id === mid && Date.now() - S.lastTap.t < 320) { S.lastTap = null; heartBurst(bubble); toggleReaction(mid, "❤️"); }
+      if (S.lastTap?.id === mid && Date.now() - S.lastTap.t < 320) { S.lastTap = null; heartBurst(bubble, prefs().dblReact || "❤️"); toggleReaction(mid, prefs().dblReact || "❤️"); }
       else S.lastTap = { id: mid, t: Date.now() };
     }
   });
@@ -964,6 +988,8 @@ function bindMain() {
   $("#searchClose").addEventListener("click", closeSearch);
   // @Erwähnungen
   $("#mentionBox").addEventListener("click", (e) => {
+    const em = e.target.closest("[data-emo]");
+    if (em) return applyEmojiSuggest(em.dataset.emo);
     const sn = e.target.closest("[data-snippet]");
     if (sn) return insertSnippet(Number(sn.dataset.snippet));
     const b = e.target.closest("[data-mention]"); if (b) insertMention(b.dataset.mention);
@@ -1155,6 +1181,7 @@ function rerenderMessages() {
   const hidden = hiddenMsgs();
   const now = Date.now();
   const msgs = (S.msgs || []).filter((m) => !hidden.has(m.id) && !m.threadOf && !(m.expiresAt && ms(m.expiresAt) < now));
+  setTimeout(updateMentionJump, 0);
   S.threadCounts = {};
   for (const m of S.msgs || []) if (m.threadOf && !m.deleted) S.threadCounts[m.threadOf] = (S.threadCounts[m.threadOf] || 0) + 1;
   cleanupExpired();
@@ -1227,12 +1254,22 @@ function tickHtml(m) {
 /** Text sicher darstellen: Links anklickbar, @Erwähnungen und Suchtreffer hervorgehoben. */
 function richText(m) {
   let h = esc(m.text);
+  // ```Code-Blöcke``` zuerst herauslösen, damit darin nichts formatiert wird
+  const blocks = [];
+  h = h.replace(/```([a-zA-Z0-9+#-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    blocks.push(`<div class="codeblk"><div class="code-top"><span>${lang || "Code"}</span><button data-copycode>${ic("copy")} Kopieren</button></div><pre><code>${highlightCode(code.replace(/\n$/, ""))}</code></pre></div>`);
+    return `\u0000${blocks.length - 1}\u0000`;
+  });
+  // ||Spoiler||
+  h = h.replace(/\|\|([^|\n][^|]*?)\|\|/g, '<span class="spoiler" data-spoiler>$1</span>');
   // *fett*  _kursiv_  ~durchgestrichen~  `code`
   h = h.replace(/`([^`\n]+)`/g, "<code>$1</code>")
     .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1<b>$2</b>")
     .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g, "$1<i>$2</i>")
     .replace(/(^|[\s(])~([^~\n]+)~(?=[\s).,!?:;]|$)/g, "$1<s>$2</s>");
-  h = h.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+  h = h.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer"${linkRisk(u.replace(/&amp;/g, "&")) ? ' class="risky"' : ""}>${u}</a>`);
+  if (prefs().smartDetect !== false) h = smartDetect(h, m);
+  if (m.mentionAll) h = h.replace(/(^|\s)@alle\b/g, `$1<span class="mention me">@alle</span>`);
   for (const uid of m.mentions || []) {
     const n = esc(uid === S.uid ? S.me?.name : S.users.get(uid)?.name || "");
     if (n) h = h.split("@" + n).join(`<span class="mention ${uid === S.uid ? "me" : ""}">@${n}</span>`);
@@ -1242,6 +1279,7 @@ function richText(m) {
     const eq = esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     h = h.replace(new RegExp(`(${eq})(?![^<]*>)`, "gi"), "<mark>$1</mark>");
   }
+  h = h.replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[Number(i)]);
   return h;
 }
 
@@ -1301,7 +1339,9 @@ function bubbleContent(m, d, mine) {
       <span class="file-meta"><b>${esc(m.name || "Datei")}</b><span>${fmtSize(m.size)} · Antippen zum Speichern</span></span>
       <span class="file-dl">${ic("download")}</span></button>${meta}`;
   if (m.type === "location") return `${quote}${locationHtml(m)}<span class="meta overlay">${metaInner}</span>`;
-  return `${quote}<div class="text">${richText(m)}</div>${meta}`;
+  const long = (m.text || "").length > 700 || (m.text || "").split("\n").length > 14;
+  if (long && !S.expanded?.has(m.id)) return `${quote}<div class="text clamp">${richText(m)}</div><button class="more-btn" data-more="${esc(m.id)}">Mehr anzeigen</button>${meta}`;
+  return `${quote}<div class="text">${richText(m)}</div>${long ? `<button class="more-btn" data-more="${esc(m.id)}">Weniger anzeigen</button>` : ""}${meta}`;
 }
 
 function reactionsHtml(m) {
@@ -1351,6 +1391,8 @@ function openMsgMenu(id) {
   const actions = [];
   if (!m.deleted && !locked) actions.push(`<button data-act="reply">${ic("reply")} Antworten</button>`);
   if (!m.deleted && S.activeChat?.type === "group" && !m.threadOf && m.type !== "system") actions.push(`<button data-act="thread">${ic("thread")} Im Thread antworten</button>`);
+  if (!m.deleted && m.type === "text" && (m.text || "").length > 40) actions.push(`<button data-act="partquote">${ic("reply")} Teil zitieren</button>`);
+  if (Object.values(m.reactions || {}).some(Boolean)) actions.push(`<button data-act="reactors">${ic("people")} Wer hat reagiert?</button>`);
   if (!m.deleted && m.type === "text") actions.push(`<button data-act="copy">${ic("copy")} Text kopieren</button>`);
   if (!m.deleted && m.type === "text" && "speechSynthesis" in window) actions.push(`<button data-act="speak">${ic("speak")} Vorlesen</button>`);
   actions.push(`<button data-act="select">${ic("checkBox")} Auswählen</button>`);
@@ -1379,6 +1421,8 @@ function openMsgMenu(id) {
     if (act === "reply") setReply(m);
     if (act === "copy") navigator.clipboard?.writeText(m.text || "").then(() => toast("Kopiert"));
     if (act === "speak") speakMessage(m);
+    if (act === "partquote") openPartQuote(m);
+    if (act === "reactors") openReactors(m);
     if (act === "thread") openThread(m.id);
     if (act === "mksticker") saveStickerFrom(m.image, !!m.sticker);
     if (act === "select") enterSelect(m.id);
@@ -1421,12 +1465,12 @@ async function deleteForAll(m) {
   } catch (e) { toast("Löschen fehlgeschlagen: " + errText(e), true); }
 }
 
-function setReply(m) {
-  S.edit = null; S.reply = m;
+function setReply(m, part = "") {
+  S.edit = null; S.reply = m; S.replyPart = part;
   $("#replyBar").hidden = false;
   $("#replyIcon").innerHTML = ic("reply");
   $("#replyTitle").textContent = m.senderId === S.uid ? "Antwort an dich" : `Antwort an ${nameOf(m.senderId)}`;
-  $("#replyText").textContent = msgPreview(m);
+  $("#replyText").textContent = part ? `„${part}“` : msgPreview(m);
   $("#msgInput").focus();
 }
 function setEdit(m) {
@@ -1457,7 +1501,7 @@ async function writeMessage(cid, data, preview, msgRef = null, { withReply = tru
   const batch = writeBatch(db);
   const ref = msgRef || doc(collection(db, "chats", cid, "messages"));
   let replyTo = withReply && S.reply && S.activeId === cid
-    ? { id: S.reply.id, senderId: S.reply.senderId, text: msgPreview(S.reply).slice(0, 140) }
+    ? { id: S.reply.id, senderId: S.reply.senderId, text: (S.replyPart || msgPreview(S.reply)).slice(0, 140) }
     : null;
   // Ende-zu-Ende-Verschlüsselung (Einzelchats)
   let lastEnc = null;
@@ -1522,7 +1566,12 @@ async function sendText() {
   S.stickBottom = true;
   typingSentAt = 0;
   const mentions = findMentions(text);
-  try { await writeMessage(cid, { type: "text", text: text.slice(0, 4000), ...(mentions.length ? { mentions } : {}) }, text.slice(0, 120)); }
+  const all = S.activeChat?.type === "group" && /(^|\s)@alle\b/.test(text);
+  const ref = doc(collection(db, "chats", cid, "messages"));
+  try {
+    await writeMessage(cid, { type: "text", text: text.slice(0, 4000), ...(mentions.length ? { mentions } : {}), ...(all ? { mentionAll: true } : {}) }, text.slice(0, 120), ref);
+    if (prefs().undoSend !== false) showUndoSend(cid, ref.id, text);
+  }
   catch (e) { sendFailed(e); input.value = text; updateComposerButtons(); }
 }
 
@@ -1998,6 +2047,7 @@ function openChatMenu() {
     <button data-act="media">${ic("image")} Medien</button>
     <button data-act="export">${ic("exportIc")} Chat exportieren</button>
     <button data-act="stats">${ic("stats")} Statistik</button>
+    <button data-act="godate">${ic("event")} Gehe zu Datum</button>
     <button data-act="wp">${ic("image")} Hintergrund für diesen Chat</button>
     <button data-act="lockchat">${ic("lock")} ${lockedChats().has(c.id) ? "Chat-Sperre aufheben" : "Chat sperren"}</button>
     <button data-act="folder">${ic("folder")} Zu Ordner hinzufügen</button>
@@ -2021,6 +2071,7 @@ function openChatMenu() {
     if (a.dataset.act === "ttl") openTtlSheet(c);
     if (a.dataset.act === "export") exportChat(c);
     if (a.dataset.act === "stats") openChatStats(c);
+    if (a.dataset.act === "godate") openGoToDate(c);
     if (a.dataset.act === "wp") openChatWallpaper(c.id);
     if (a.dataset.act === "lockchat") toggleChatLock(c.id);
     if (a.dataset.act === "folder") openFolderPicker(c.id);
@@ -2277,6 +2328,12 @@ function renderSettings() {
       ${row("starred", "star", "Markierte Nachrichten", `${Object.keys(starredMap()).length} markiert`)}
       ${row("folders", "folder", "Chat-Ordner", folders().length ? folders().map((f) => f.name).join(", ") : "Eigene Kategorien wie Familie oder Arbeit")}
       ${row("backup", "save", "Sicherung & Wiederherstellung", "Einstellungen, Notizen, Sticker … als Datei sichern")}
+      ${row("dblreact", "favorite", "Doppeltippen reagiert mit", p.dblReact || "❤️")}
+      ${row("enter", "send", "Enter-Taste", { auto: "Senden am Computer, neue Zeile am Handy", on: "Immer senden", off: "Immer neue Zeile" }[p.enterSend || "auto"])}
+      ${row("undosend", "undo", "Senden rückgängig", "5 Sekunden zum Zurückholen nach dem Senden", sw(p.undoSend !== false))}
+      ${row("replace", "bolt2", "Textersetzung & Korrektur", p.autoReplace === false ? "Aus" : `An – z. B. „mfg“ → „Mit freundlichen Grüßen“`)}
+      ${row("smartdetect", "event", "Termine, Adressen & Codes erkennen", "", sw(p.smartDetect !== false))}
+      ${row("emosugg", "smile", "Emoji-Vorschläge beim Tippen", "", sw(p.emojiSuggest !== false))}
       ${row("snippets", "bolt2", "Textbausteine", snippets().length ? `${snippets().length} gespeichert – im Chat „/“ tippen` : "Häufige Texte mit „/kürzel“ einfügen")}
       ${row("archived", "archive", "Archivierte Chats", `${archivedSet().size} archiviert`)}
     </div>
@@ -2368,6 +2425,12 @@ async function onSettingsClick(e) {
   if (k === "fontsize") pickOption("Schriftgröße", Object.fromEntries(Object.entries(FONT_SIZES).map(([k2, v]) => [k2, v[1]])), "fontSize");
   if (k === "starred") openStarred();
   if (k === "snippets") openSnippets();
+  if (k === "dblreact") pickDblReact();
+  if (k === "enter") pickOption("Enter-Taste", { auto: "Senden am Computer, neue Zeile am Handy", on: "Immer senden", off: "Immer neue Zeile" }, "enterSend");
+  if (k === "undosend") { setPref("undoSend", prefs().undoSend === false); renderSettings(); }
+  if (k === "replace") openReplaceSheet();
+  if (k === "smartdetect") { setPref("smartDetect", prefs().smartDetect === false); renderSettings(); }
+  if (k === "emosugg") { setPref("emojiSuggest", prefs().emojiSuggest === false); renderSettings(); }
   if (k === "archived") { S.showArchive = true; setTab("chats"); renderChatListNow(); }
   if (k === "password") openPasswordSheet();
   if (k === "lock") openLockSheet();
@@ -3473,13 +3536,15 @@ function updateMentionBox() {
   const box = $("#mentionBox");
   const q = mentionQuery();
   const list = q === null ? [] : groupMembersForMention().filter((m) => m.name.toLowerCase().startsWith(q.toLowerCase())).slice(0, 6);
-  if (!list.length) { box.hidden = true; return; }
-  box.innerHTML = list.map((m) => `<button data-mention="${esc(m.uid)}">${avatarHtml(S.users.get(m.uid)?.photo, m.name, "s")}<span>${esc(m.name)}</span></button>`).join("");
+  const allOpt = q !== null && "alle".startsWith(q.toLowerCase()) && S.activeChat?.type === "group";
+  if (!list.length && !allOpt) { box.hidden = true; return; }
+  box.innerHTML = (allOpt ? `<button data-mention="__all"><span class="avatar s" style="display:grid;place-items:center">${ic("people")}</span><span><b>@alle</b> <span class="muted small">alle Mitglieder benachrichtigen</span></span></button>` : "") +
+    list.map((m) => `<button data-mention="${esc(m.uid)}">${avatarHtml(S.users.get(m.uid)?.photo, m.name, "s")}<span>${esc(m.name)}</span></button>`).join("");
   box.hidden = false;
 }
 function insertMention(uid) {
   const input = $("#msgInput");
-  const name = S.users.get(uid)?.name || "";
+  const name = uid === "__all" ? "alle" : S.users.get(uid)?.name || "";
   const pos = input.selectionStart ?? input.value.length;
   const before = input.value.slice(0, pos).replace(/@([^\s@]{0,24})$/, `@${name} `);
   input.value = before + input.value.slice(pos);
@@ -3489,6 +3554,7 @@ function insertMention(uid) {
   input.dispatchEvent(new Event("input"));
 }
 function findMentions(text) {
+  if (S.activeChat?.type === "group" && /(^|\s)@alle\b/.test(text)) return S.activeChat.members.filter((u) => u !== S.uid);
   return groupMembersForMention().filter((m) => text.includes("@" + m.name)).map((m) => m.uid);
 }
 
@@ -3931,10 +3997,10 @@ function bindSwipeReply(box) {
 }
 
 /* ---------- Herz-Animation & Abspieltempo ---------- */
-function heartBurst(bubble) {
+function heartBurst(bubble, emo = "❤️") {
   const h = document.createElement("span");
   h.className = "heart-burst";
-  h.textContent = "❤️";
+  h.textContent = emo;
   bubble.appendChild(h);
   setTimeout(() => h.remove(), 800);
 }
@@ -4811,15 +4877,15 @@ function insertSnippet(i) {
   const s = snippets()[i];
   if (!s) return;
   const input = $("#msgInput");
-  input.value = s.t;
+  input.value = fillPlaceholders(s.t);
   input.focus();
-  input.setSelectionRange(s.t.length, s.t.length);
+  input.setSelectionRange(input.value.length, input.value.length);
   input.dispatchEvent(new Event("input"));
 }
 function openSnippets() {
   const list = snippets();
   openSheet(`<h2>Textbausteine</h2>
-    <p class="muted" style="margin-top:0">Tippe im Chat „/“ und das Kürzel – der Text wird eingefügt. Nur auf diesem Gerät gespeichert.</p>
+    <p class="muted" style="margin-top:0">Tippe im Chat „/“ und das Kürzel – der Text wird eingefügt. Platzhalter: {name}, {ich}, {datum}, {zeit}, {wochentag}. Nur auf diesem Gerät gespeichert.</p>
     <div class="menu-list">${list.map((s, i) => `<button data-del="${i}"><span class="snip-k">/${esc(s.k)}</span><span class="snip-t">${esc(s.t)}</span>${ic("trash")}</button>`).join("") || '<p class="muted center">Noch keine Textbausteine.</p>'}</div>
     <input id="snipK" class="input" maxlength="20" placeholder="Kürzel, z. B. adresse" autocomplete="off">
     <textarea id="snipT" class="input" maxlength="1000" rows="3" placeholder="Text, der eingefügt werden soll"></textarea>
@@ -5354,11 +5420,11 @@ function openThread(pid) {
 }
 
 /* ---------- 12. Termine + 15. Kalender ---------- */
-function openEventCreator() {
-  const d = new Date(Date.now() + 86400e3); d.setHours(18, 0, 0, 0);
+function openEventCreator(pre = {}) {
+  const d = pre.at ? new Date(pre.at) : new Date(Date.now() + 86400e3); if (!pre.at) d.setHours(18, 0, 0, 0);
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   openSheet(`<h2>${ic("event")} Termin</h2>
-    <input id="evTitle" class="input" maxlength="80" placeholder="Was? z. B. Grillabend">
+    <input id="evTitle" class="input" maxlength="80" placeholder="Was? z. B. Grillabend" value="${esc(pre.title || "")}">
     <input id="evAt" class="input" type="datetime-local" value="${local}">
     <input id="evPlace" class="input" maxlength="100" placeholder="Wo? (optional)">
     <button id="evGo" class="btn-primary">${ic("send")} Termin senden</button>`);
@@ -5991,6 +6057,257 @@ function updateWidgetSoon() {
       .map((c) => ({ id: c.id, title: chatDisplay(c).title, text: locked.has(c.id) ? "🔒 Gesperrter Chat" : (lastText(c) || "").slice(0, 80), unread: isUnread(c) }));
     try { NATIVE.updateWidget(JSON.stringify({ unread: S.chats.filter((c) => isUnread(c) && !archivedSet().has(c.id)).length, chats: list })); } catch {}
   }, 1500);
+}
+
+/* ============================ Paket A: Schreiben & Lesen ============================ */
+/* 36 Code-Hervorhebung (auf bereits maskiertem Text) */
+function highlightCode(code) {
+  const KW = "function|const|let|var|return|if|else|elif|for|while|class|import|from|export|def|print|true|false|null|None|True|False|async|await|new|try|catch|except|switch|case|break|continue|public|private|static|void|int|string|this|self|in|of|and|or|not";
+  return code.replace(new RegExp(`(&quot;(?:(?!&quot;).)*?&quot;|&#39;(?:(?!&#39;).)*?&#39;)|((?<![:\\w])\\/\\/[^\\n]*)|(\\b\\d+(?:\\.\\d+)?\\b)|\\b(${KW})\\b`, "g"),
+    (m, str, com, num, kw) => str ? `<span class="tk-s">${str}</span>` : com ? `<span class="tk-c">${com}</span>` : num ? `<span class="tk-n">${num}</span>` : `<span class="tk-k">${kw}</span>`);
+}
+
+/* 52 Link-Warnung */
+const SHORTENERS = ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "ow.ly", "rebrand.ly", "shorturl.at", "rb.gy", "tiny.cc"];
+function linkRisk(url) {
+  let u;
+  try { u = new URL(url); } catch { return "Ungültige Adresse"; }
+  const host = u.hostname.toLowerCase();
+  if (host.split(".").some((p) => p.startsWith("xn--"))) return "Die Adresse enthält ungewöhnliche Schriftzeichen und kann eine bekannte Seite nachahmen.";
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) return "Der Link führt zu einer reinen IP-Adresse statt zu einem Namen.";
+  if (u.username || u.password) return "Der Link enthält ein „@“ – die echte Seite steht dahinter, nicht davor.";
+  if (SHORTENERS.includes(host)) return "Das ist ein Kurzlink – wohin er wirklich führt, ist nicht zu sehen.";
+  if (/\.(zip|mov|top|xyz|click|country|gq|tk|ml|cf)$/.test(host)) return "Diese Endung wird oft für Betrugsseiten genutzt.";
+  if (/(paypal|amazon|sparkasse|dhl|apple|microsoft|google|netflix|volksbank|commerzbank|postbank)/.test(host) && !/(^|\.)(paypal|amazon|sparkasse|dhl|apple|microsoft|google|netflix|volksbank|commerzbank|postbank)\.(com|de|net|org)$/.test(host))
+    return "Der Name erinnert an eine bekannte Firma, die Adresse gehört aber nicht zu ihr.";
+  if (u.protocol === "http:") return "";
+  return "";
+}
+function warnLink(url, why) {
+  let host = url; try { host = new URL(url).hostname; } catch {}
+  openSheet(`<h2>⚠️ Vorsicht bei diesem Link</h2><p>${esc(why)}</p><div class="id-badge mono" style="word-break:break-all;font-size:12.5px">${esc(host)}</div>
+    <p class="muted small">Gib auf fremden Seiten nie Passwörter oder Bankdaten ein, wenn du dir nicht sicher bist.</p>
+    <button class="btn-ghost full" data-close>Nicht öffnen</button>
+    <button class="btn-ghost full" id="linkGo" style="color:var(--danger)">Trotzdem öffnen</button>`);
+  $("#linkGo").onclick = () => { closeSheet(); window.open(url, "_blank", "noopener,noreferrer"); };
+}
+
+/* 8 Termine & Adressen, 133 Einmal-Codes */
+const WDAYS = ["sonntag", "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag"];
+function parseWhen(t) {
+  const now = new Date();
+  const time = (h, mi) => ({ h: Math.min(23, Number(h)), mi: Number(mi || 0) });
+  let m = t.match(/\b(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)(?:\s+(?:abend|früh|mittag|nachmittag))?\s+(?:um\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(?:uhr|h)\b/i);
+  if (m) {
+    const w = m[1].toLowerCase(); const d = new Date(now);
+    if (w === "morgen") d.setDate(d.getDate() + 1);
+    else if (w === "übermorgen") d.setDate(d.getDate() + 2);
+    else if (w !== "heute") { const target = WDAYS.indexOf(w); let add = (target - d.getDay() + 7) % 7; if (add === 0) add = 7; d.setDate(d.getDate() + add); }
+    const tm = time(m[2], m[3]); d.setHours(tm.h, tm.mi, 0, 0);
+    return { ts: d.getTime(), text: m[0] };
+  }
+  m = t.match(/\b(\d{1,2})\.(\d{1,2})\.(\d{2,4})?(?:\s+(?:um\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(?:uhr|h)?)?/i);
+  if (m && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[1]) >= 1 && Number(m[1]) <= 31 && (m[4] || m[3] || /\b(am|bis|ab|termin|treffen)\s+$/i.test(t.slice(0, m.index)))) {
+    let y = m[3] ? Number(m[3]) : now.getFullYear(); if (y < 100) y += 2000;
+    const d = new Date(y, Number(m[2]) - 1, Number(m[1]), m[4] ? Math.min(23, Number(m[4])) : 12, Number(m[5] || 0));
+    if (!m[3] && d < now - 86400e3) d.setFullYear(y + 1);
+    return { ts: d.getTime(), text: m[0].trim() };
+  }
+  return null;
+}
+function smartTitle(t) {
+  const raw = String(t).replace(/https?:\/\/\S+/g, "");
+  const w = parseWhen(raw);
+  const head = w ? raw.slice(0, raw.indexOf(w.text)).replace(/\b(am|um|ab|bis)\s*$/i, "").trim() : "";
+  return (head.length >= 3 ? head : raw.split(/[.!?\n]/)[0].trim()).replace(/[,:;-]+$/, "").slice(0, 60) || "Termin";
+}
+function smartDetect(h, m) {
+  const raw = m.text || "";
+  const w = parseWhen(raw);
+  if (w) {
+    const e = esc(w.text);
+    const i = h.indexOf(e);
+    if (i >= 0 && !/<[^>]*$/.test(h.slice(0, i))) h = h.slice(0, i) + `<span class="smart-date" data-when="${w.ts}" title="Als Termin anlegen">${e} ${ic("event")}</span>` + h.slice(i + e.length);
+  }
+  h = h.replace(/(^|[\s,(])([A-ZÄÖÜ][\wäöüß.-]*(?:straße|strasse|str\.|weg|platz|allee|gasse|ring|damm|ufer)\s+\d+[a-z]?(?:,?\s*\d{5}\s+[A-ZÄÖÜ][\wäöüß-]+)?)(?![^<]*>)/g,
+    (all, pre, addr) => `${pre}<a class="smart-addr" href="https://www.openstreetmap.org/search?query=${encodeURIComponent(addr.replace(/&amp;/g, "&"))}" target="_blank" rel="noopener noreferrer">${ic("place")}${addr}</a>`);
+  if (/\b(code|pin|tan|passcode|bestätigung|verifizierung|einmal)/i.test(raw)) {
+    h = h.replace(/(^|[\s:])(\d{4,8})(?=$|[\s.,!])(?![^<]*>)/g, (all, pre, code) => `${pre}<span class="otp">${code}<button data-otp="${code}">${ic("copy")} Kopieren</button></span>`);
+  }
+  return h;
+}
+
+/* 9 Teilzitat */
+function openPartQuote(m) {
+  const parts = String(m.text || "").split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+  openSheet(`<h2>${ic("reply")} Welchen Teil zitieren?</h2>
+    <div class="menu-list">${parts.map((p, i) => `<button data-part="${i}">„${esc(p.slice(0, 160))}“</button>`).join("")}</div>`);
+  $("#sheetBody").onclick = (e) => {
+    const b = e.target.closest("[data-part]"); if (!b) return;
+    closeSheet(); setReply(m, parts[Number(b.dataset.part)].slice(0, 140));
+  };
+}
+
+/* 97 Wer hat reagiert */
+function openReactors(m) {
+  const by = {};
+  Object.entries(m.reactions || {}).filter(([, e]) => e).forEach(([u, e]) => { (by[e] ||= []).push(u); });
+  openSheet(`<h2>Reaktionen</h2>${Object.entries(by).map(([e, us]) => `<div class="voter-opt"><b>${esc(e)} ${us.length}</b><span class="muted small">${us.map((u) => esc(nameOf(u))).join(", ")}</span></div>`).join("")}`);
+}
+
+/* 11 Doppeltipp-Reaktion */
+function pickDblReact() {
+  const opts = ["❤️", "👍", "😂", "🔥", "😮", "🙏", "👏", "🎉", "💯", "😍", "🥰", "✅"];
+  openSheet(`<h2>Doppeltippen reagiert mit</h2><div class="emoji-grid react-pick">${opts.map((e) => `<button data-pick="${e}" class="${(prefs().dblReact || "❤️") === e ? "on" : ""}">${e}</button>`).join("")}</div>`);
+  $("#sheetBody").onclick = (e) => { const b = e.target.closest("[data-pick]"); if (!b) return; setPref("dblReact", b.dataset.pick); closeSheet(); renderSettings(); };
+}
+
+/* 61 Senden rückgängig */
+function showUndoSend(cid, id, text) {
+  document.getElementById("undoBar")?.remove();
+  const bar = document.createElement("div");
+  bar.id = "undoBar"; bar.className = "undo-bar";
+  bar.innerHTML = `<span>Gesendet</span><button>Rückgängig</button><i></i>`;
+  document.body.appendChild(bar);
+  const t = setTimeout(() => bar.remove(), 5000);
+  bar.querySelector("button").onclick = async () => {
+    clearTimeout(t); bar.remove();
+    try {
+      await deleteDoc(doc(db, "chats", cid, "messages", id));
+      await updateDoc(doc(db, "chats", cid), { lastMessage: "↩︎ Nachricht zurückgezogen", lastSenderId: S.uid }).catch(() => {});
+      if (S.activeId === cid) { const input = $("#msgInput"); input.value = text; input.dispatchEvent(new Event("input")); input.focus(); }
+      toast("Zurückgeholt – du kannst die Nachricht jetzt ändern");
+    } catch (e) { toast("Konnte nicht zurückgeholt werden: " + errText(e), true); }
+  };
+}
+
+/* 62 Formatierungsleiste */
+function setupFormatBar(input) {
+  const bar = document.createElement("div");
+  bar.id = "fmtBar"; bar.className = "fmt-bar"; bar.hidden = true;
+  bar.innerHTML = [["*", "<b>F</b>", "Fett"], ["_", "<i>K</i>", "Kursiv"], ["~", "<s>D</s>", "Durchgestrichen"], ["`", "<code>&lt;/&gt;</code>", "Code"], ["||", "▒", "Spoiler"], ["list", "• Liste", "Liste"]]
+    .map(([k, l, t]) => `<button data-fmt="${esc(k)}" title="${t}">${l}</button>`).join("");
+  $("#composer").before(bar);
+  const sync = () => {
+    if (document.activeElement !== input) { bar.hidden = true; return; }
+    bar.hidden = input.selectionStart === input.selectionEnd;
+  };
+  document.addEventListener("selectionchange", sync);
+  input.addEventListener("blur", () => setTimeout(sync, 150));
+  bar.addEventListener("mousedown", (e) => e.preventDefault());
+  bar.addEventListener("pointerdown", (e) => e.preventDefault());
+  bar.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fmt]"); if (!b) return;
+    const k = b.dataset.fmt, a = input.selectionStart, z = input.selectionEnd, v = input.value, sel = v.slice(a, z);
+    const out = k === "list" ? sel.split("\n").map((l) => (l.startsWith("• ") ? l : "• " + l)).join("\n") : k + sel + k;
+    input.value = v.slice(0, a) + out + v.slice(z);
+    input.setSelectionRange(a, a + out.length);
+    input.dispatchEvent(new Event("input"));
+  });
+}
+
+/* 65 Emoji-Vorschläge */
+const EMOJI_WORDS = { pizza: "🍕", danke: "🙏", dankeschön: "🙏", liebe: "❤️", herz: "❤️", haha: "😂", lol: "😂", ok: "👌", okay: "👌", super: "👍", toll: "👍", klasse: "👏", geburtstag: "🎂", party: "🎉", glückwunsch: "🎉", kaffee: "☕", bier: "🍺", wein: "🍷", schlafen: "😴", müde: "😴", traurig: "😢", wow: "😮", sonne: "☀️", regen: "🌧️", schnee: "❄️", auto: "🚗", hund: "🐶", katze: "🐱", essen: "🍽️", hunger: "😋", feuer: "🔥", krass: "🔥", geld: "💰", arbeit: "💼", sport: "🏃", fußball: "⚽", musik: "🎵", urlaub: "🏖️", weihnachten: "🎄", geschenk: "🎁", kuss: "😘", cool: "😎", sorry: "🙈", bitte: "🙏", ja: "✅", nein: "❌", hallo: "👋", hi: "👋", tschüss: "👋", gute: "", nacht: "🌙", morgen: "🌅", lachen: "😂", stark: "💪", idee: "💡", frage: "❓", zeit: "⏰", buch: "📚", handy: "📱", film: "🎬", baby: "👶", blume: "🌸" };
+function updateEmojiSuggest() {
+  if (prefs().emojiSuggest === false) return;
+  const box = $("#mentionBox");
+  if (!box.hidden && !box.classList.contains("emo-sugg")) return;
+  const input = $("#msgInput");
+  const before = input.value.slice(0, input.selectionStart ?? input.value.length);
+  const w = (before.match(/([A-Za-zÄÖÜäöüß]{2,})$/) || [])[1];
+  const emo = w && EMOJI_WORDS[w.toLowerCase()];
+  if (!emo) { if (box.classList.contains("emo-sugg")) { box.hidden = true; box.classList.remove("emo-sugg"); } return; }
+  box.classList.add("emo-sugg");
+  box.innerHTML = `<button data-emo="${emo}"><span style="font-size:22px">${emo}</span><span class="muted small">Emoji einfügen</span></button>`;
+  box.hidden = false;
+}
+function applyEmojiSuggest(emo) {
+  const input = $("#msgInput");
+  const pos = input.selectionStart ?? input.value.length;
+  const ins = (input.value[pos - 1] === " " ? "" : " ") + emo + " ";
+  input.value = input.value.slice(0, pos) + ins + input.value.slice(pos);
+  input.setSelectionRange(pos + ins.length, pos + ins.length);
+  const box = $("#mentionBox"); box.hidden = true; box.classList.remove("emo-sugg");
+  input.focus(); input.dispatchEvent(new Event("input"));
+}
+
+/* 91 Textersetzung + 92 Korrektur */
+const DEFAULT_REPLACE = { mfg: "Mit freundlichen Grüßen", vg: "Viele Grüße", lg: "Liebe Grüße", gn: "Gute Nacht", hdl: "Hab dich lieb", bzw: "bzw.", usw: "usw." };
+const TYPO_FIX = { vieleicht: "vielleicht", garnicht: "gar nicht", nähmlich: "nämlich", standart: "Standard", wiso: "wieso", entgültig: "endgültig", rythmus: "Rhythmus", agressiv: "aggressiv", wiederrum: "wiederum", poblem: "Problem", unteranderem: "unter anderem", bischen: "bisschen", tschuldigung: "Entschuldigung", einzigste: "einzige", standartmäßig: "standardmäßig", vorraus: "voraus", wahrscheinlicht: "wahrscheinlich", ziemlig: "ziemlich", eigendlich: "eigentlich", poblemlos: "problemlos" };
+const replaceMap = () => LS.get("nexa-replace", DEFAULT_REPLACE);
+function autoReplace(input, e) {
+  if (prefs().autoReplace === false || !e || e.inputType !== "insertText" || !/^[\s.,!?;:]$/.test(e.data || "")) return;
+  const pos = input.selectionStart;
+  const before = input.value.slice(0, pos - 1);
+  const mw = before.match(/(^|[\s(])([A-Za-zÄÖÜäöüß]+)$/);
+  if (!mw) return;
+  const word = mw[2], low = word.toLowerCase();
+  let rep = replaceMap()[low] ?? (prefs().spell !== false ? TYPO_FIX[low] : null);
+  if (!rep) return;
+  if (word[0] === word[0].toUpperCase() && word[0] !== word[0].toLowerCase()) rep = rep[0].toUpperCase() + rep.slice(1);
+  const start = before.length - word.length;
+  input.value = input.value.slice(0, start) + rep + input.value.slice(pos - 1);
+  const np = start + rep.length + 1;
+  input.setSelectionRange(np, np);
+}
+function openReplaceSheet() {
+  const map = replaceMap(), p = prefs();
+  openSheet(`<h2>Textersetzung & Korrektur</h2>
+    <button class="set-row" id="rpOn" style="border:0;padding:12px 4px"><span class="stxt"><b>Textersetzung</b><span>Kürzel wird beim Leerzeichen ersetzt</span></span><span class="switch ${p.autoReplace !== false ? "on" : ""}"></span></button>
+    <button class="set-row" id="rpSpell" style="border:0;padding:12px 4px"><span class="stxt"><b>Rechtschreibhilfe</b><span>Rote Unterstreichung und häufige Tippfehler automatisch korrigieren</span></span><span class="switch ${p.spell !== false ? "on" : ""}"></span></button>
+    <div class="menu-list">${Object.entries(map).map(([k, v]) => `<button data-del="${esc(k)}"><span class="snip-k">${esc(k)}</span><span class="snip-t">${esc(v)}</span>${ic("trash")}</button>`).join("")}</div>
+    <div class="inline-row"><input id="rpK" class="input" maxlength="12" placeholder="Kürzel" style="flex:1"><input id="rpV" class="input" maxlength="200" placeholder="wird zu …" style="flex:2"></div>
+    <button id="rpAdd" class="btn-primary">${ic("add")} Hinzufügen</button>`);
+  $("#rpOn").onclick = () => { setPref("autoReplace", prefs().autoReplace === false); openReplaceSheet(); renderSettings(); };
+  $("#rpSpell").onclick = () => { setPref("spell", prefs().spell === false); $("#msgInput").setAttribute("spellcheck", prefs().spell === false ? "false" : "true"); openReplaceSheet(); };
+  $("#sheetBody").onclick = (e) => { const d = e.target.closest("[data-del]"); if (!d) return; const m = replaceMap(); delete m[d.dataset.del]; LS.set("nexa-replace", m); openReplaceSheet(); };
+  $("#rpAdd").onclick = () => {
+    const k = $("#rpK").value.trim().toLowerCase(), v = $("#rpV").value.trim();
+    if (!/^[a-zäöüß]+$/.test(k) || !v) { toast("Kürzel nur aus Buchstaben, Text nicht leer", true); return; }
+    LS.set("nexa-replace", { ...replaceMap(), [k]: v }); openReplaceSheet();
+  };
+}
+
+/* 35 Platzhalter in Textbausteinen */
+function fillPlaceholders(t) {
+  const c = S.activeChat, now = new Date();
+  const other = c && c.type !== "group" ? displayName(otherMember(c)) : c?.name || "";
+  return t.replace(/\{name\}/gi, other.split(" ")[0] || other).replace(/\{vollername\}/gi, other).replace(/\{ich\}/gi, S.me?.name || "")
+    .replace(/\{datum\}/gi, now.toLocaleDateString("de-DE")).replace(/\{zeit\}/gi, hhmm(now)).replace(/\{wochentag\}/gi, now.toLocaleDateString("de-DE", { weekday: "long" }));
+}
+
+/* 63 Gehe zu Datum */
+function openGoToDate(c) {
+  openSheet(`<h2>${ic("event")} Gehe zu Datum</h2><input id="gdDate" class="input" type="date" max="${new Date().toISOString().slice(0, 10)}"><button id="gdGo" class="btn-primary">Springen</button>`);
+  $("#gdGo").onclick = async () => {
+    const v = $("#gdDate").value; if (!v) return;
+    try {
+      const from = Timestamp.fromDate(new Date(v + "T00:00"));
+      const snap = await getDocs(query(collection(db, "chats", c.id, "messages"), where("createdAt", ">=", from), orderBy("createdAt", "asc"), limit(1)));
+      closeSheet();
+      if (!snap.docs.length) { toast("Ab diesem Tag gibt es keine Nachrichten."); return; }
+      S.pendingJump = snap.docs[0].id; tryPendingJump();
+    } catch (e) { toast(errText(e), true); }
+  };
+}
+
+/* 64 Sprungknopf zu Erwähnungen */
+function updateMentionJump() {
+  let btn = document.getElementById("mentionJump");
+  const mine = (S.msgs || []).filter((m) => !m.deleted && m.senderId !== S.uid && (m.mentions || []).includes(S.uid) && !S.seenMentions?.has(m.id));
+  if (!mine.length || !S.activeId) { btn?.remove(); return; }
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.id = "mentionJump"; btn.className = "mention-jump";
+    btn.onclick = () => {
+      const list = (S.msgs || []).filter((m) => !m.deleted && m.senderId !== S.uid && (m.mentions || []).includes(S.uid) && !S.seenMentions?.has(m.id));
+      const m = list[0]; if (!m) return;
+      (S.seenMentions ||= new Set()).add(m.id);
+      S.pendingJump = m.id; tryPendingJump(); updateMentionJump();
+    };
+    $("#composer").before(btn);
+  }
+  btn.innerHTML = `${ic("atIc")}<b>${mine.length}</b>`;
 }
 
 /* ============================ Los geht's ============================ */

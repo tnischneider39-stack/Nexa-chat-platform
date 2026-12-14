@@ -1123,3 +1123,33 @@ body { background: var(--bg); }
 .gcall .call-controls { position: static; margin-top: 14px; justify-content: center; }
 #screenBtn.on { background: var(--primary); }
 .sheet h2 > svg { width: 22px; height: 22px; vertical-align: -4px; display: inline-block; margin-right: 4px; }
+
+/* =====================================================================
+   Paket A – Schreiben & Lesen
+   ===================================================================== */
+.codeblk { margin: 6px 0; border-radius: 12px; overflow: hidden; background: #0d1117; color: #e6edf3; font-size: 13px; max-width: 100%; }
+.code-top { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(255,255,255,.06); font-size: 11.5px; color: #9aa4b2; }
+.code-top button { display: inline-flex; align-items: center; gap: 4px; color: #c9d1d9; font-size: 12px; }
+.code-top svg { width: 14px; height: 14px; }
+.codeblk pre { margin: 0; padding: 10px 12px; overflow-x: auto; white-space: pre; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.45; }
+.tk-k { color: #ff7b72; } .tk-s { color: #a5d6ff; } .tk-n { color: #79c0ff; } .tk-c { color: #8b949e; font-style: italic; }
+.spoiler { background: currentColor; border-radius: 4px; cursor: pointer; transition: background .2s; padding: 0 2px; }
+.spoiler.open { background: rgba(127,127,127,.18); }
+a.risky { text-decoration: underline wavy #ef4444; }
+.smart-date { border-bottom: 1.5px dashed currentColor; cursor: pointer; }
+.smart-date svg, .smart-addr svg { width: 13px; height: 13px; vertical-align: -2px; }
+.smart-addr { color: inherit; text-decoration: underline dotted; }
+.otp { display: inline-flex; align-items: center; gap: 6px; font-family: ui-monospace, monospace; font-weight: 700; letter-spacing: 1.5px; background: rgba(127,127,127,.18); padding: 1px 4px 1px 8px; border-radius: 8px; }
+.otp button { display: inline-flex; align-items: center; gap: 3px; font: 600 11.5px Inter, system-ui, sans-serif; letter-spacing: 0; padding: 3px 8px; border-radius: 6px; background: var(--primary); color: #fff; }
+.otp svg { width: 12px; height: 12px; }
+.text.clamp { max-height: 15.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.more-btn { display: block; padding: 2px 12px 4px; font-size: 13px; font-weight: 600; color: inherit; opacity: .85; }
+.undo-bar { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 16px; padding: 10px 14px 12px 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,.3); overflow: hidden; font-size: 14px; }
+.undo-bar button { font-weight: 700; color: var(--primary); }
+.undo-bar i { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--primary); transform-origin: left; animation: bannerBar 5s linear forwards; }
+.fmt-bar { display: flex; gap: 4px; padding: 6px 10px; overflow-x: auto; background: var(--surface); border-top: 1px solid var(--border); }
+.fmt-bar button { min-width: 40px; height: 34px; padding: 0 10px; border-radius: 10px; background: var(--surface-2); color: var(--text); font-size: 14px; }
+.mention-jump { position: fixed; right: 16px; bottom: calc(150px + env(safe-area-inset-bottom)); z-index: 6; display: flex; align-items: center; gap: 4px; padding: 8px 12px; border-radius: 999px; background: var(--primary); color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+.mention-jump svg { width: 18px; height: 18px; }
+#mentionBox.emo-sugg button { justify-content: flex-start; }
+.bubble .smart-date svg, .bubble .smart-addr svg, .bubble .otp svg { display: inline-block; margin: 0 2px; }
